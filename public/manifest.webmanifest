@@ -1,0 +1,10 @@
+{
+  "name": "Clubkey",
+  "short_name": "Clubkey",
+  "description": "Nøkkelen til klubben",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f6f5f1",
+  "theme_color": "#f6f5f1",
+  "lang": "nb"
+}

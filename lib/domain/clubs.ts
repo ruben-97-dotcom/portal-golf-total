@@ -1,0 +1,71 @@
+/**
+ * Klubbvelgeren: søk og «nærmeste klubb». Rene funksjoner.
+ */
+import { haversine } from "./geo";
+import type { ClubConfig, LatLng, ModuleId } from "./types";
+import { MODULE_IDS } from "./types";
+
+/** Små bokstaver, æøå beholdt, og «gk»/«golfklubb» likestilt, så «sola gk» finner Sola Golfklubb. */
+export function normalizeQuery(s: string): string {
+  return s
+    .toLowerCase()
+    .normalize("NFC")
+    .replace(/\bgolfklubb\b/g, "gk")
+    .replace(/[^a-z0-9æøåäö ]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/** Klubber som matcher søket (navn, kortnavn eller sted), sortert alfabetisk. Tomt søk gir alle. */
+export function searchClubs(clubs: ClubConfig[], query: string): ClubConfig[] {
+  const q = normalizeQuery(query);
+  const sorted = [...clubs].sort((a, b) => a.name.localeCompare(b.name, "nb"));
+  if (!q) return sorted;
+  const words = q.split(" ");
+  return sorted.filter((c) => {
+    const hay = normalizeQuery(`${c.name} ${c.shortName} ${c.address.city}`);
+    return words.every((w) => hay.includes(w));
+  });
+}
+
+export interface NearestClub {
+  club: ClubConfig;
+  meters: number;
+}
+
+/** Klubben nærmest posisjonen, eller null når lista er tom. */
+export function nearestClub(clubs: ClubConfig[], position: LatLng): NearestClub | null {
+  let best: NearestClub | null = null;
+  for (const club of clubs) {
+    const meters = haversine(position, club.location);
+    if (!best || meters < best.meters) best = { club, meters };
+  }
+  return best;
+}
+
+/** Er du lenger unna enn dette, åpner vi ikke klubben av oss selv – du står neppe på banen. */
+export const NEAREST_AUTO_OPEN_METERS = 30_000;
+
+/** Modulene klubben har slått på, i fast rekkefølge. */
+export function enabledModules(club: ClubConfig): ModuleId[] {
+  return MODULE_IDS.filter((m) => club.features.modules[m]);
+}
+
+export type NavTab = "home" | "book" | "shop" | "safegolf" | "me";
+
+const BOOKING_MODULES: ModuleId[] = ["simulator", "golfbil", "scooter", "protime", "startid"];
+
+/**
+ * Fanene i bunnmenyen: Hjem · Book · Butikk · (SafeGolf) · Meg.
+ * Book og Butikk vises bare når klubben har noe der. SafeGolf vises bare for SafeGolf-klubber –
+ * klubber uten SafeGolf ser ingen spor av den.
+ */
+export function navTabs(club: ClubConfig): NavTab[] {
+  const m = club.features.modules;
+  const tabs: NavTab[] = ["home"];
+  if (BOOKING_MODULES.some((b) => m[b])) tabs.push("book");
+  if (m.butikk) tabs.push("shop");
+  if (club.features.safegolf) tabs.push("safegolf");
+  tabs.push("me");
+  return tabs;
+}

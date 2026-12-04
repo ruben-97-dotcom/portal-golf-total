@@ -1,0 +1,34 @@
+import type { ClubConfig } from "@/lib/domain/types";
+
+/**
+ * Haugaland Golfklubb (Sveio Golfpark). Kilde: nettsiden vi har laget for klubben
+ * (staalestokkeland1997-web/Haugaland-golf-klubb, src/lib/site-config.ts og services.ts).
+ * Farger: golfgrønn (--moss) og limegrønn fra logoen (--moss-soft) fra samme nettside.
+ */
+export const haugaland: ClubConfig = {
+  slug: "haugaland",
+  name: "Haugaland Golfklubb",
+  shortName: "Haugaland GK",
+  logo: { src: "/klubber/haugaland/logo.png", width: 94, height: 115 },
+  colors: { primary: "#2f6e2a", onPrimary: "#f7faf3", accent: "#8cc63f" },
+  address: { street: "Leiteveien 41b", postalCode: "5550", city: "Sveio" },
+  location: { lat: 59.6088, lng: 5.3739 },
+  website: "https://haugalandgolf.no",
+  golfboxUrl: "https://www.golfbox.no/login.asp?selected={88FC5719-5D6E-45AA-9782-A8F69C25EDB1}",
+  facts: { holes: 18, par: 72, simulators: 1, carts: 6, scooters: 6, proshop: true, cafe: true, range: true },
+  verified: ["holes", "par", "simulators", "proshop", "address"],
+  features: {
+    safegolf: true,
+    modules: {
+      simulator: true,
+      golfbil: true,
+      scooter: true,
+      protime: true,
+      startid: true,
+      ballmaskin: true,
+      kurs: true,
+      butikk: true,
+      feilmelding: true,
+    },
+  },
+};

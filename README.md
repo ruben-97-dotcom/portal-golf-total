@@ -1,0 +1,60 @@
+# Clubkey
+
+Appen og medlemsportalen for golfklubber: **nøkkelen til klubben**. Medlemmet laster ned én app (og har den samme
+portalen på klubbens nettside) og kan booke simulator, golfbil og protimer, kjøpe baller på rangen, melde seg på kurs,
+bestille fra kafeen og proshopen, se banestatus og få varsler. Klubber med SafeGolf får SafeGolf-fanen.
+
+Dette er grunnmuren: en klikkbar demo som er den ekte arkitekturen. UI-et snakker bare med tjenestegrensesnitt, og
+mock-implementasjonene byttes senere mot Supabase, Vipps, GolfBox og maskinvaren. Se `CLAUDE.md` for detaljene.
+
+## Kom i gang
+```bash
+npm install
+npm run dev
+```
+Åpne <http://localhost:3000/demo> for demoen med iPhone-ramme og panel, eller <http://localhost:3000> for appen.
+
+**Uten miljøvariabler kjører appen i demomodus** på mock-tjenester og viser «Demodata» på hver skjerm, så ingen tror
+tallene er ekte. Se `.env.example`.
+
+| Kommando | Hva |
+| --- | --- |
+| `npm run dev` | Utviklingsserver |
+| `npm test` | Vitest (domenelogikk, klubbkonfigurasjon, kontrast) |
+| `npm run typecheck` | TypeScript uten emit |
+| `npm run build` | Produksjonsbygg (klubbsidene bygges statisk) |
+
+## Sider
+| Rute | Hva |
+| --- | --- |
+| `/` | Klubbvelger: nærmeste klubb med posisjon, eller søk. Husker valgt klubb (`/?velg=1` for å bytte) |
+| `/[klubb]` | Klubbforside: logo og farger, banestatus, modulene, meldinger fra klubben |
+| `/[klubb]/book` | Bookingoversikt (motoren kommer i fase 2) |
+| `/[klubb]/butikk`, `/baller`, `/kurs`, `/meld-fra` | Kommer i fase 3–6 |
+| `/[klubb]/safegolf` | Bare SafeGolf-klubber (fase 7) |
+| `/[klubb]/meg` | Innlogging (mock Vipps) og tema |
+| `/demo` | Demosiden. 404 i produksjon |
+
+## Klubbene i demoen
+| Klubb | slug | SafeGolf | Kilde |
+| --- | --- | --- | --- |
+| Nordvegen Golfklubb | `nordvegen` | Ja | Nettsiden vi har laget (staalestokkeland1997-web/Nordvegen-Golf) |
+| Haugaland Golfklubb | `haugaland` | Ja | Nettsiden vi har laget (staalestokkeland1997-web/Haugaland-golf-klubb) |
+| Karmøy Golfklubb | `karmoy` | Nei | www.karmoy-golfklubb.no |
+| Sola Golfklubb | `sola` | Nei | solagk.no |
+
+Konfigurasjonen ligger i `config/clubs/`. SafeGolf styres med ett flagg per klubb: `features.safegolf`. Modulene slås
+av og på i `features.modules` (Karmøy har ikke butikk i demoen). Fakta som ikke står på klubbens nettside er
+demodata; hvilke som er bekreftet står i `verified`. Logoenes kilder: `public/klubber/KILDER.md`. **Logoene er til
+demo for klubbene – klubben må godkjenne bruken før noe publiseres offentlig.**
+
+## Database
+`supabase/migrations/` har hele datamodellen med RLS: clubs, sellers, profiles, club_memberships, resources, bookings,
+credit_transactions, courses_offered, enrollments, shop_items, orders, order_lines, course_status, club_messages,
+fault_reports og staff_codes. Ingen tabell lagrer SafeGolf-posisjoner koblet til en profil. Demoen bruker ikke databasen.
+
+## Felles med de andre produktene
+- Butikken bruker samme modell som golfbilskjermen (ruben-97-dotcom/skjermergolfbil): `ShopItem`, `OrderLine`, `Order`,
+  utvidet med selger. Bookingkoden for golfbil (fire sifre) skal passe `BookingService.validateCode` der.
+- SafeGolf-fanen kopieres fra SafeGolf-appen (ruben-97-dotcom/fairview) i fase 7. Målet er en felles pakke.
+- Statusfarger og ikoner er de samme som i golfbilskjermen.

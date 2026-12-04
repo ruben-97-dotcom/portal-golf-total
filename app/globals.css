@@ -1,0 +1,152 @@
+@import "tailwindcss";
+
+/*
+ * Clubkey – design-tokens.
+ *  - Nøytral ramme: off-white, mørk tekst, én aksentfarge (messing – nøkkelen).
+ *  - Inne i en klubb dominerer klubbens farger: --club, --on-club og --club-accent settes per klubb
+ *    (components/club/ClubShell.tsx) fra config/clubs.
+ *  - Statusfargene er de samme som i golfbilskjermen (skjermergolfbil/app/globals.css): go, caution, wait, stop.
+ *  - SafeGolf har egne tokens (--sg-*), brukt bare i SafeGolf-merket og SafeGolf-fanen.
+ * Kontrast: tekst ≥ 4,5:1 på alle flater i begge temaer. Store trykkflater (≥ 56 px) – fungerer med hansker.
+ */
+@font-face { font-family: "Inter Tight"; src: url("/fonts/inter-tight.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "Sora"; src: url("/fonts/sora.woff2") format("woff2"); font-weight: 100 800; font-display: swap; }
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+:root {
+  color-scheme: light;
+  --canvas: #f6f5f1;
+  --surface: #ffffff;
+  --surface-2: #efede7;
+  --line: #e3e0d8;
+  --ink: #15171a;
+  --ink-2: #464a51;
+  --ink-3: #62666d;
+  --accent: #7a5c24;
+  --on-accent: #ffffff;
+
+  --go: #13804c;
+  --go-soft: #e5f4eb;
+  --caution: #8a6500;
+  --caution-soft: #fbf3d4;
+  --wait: #a85607;
+  --wait-soft: #fdf0e1;
+  --stop: #c62828;
+  --stop-soft: #fde6e6;
+
+  /* Klubben. Standard er Clubkey-rammen; ClubShell overstyrer. */
+  --club: #15171a;
+  --on-club: #ffffff;
+  --club-accent: #7a5c24;
+  --club-ink: var(--club);
+  --club-soft: color-mix(in oklab, var(--club) 9%, var(--surface));
+
+  --shadow-card: 0 1px 2px rgba(21, 23, 26, 0.05), 0 8px 24px -12px rgba(21, 23, 26, 0.18);
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --canvas: #0f1012;
+  --surface: #18191c;
+  --surface-2: #222428;
+  --line: #2d2f34;
+  --ink: #f3f2ee;
+  --ink-2: #c3c1bb;
+  --ink-3: #9a9893;
+  --accent: #d6b77a;
+  --on-accent: #17130a;
+
+  --go: #4fd08f;
+  --go-soft: #12301f;
+  --caution: #e8c45a;
+  --caution-soft: #2f2710;
+  --wait: #f0a050;
+  --wait-soft: #33220f;
+  --stop: #ff7b72;
+  --stop-soft: #3a1514;
+
+  /* Klubbfargen som tekst på mørk flate: lysnet, så den holder kontrasten. */
+  --club-ink: color-mix(in oklab, var(--club) 40%, white);
+  --club-soft: color-mix(in oklab, var(--club) 22%, var(--surface));
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px -12px rgba(0, 0, 0, 0.6);
+}
+
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+
+  --color-go: var(--go);
+  --color-go-soft: var(--go-soft);
+  --color-caution: var(--caution);
+  --color-caution-soft: var(--caution-soft);
+  --color-wait: var(--wait);
+  --color-wait-soft: var(--wait-soft);
+  --color-stop: var(--stop);
+  --color-stop-soft: var(--stop-soft);
+
+  --color-club: var(--club);
+  --color-on-club: var(--on-club);
+  --color-club-accent: var(--club-accent);
+  --color-club-ink: var(--club-ink);
+  --color-club-soft: var(--club-soft);
+
+  --shadow-card: var(--shadow-card);
+}
+
+@theme {
+  /* SafeGolf sitt eget uttrykk (fra ruben-97-dotcom/fairview, app/globals.css). */
+  --color-sg-forest: #0e3b2c;
+  --color-sg-night: #081f17;
+  --color-sg-signal: #3ccb7f;
+  --color-sg-paper: #f4f6f1;
+
+  /* Vipps-knappen. Hvit tekst er 3:1 – derfor alltid stor, fet tekst (WCAG: stor tekst ≥ 3:1). */
+  --color-vipps: #ff5b24;
+
+  --font-sans: "Inter Tight", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+  --font-sora: "Sora", "Inter Tight", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+
+  --animate-rise: rise 0.35s ease-out both;
+}
+
+@keyframes rise { from { opacity: 0; transform: translateY(8px) } to { opacity: 1; transform: none } }
+
+@utility tabular { font-variant-numeric: tabular-nums; }
+@utility tight { letter-spacing: -0.025em; }
+@utility label {
+  font-size: 0.75rem;
+  font-weight: 650;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  min-height: 100dvh;
+  background: var(--canvas);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 17px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  overscroll-behavior-y: none;
+}
+
+/* Trykk skal ikke avsløre at dette er en nettside (blå blink, markering). */
+a, button { -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; touch-action: manipulation; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; }
+}

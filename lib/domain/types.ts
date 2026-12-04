@@ -1,0 +1,171 @@
+/**
+ * Domenetyper for Clubkey. Felles for mock- og ekte implementasjoner, og speiler tabellene i
+ * Supabase (se supabase/migrations/). Tider er epoch-millisekunder (number) for enkel serialisering.
+ *
+ * Butikktypene (ShopItem, OrderLine, Order) er de samme som i golfbilskjermen
+ * (ruben-97-dotcom/skjermergolfbil, lib/domain/types.ts), utvidet med selger, slik at én backend
+ * kan betjene appen, nettsiden og golfbilskjermen.
+ */
+
+export type EpochMs = number;
+
+export interface LatLng {
+  lat: number;
+  lng: number;
+}
+
+/* ------------------------------------------------------------------ klubb */
+
+/** Modulene en klubb kan slå av og på. Rekkefølgen her er rekkefølgen på klubbforsiden. */
+export const MODULE_IDS = [
+  "simulator",
+  "golfbil",
+  "scooter",
+  "protime",
+  "startid",
+  "ballmaskin",
+  "kurs",
+  "butikk",
+  "feilmelding",
+] as const;
+export type ModuleId = (typeof MODULE_IDS)[number];
+
+export interface ClubColors {
+  /** Klubbens hovedfarge. Brukes som flate (topp, knapper) og som tekstfarge på lys bakgrunn. */
+  primary: string;
+  /** Tekstfargen oppå primærfargen. Kontrast ≥ 4,5:1 (sjekkes i config/clubs/clubs.test.ts). */
+  onPrimary: string;
+  /** Aksent fra logoen. Dekor, ikke tekst. */
+  accent: string;
+}
+
+export interface ClubLogo {
+  /** Sti i /public. Klubbens ekte logo – se public/klubber/KILDER.md. */
+  src: string;
+  width: number;
+  height: number;
+}
+
+/** Fakta om anlegget. Feltene i `verified` er hentet fra klubbens nettside, resten er demodata. */
+export interface ClubFacts {
+  holes: number;
+  par: number | null;
+  simulators: number;
+  carts: number;
+  scooters: number;
+  proshop: boolean;
+  cafe: boolean;
+  /** Driving range med ballmaskin. */
+  range: boolean;
+}
+
+export interface ClubFeatures {
+  /** Klubben har SafeGolf (kameraer og sikkerhetsløsning). Styrer SafeGolf-fanen og -merket. */
+  safegolf: boolean;
+  modules: Record<ModuleId, boolean>;
+}
+
+export interface ClubConfig {
+  slug: string;
+  name: string;
+  /** Kort navn til smale flater, f.eks. «Nordvegen GK». */
+  shortName: string;
+  /** Logo, eller null: da vises et nøytralt tekstmerke med klubbnavnet. */
+  logo: ClubLogo | null;
+  colors: ClubColors;
+  address: { street: string | null; postalCode: string | null; city: string };
+  /** Klubbhuset. Brukes til «nærmeste klubb». */
+  location: LatLng;
+  website: string;
+  /** Lenken «Book startid i GolfBox» åpner. */
+  golfboxUrl: string;
+  facts: ClubFacts;
+  /** Fakta som er bekreftet på klubbens nettside. Alt annet er demodata. */
+  verified: (keyof ClubFacts | "address")[];
+  features: ClubFeatures;
+}
+
+/* ------------------------------------------------------------- banestatus */
+
+/** Banestatus slik klubben setter den. Vises øverst på klubbforsiden. */
+export interface CourseConditions {
+  open: boolean;
+  winterGreens: boolean;
+  trolleyBan: boolean;
+  cartBan: boolean;
+  /** Hull med banearbeid. */
+  workOnHoles: number[];
+  /** Fritekst fra klubben. */
+  note: string | null;
+  updatedAt: EpochMs;
+}
+
+export type CourseLevel = "open" | "restricted" | "closed";
+
+/* -------------------------------------------------------- klubbmeldinger */
+
+export interface ClubMessage {
+  id: string;
+  clubSlug: string;
+  title: string;
+  body: string;
+  createdAt: EpochMs;
+}
+
+/* ------------------------------------------------------------------ konto */
+
+/** Én konto per person (Vipps Login), koblet til en eller flere klubber. */
+export interface Profile {
+  id: string;
+  firstName: string;
+  lastName: string;
+  phone: string;
+  /** Klubbene personen er medlem i (slug). */
+  memberships: string[];
+}
+
+export interface AuthSession {
+  profile: Profile;
+  signedInAt: EpochMs;
+}
+
+/* ---------------------------------------------------------------- butikk */
+
+/** Hvem som får oppgjøret for en vare: klubben, proshopen/proen eller kafeen/forpakteren. */
+export interface Seller {
+  id: string;
+  clubSlug: string;
+  kind: "club" | "proshop" | "cafe";
+  name: string;
+}
+
+/** Vare i kafeen eller proshopen. Samme form som golfbilskjermen, pluss selger. */
+export interface ShopItem {
+  id: string;
+  shop: "cafe" | "proshop";
+  category: "food" | "drink" | "gear";
+  name: string;
+  description?: string;
+  imageUrl?: string;
+  priceNok: number;
+  compareAtNok?: number;
+  badge?: "popular" | "deal" | "new";
+  /** Selgeren som får oppgjøret. */
+  sellerId: string;
+}
+
+export interface OrderLine {
+  itemId: string;
+  quantity: number;
+}
+
+/** En bestilling som hentes ved klubbhuset. Linjene kan komme fra flere selgere. */
+export interface Order {
+  id: string;
+  sessionId: string;
+  cartNumber: number;
+  lines: (OrderLine & { name: string; priceNok: number; sellerId?: string })[];
+  totalNok: number;
+  createdAt: EpochMs;
+  pickupAt: EpochMs;
+}

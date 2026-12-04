@@ -1,0 +1,37 @@
+import type { ClubConfig } from "@/lib/domain/types";
+
+/**
+ * Sola Golfklubb (Forus). Kilde: klubbens nettside solagk.no (lest 4.12.2026): Åsenvegen 281, 4055 Sola,
+ * simulatorer, Sola Bistro, Sola Proshop, golfbiler, driving range og instruksjon. Klubben driver også
+ * Solastranden golfbane (Nordsjøvegen 280, Ræge). Solastranden Golfklubb er en annen klubb og er ikke med her.
+ * Antall hull og simulatorer står ikke på sidene vi leste: tallene er demodata.
+ *
+ * Farger: --mainColor #003862 og --mainColor-lighter #0061a9 fra nettsidens root.css.
+ */
+export const sola: ClubConfig = {
+  slug: "sola",
+  name: "Sola Golfklubb",
+  shortName: "Sola GK",
+  logo: { src: "/klubber/sola/logo.png", width: 180, height: 180 },
+  colors: { primary: "#003862", onPrimary: "#ffffff", accent: "#0061a9" },
+  address: { street: "Åsenvegen 281", postalCode: "4055", city: "Sola" },
+  location: { lat: 58.893, lng: 5.672 },
+  website: "https://solagk.no",
+  golfboxUrl: "https://www.golfbox.no/",
+  facts: { holes: 18, par: null, simulators: 3, carts: 6, scooters: 4, proshop: true, cafe: true, range: true },
+  verified: ["proshop", "cafe", "range", "address"],
+  features: {
+    safegolf: false,
+    modules: {
+      simulator: true,
+      golfbil: true,
+      scooter: true,
+      protime: true,
+      startid: true,
+      ballmaskin: true,
+      kurs: true,
+      butikk: true,
+      feilmelding: true,
+    },
+  },
+};
