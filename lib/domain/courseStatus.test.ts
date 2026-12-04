@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cartsAllowed, formatHoleList, summarizeCourse } from "./courseStatus";
+import { cartsAllowed, courseDetails, formatHoleList, summarizeCourse } from "./courseStatus";
 import type { CourseConditions } from "./types";
 
 const base: CourseConditions = {
@@ -48,5 +48,23 @@ describe("cartsAllowed", () => {
     expect(cartsAllowed(base)).toBe(true);
     expect(cartsAllowed({ ...base, cartBan: true })).toBe(false);
     expect(cartsAllowed({ ...base, open: false })).toBe(false);
+  });
+});
+
+describe("courseDetails", () => {
+  const open = { open: true, winterGreens: false, trolleyBan: false, cartBan: false, workOnHoles: [], note: null, updatedAt: 0 };
+  it("viser greener og golfbil når banen er åpen", () => {
+    expect(courseDetails(open)).toEqual(["summerGreens", "cartsAllowed"]);
+  });
+  it("tar med begrensningene", () => {
+    expect(courseDetails({ ...open, winterGreens: true, cartBan: true, trolleyBan: true, workOnHoles: [5] })).toEqual([
+      "winterGreens",
+      "cartBan",
+      "trolleyBan",
+      "work",
+    ]);
+  });
+  it("har ingen detaljer når banen er stengt", () => {
+    expect(courseDetails({ ...open, open: false, cartBan: true })).toEqual([]);
   });
 });

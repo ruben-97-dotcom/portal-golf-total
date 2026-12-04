@@ -43,13 +43,13 @@ export class LocalPreferenceStore implements PreferenceStore {
   setSelectedClub(slug: string | null) {
     if (slug !== this.getSelectedClub()) this.write(CLUB_KEY, slug);
   }
-  /** Clubkey er mørk som standard. «Som telefonen» (auto) og lyst må velges. */
+  /** Clubkey er lys som standard. «Som telefonen» (auto) og mørkt må velges. */
   getTheme(): ThemeChoice {
     const t = this.read(THEME_KEY);
-    return t === "light" || t === "auto" ? t : "dark";
+    return t === "dark" || t === "auto" ? t : "light";
   }
   setTheme(theme: ThemeChoice) {
-    this.write(THEME_KEY, theme === "dark" ? null : theme);
+    this.write(THEME_KEY, theme === "light" ? null : theme);
   }
   subscribe(cb: () => void) {
     this.listeners.add(cb);

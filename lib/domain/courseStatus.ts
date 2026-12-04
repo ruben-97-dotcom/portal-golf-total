@@ -37,3 +37,19 @@ export function formatHoleList(holes: number[], and = "og"): string {
 export function cartsAllowed(c: CourseConditions): boolean {
   return c.open && !c.cartBan;
 }
+
+export type CourseDetail = "summerGreens" | "winterGreens" | "cartsAllowed" | "cartBan" | "trolleyBan" | "work";
+
+/**
+ * Detaljlinja under overskriften på forsiden: «Sommergreener · golfbil tillatt · …».
+ * Greener og golfbil står alltid når banen er åpen; tralleforbud og banearbeid bare når de gjelder.
+ * Stengt bane har ingen detaljer (klubbens merknad vises i stedet).
+ */
+export function courseDetails(c: CourseConditions): CourseDetail[] {
+  const s = summarizeCourse(c);
+  if (s.level === "closed") return [];
+  const out: CourseDetail[] = [c.winterGreens ? "winterGreens" : "summerGreens", c.cartBan ? "cartBan" : "cartsAllowed"];
+  if (c.trolleyBan) out.push("trolleyBan");
+  if (s.workOnHoles.length) out.push("work");
+  return out;
+}

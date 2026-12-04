@@ -14,8 +14,10 @@ import { MockClubMessageService } from "./mock/mockMessages";
 import { SharedStore } from "./mock/sharedStore";
 import { StaticClubRepository } from "./mock/staticClubs";
 import { MockTodayService } from "./mock/mockToday";
+import { MockWeatherService } from "./mock/mockWeather";
 import { SupabaseAuthService, SupabaseClubMessageService, SupabaseCourseStatusService, SupabaseTodayService } from "./real/supabase";
 import { systemClock } from "./real/systemClock";
+import { YrWeatherService } from "./real/yrWeather";
 import type { Services } from "./types";
 
 export type { Services } from "./types";
@@ -24,6 +26,8 @@ function createServices(): Services {
   const clock = systemClock;
   const clubs = new StaticClubRepository();
   const preferences = new LocalPreferenceStore();
+  // Været er ekte (Yr) også i demomodus; bare den frittstående demofilen bruker fast demovær.
+  const weather = env.weatherDemo ? new MockWeatherService() : new YrWeatherService(clock, env.apiBase);
 
   if (!env.demoMode) {
     return {
@@ -35,6 +39,7 @@ function createServices(): Services {
       courseStatus: new SupabaseCourseStatusService(),
       messages: new SupabaseClubMessageService(),
       today: new SupabaseTodayService(),
+      weather,
       demo: null,
     };
   }
@@ -49,6 +54,7 @@ function createServices(): Services {
     courseStatus: new MockCourseStatusService(store, clock),
     messages: new MockClubMessageService(clock),
     today: new MockTodayService(clock, clubs),
+    weather,
     demo: { reset: () => store.clear() },
   };
 }

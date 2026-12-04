@@ -2,76 +2,36 @@
 
 /*
  * Clubkey – design-tokens. ETT sted for farger, skygger og skrift; komponentene bruker bare disse.
- *  - Clubkey er mørk: svart bakgrunn, kort i #141416 med tynn kant, oransje aksent (--ck-accent) med svart tekst.
- *    Skrift: Inter overalt, Barlow Condensed bare til store tall (klokkeslett, tallbokser).
- *  - SafeGolf (--sg-*): banegrønt, signalgrønt og Sora. Bare i SafeGolf-kortet, SafeGolf-knappen og SafeGolf-fanen.
- *  - Klubben kommer frem gjennom sitt eget flyfoto, sine bilder, logoen og navnet i overskriften.
+ *  - Clubkey er lys og rolig: klubbens flyfoto i toppen, et hvitt ark over, --ck-soft-kort uten kant (18 px radius),
+ *    svarte pilleknapper med hvit tekst, grønn lenkefarge (--ck-accent). Skrift: Inter.
+ *  - SafeGolf (--sg-*): mørkegrønt, signalgrønt og Sora. Bare i SafeGolf-kortet, midtknappen og SafeGolf-fanen.
  *  - Statusfargene er de samme som i golfbilskjermen (skjermergolfbil/app/globals.css): go, caution, wait, stop.
- * Mørkt er standard. Lyst tema (velges i Meg) bruker de samme navnene med lyse verdier.
+ * Lyst er standard. Mørkt (valg i Meg) bruker de samme navnene med mørke verdier.
  * Kontrast: tekst ≥ 4,5:1 på alle flater i begge temaer (lib/domain/designTokens.test.ts). Trykkflater ≥ 44 px.
  */
 @font-face { font-family: "Inter"; src: url("/fonts/inter.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
-@font-face { font-family: "Barlow Condensed"; src: url("/fonts/barlow-condensed-600.woff2") format("woff2"); font-weight: 600; font-display: swap; }
-@font-face { font-family: "Barlow Condensed"; src: url("/fonts/barlow-condensed-700.woff2") format("woff2"); font-weight: 700; font-display: swap; }
 @font-face { font-family: "Sora"; src: url("/fonts/sora.woff2") format("woff2"); font-weight: 100 800; font-display: swap; }
 
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
-/* Mørkt (standard). */
+/* Lyst (standard). */
 :root,
-[data-theme="dark"] {
-  color-scheme: dark;
-
-  /* Clubkey */
-  --ck-bg: #000000;
-  --ck-card: #141416;
-  --ck-border: #2a2a2e;
-  --ck-text: #ffffff;
-  --ck-muted: #9a9aa2;
-  --ck-accent: #ff7a3d;
-  --ck-accent-soft: #ff8a55;
-  --ck-on-accent: #000000;
-  --ck-nav: #161618;
-  --ck-open: #8fe0b0;
-  /* Avledet: oransje brukt som tekst (samme i mørkt), trykket flate, brikker på foto, tekst på bildefliser. */
-  --ck-accent-text: #ff7a3d;
-  --ck-pressed: #1d1d20;
-  --ck-chip: rgba(255, 255, 255, 0.16);
-  --ck-tile-text: #e3e3e8;
-  --ck-statusbar: #000000;
-  /* Flyfotoet glir over i bakgrunnen nederst. Bildeflisene har en mørk overgang nederst. */
-  --ck-hero-scrim: linear-gradient(180deg, rgba(0, 0, 0, 0.45) 0%, rgba(0, 0, 0, 0) 30%, rgba(0, 0, 0, 0.5) 65%, #000000 100%);
-  --ck-tile-scrim: linear-gradient(180deg, rgba(0, 0, 0, 0) 45%, rgba(0, 0, 0, 0.75) 100%);
-  --ck-photo-text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5), 0 2px 16px rgba(0, 0, 0, 0.45);
-
-  /* Status */
-  --go: #4fd08f;
-  --go-soft: #12301f;
-  --caution: #e8c45a;
-  --caution-soft: #2f2710;
-  --wait: #f0a050;
-  --wait-soft: #33220f;
-  --stop: #ff7b72;
-  --stop-soft: #3a1514;
-}
-
-/* Lyst (valgfritt). Toppen beholder flyfotoet og glir over i den lyse bakgrunnen. */
 [data-theme="light"] {
   color-scheme: light;
-  --ck-bg: #f2f2f4;
-  --ck-card: #ffffff;
-  --ck-border: #e2e2e6;
-  --ck-text: #0b0b0d;
-  --ck-muted: #5f5f68;
-  --ck-accent-soft: #b8470f;
-  --ck-nav: #ffffff;
-  --ck-open: #13804c;
-  --ck-accent-text: #b8470f;
-  --ck-pressed: #ebebee;
-  --ck-chip: rgba(0, 0, 0, 0.08);
-  --ck-hero-scrim: linear-gradient(180deg, rgba(0, 0, 0, 0.45) 0%, rgba(0, 0, 0, 0) 30%, rgba(242, 242, 244, 0.55) 65%, #f2f2f4 100%);
-  --ck-photo-text-shadow: none;
 
+  /* Clubkey */
+  --ck-surface: #ffffff;
+  --ck-soft: #f2f3f5;
+  --ck-line: #ecedf0;
+  --ck-nav-line: #e7e7ea;
+  --ck-ink: #111111;
+  --ck-muted: #5f6168;
+  --ck-nav-muted: #8a8c93;
+  --ck-accent: #1e7a4c;
+  --ck-on-ink: #ffffff;
+  --ck-sheet-shadow: 0 -10px 30px rgba(0, 0, 0, 0.14);
+
+  /* Status */
   --go: #13804c;
   --go-soft: #e5f4eb;
   --caution: #8a6500;
@@ -82,43 +42,80 @@
   --stop-soft: #fde6e6;
 }
 
+/* Mørkt (valgfritt). Samme oppsett, mørke flater. */
+[data-theme="dark"] {
+  color-scheme: dark;
+  --ck-surface: #111214;
+  --ck-soft: #1d1e21;
+  --ck-line: #2a2b2f;
+  --ck-nav-line: #2a2b2f;
+  --ck-ink: #f4f4f6;
+  --ck-muted: #a6a8af;
+  --ck-nav-muted: #8d9097;
+  --ck-accent: #5fd59a;
+  --ck-on-ink: #111111;
+  --ck-sheet-shadow: 0 -10px 30px rgba(0, 0, 0, 0.5);
+
+  --go: #4fd08f;
+  --go-soft: #12301f;
+  --caution: #e8c45a;
+  --caution-soft: #2f2710;
+  --wait: #f0a050;
+  --wait-soft: #33220f;
+  --stop: #ff7b72;
+  --stop-soft: #3a1514;
+}
+
 :root {
+  /* Tekst på flyfotoet – lik i begge temaer. */
+  --ck-on-photo: #ffffff;
+  --ck-on-photo-muted: #ececf0;
+  /* Tekst på den hvite «Logg inn»-knappen over fotoet. */
+  --ck-on-photo-ink: #111111;
+  --ck-photo-scrim: linear-gradient(180deg, rgba(0, 0, 0, 0.45) 0%, rgba(0, 0, 0, 0) 22%, rgba(0, 0, 0, 0.55) 55%);
+  /* Ekstra mørkning bak klubbinfo, banestatus og været, så teksten er lesbar også på lyse flyfoto (himmel, sol). */
+  --ck-photo-text-scrim: linear-gradient(180deg, rgba(0, 0, 0, 0) 60px, rgba(0, 0, 0, 0.3) 120px, rgba(0, 0, 0, 0.38) 258px);
+  --ck-photo-rule: rgba(255, 255, 255, 0.28);
+  --ck-photo-text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45), 0 2px 14px rgba(0, 0, 0, 0.35);
+  /* Statuslinja over flyfotoet. */
+  --ck-statusbar: #1b1d1c;
+
   /* SafeGolf – likt i begge temaer. */
   --sg-green: #0e3b2c;
   --sg-green-deep: #081f17;
   --sg-surface: #103225;
   --sg-border: #2b5a48;
   --sg-signal: #3ccb7f;
+  --sg-text: #f4f6f1;
   --sg-text-muted: #a7bcb2;
   --sg-pill-text: #7fe2ad;
-  --sg-paper: #f4f6f1;
+  --sg-button-shadow: 0 0 0 2px var(--sg-signal), 0 8px 20px rgba(8, 31, 23, 0.4);
 
   /* Bakgrunnen bak telefonen på /demo (alltid mørk, uansett tema i appen). */
-  --demo-stage: #000000;
+  --demo-stage: #0b0c0c;
 
   /* Klubbens farger settes per klubb (ClubShell). Brukes ikke som flater, men finnes i konfigurasjonen. */
-  --club: #000000;
+  --club: #111111;
   --on-club: #ffffff;
-  --club-accent: #ff7a3d;
+  --club-accent: #1e7a4c;
 }
 
 @theme inline {
   /* Clubkey */
-  --color-canvas: var(--ck-bg);
-  --color-surface: var(--ck-card);
-  --color-surface-2: var(--ck-pressed);
-  --color-line: var(--ck-border);
-  --color-ink: var(--ck-text);
+  --color-canvas: var(--ck-surface);
+  --color-surface: var(--ck-surface);
+  --color-soft: var(--ck-soft);
+  --color-line: var(--ck-line);
+  --color-nav-line: var(--ck-nav-line);
+  --color-ink: var(--ck-ink);
   --color-ink-2: var(--ck-muted);
-  --color-ink-3: var(--ck-muted);
+  --color-muted: var(--ck-muted);
+  --color-nav-muted: var(--ck-nav-muted);
   --color-accent: var(--ck-accent);
-  --color-accent-soft: var(--ck-accent-soft);
-  --color-accent-text: var(--ck-accent-text);
-  --color-on-accent: var(--ck-on-accent);
-  --color-nav: var(--ck-nav);
-  --color-open: var(--ck-open);
-  --color-chip: var(--ck-chip);
-  --color-tile-text: var(--ck-tile-text);
+  --color-on-ink: var(--ck-on-ink);
+  --color-on-photo: var(--ck-on-photo);
+  --color-on-photo-muted: var(--ck-on-photo-muted);
+  --color-on-photo-ink: var(--ck-on-photo-ink);
 
   /* SafeGolf */
   --color-sg-green: var(--sg-green);
@@ -126,9 +123,9 @@
   --color-sg-surface: var(--sg-surface);
   --color-sg-border: var(--sg-border);
   --color-sg-signal: var(--sg-signal);
+  --color-sg-text: var(--sg-text);
   --color-sg-text-muted: var(--sg-text-muted);
   --color-sg-pill-text: var(--sg-pill-text);
-  --color-sg-paper: var(--sg-paper);
 
   /* Status */
   --color-go: var(--go);
@@ -143,11 +140,13 @@
   --color-club: var(--club);
   --color-on-club: var(--on-club);
   --color-club-accent: var(--club-accent);
+
+  --shadow-sheet: var(--ck-sheet-shadow);
+  --shadow-sg-button: var(--sg-button-shadow);
 }
 
 @theme {
   --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
-  --font-numbers: "Barlow Condensed", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
   --font-sora: "Sora", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
 
   --animate-rise: rise 0.35s ease-out both;
@@ -157,7 +156,12 @@
 
 @utility tabular { font-variant-numeric: tabular-nums; }
 @utility tight { letter-spacing: -0.035em; }
+@utility headline { letter-spacing: -0.04em; }
 @utility photo-text { text-shadow: var(--ck-photo-text-shadow); }
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar { display: none; }
+}
 @utility label {
   font-size: 0.75rem;
   font-weight: 700;
@@ -166,12 +170,12 @@
   color: var(--ck-muted);
 }
 
-html { -webkit-text-size-adjust: 100%; background: var(--ck-bg); }
+html { -webkit-text-size-adjust: 100%; background: var(--ck-surface); }
 
 body {
   min-height: 100dvh;
-  background: var(--ck-bg);
-  color: var(--ck-text);
+  background: var(--ck-surface);
+  color: var(--ck-ink);
   font-family: var(--font-sans);
   font-size: 16px;
   line-height: 1.45;

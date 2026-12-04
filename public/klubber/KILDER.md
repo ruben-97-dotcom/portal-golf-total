@@ -18,7 +18,7 @@ Lest 4. desember 2026.
 
 ## Bilder
 
-Alle fire klubbene har bilder. Et bilde som mangler gir en mørk kortflate med modulens ikon i oransje.
+Alle fire klubbene har bilder. Et bilde som mangler gir en lys reserveflate (--ck-soft) med modulens ikon; mangler flyfotoet, er toppen mørkegrønn. Bildene er klubbenes egne og brukes bare til demo inntil klubben har godkjent dem.
 
 | Klubb | Filer | Kilde | Merknad |
 | --- | --- | --- | --- |
@@ -46,5 +46,6 @@ Kontrasten sjekkes i `config/clubs/clubs.test.ts`.
 `../brand/clubkey-*.svg` er Clubkey-logoen, levert med designet.
 
 Skriftene i `../fonts/` er SIL Open Font License 1.1: Inter (`inter.woff2`, latin, variabel vekt) fra
-@fontsource-variable/inter 5.3.0, Barlow Condensed (`barlow-condensed-600/700.woff2`, latin) fra
-@fontsource/barlow-condensed 5.3.0, og Sora (`sora.woff2`).
+@fontsource-variable/inter 5.3.0, og Sora (`sora.woff2`).
+
+Været på forsiden er fra Yr, levert av Meteorologisk institutt (MET Norway Locationforecast 2.0, CC BY 4.0).

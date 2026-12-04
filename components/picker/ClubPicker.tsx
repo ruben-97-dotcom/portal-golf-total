@@ -4,7 +4,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { ClubkeyLogo } from "@/components/brand/ClubkeyLogo";
 import { ClubLogo } from "@/components/club/ClubLogo";
-import { PrimaryButton } from "@/components/ui/PrimaryButton";
+import { PillButton } from "@/components/ui/PillButton";
 import { DemoBadge } from "@/components/ui/DemoBadge";
 import { IconChevronRight, IconLocate, IconSearch } from "@/components/ui/icons";
 import { nearestClub, NEAREST_AUTO_OPEN_METERS, searchClubs } from "@/lib/domain/clubs";
@@ -68,7 +68,7 @@ export function ClubPicker() {
   }
 
   return (
-    <main className="mx-auto min-h-dvh max-w-xl px-5 pb-12" style={{ paddingTop: "calc(1.25rem + env(safe-area-inset-top))" }}>
+    <main className="mx-auto min-h-dvh max-w-xl bg-surface px-5 pb-12 text-ink" style={{ paddingTop: "calc(1.25rem + env(safe-area-inset-top))" }}>
       <div className="flex items-center justify-between">
         <ClubkeyLogo height={28} />
         <DemoBadge />
@@ -77,20 +77,20 @@ export function ClubPicker() {
       <h1 className="mt-12 text-[40px] leading-[1.02] font-extrabold tight">{t.picker.title}</h1>
       <p className="mt-3 text-lg text-ink-2">{t.picker.intro}</p>
 
-      <PrimaryButton onClick={findNearest} disabled={locating} className="mt-8 w-full">
+      <PillButton onClick={findNearest} disabled={locating} className="mt-8 w-full">
         <IconLocate size={22} />
         {locating ? t.picker.locating : t.picker.nearest}
-      </PrimaryButton>
+      </PillButton>
 
-      <label className="mt-3 flex h-14 items-center gap-3 rounded-2xl border border-line bg-surface px-4 focus-within:border-accent">
-        <IconSearch size={22} className="text-ink-3" />
+      <label className="mt-3 flex h-14 items-center gap-3 rounded-full bg-soft px-5 focus-within:outline-2 focus-within:outline-accent">
+        <IconSearch size={22} className="text-muted" />
         <input
           type="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder={t.picker.search}
           aria-label={t.picker.search}
-          className="h-full flex-1 bg-transparent text-[17px] outline-none placeholder:text-ink-3"
+          className="h-full flex-1 bg-transparent text-[17px] outline-none placeholder:text-muted"
         />
       </label>
 
@@ -105,7 +105,7 @@ export function ClubPicker() {
         <ul className="space-y-3">
           {hits.map((c) => (
             <li key={c.slug}>
-              <Link href={`/${c.slug}`} className="flex min-h-[84px] items-center gap-4 rounded-[22px] border border-line bg-surface p-3 pr-4 active:bg-surface-2">
+              <Link href={`/${c.slug}`} className="flex min-h-[84px] items-center gap-4 rounded-[18px] bg-soft p-3 pr-4 active:opacity-80">
                 <ClubLogo club={c} size={60} />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[17px] font-extrabold tight">{c.name}</span>
@@ -114,7 +114,7 @@ export function ClubPicker() {
                     {remembered === c.slug && <> · {t.picker.remembered}</>}
                   </span>
                 </span>
-                <IconChevronRight size={20} className="text-ink-3" />
+                <IconChevronRight size={20} className="text-muted" />
               </Link>
             </li>
           ))}

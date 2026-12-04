@@ -3,26 +3,20 @@ import { assetUrl } from "@/lib/assetUrl";
 import type { ClubConfig } from "@/lib/domain/types";
 
 /**
- * Klubbens ekte logo på en hvit flis, så alle logoer (med og uten gjennomsiktig bakgrunn) står rent på foto
- * og på svart. Mangler logoen, vises et nøytralt tekstmerke med forbokstavene – vi tegner aldri en logo selv.
+ * Klubbens ekte logo på en hvit flis (radius 28 %, logoen 84 % av flisen), så alle logoer står rent på foto og
+ * på lyse flater. Mangler logoen, vises et nøytralt tekstmerke med forbokstavene – vi tegner aldri en logo selv.
  */
 export function ClubLogo({ club, size = 72 }: { club: ClubConfig; size?: number }) {
-  const pad = Math.max(2, Math.round(size * 0.1));
+  const pad = Math.max(1, Math.round(size * 0.08));
   return (
     <span
-      className="inline-flex shrink-0 items-center justify-center overflow-hidden rounded-[27%] bg-white"
+      className="inline-flex shrink-0 items-center justify-center overflow-hidden rounded-[28%] bg-on-photo"
       style={{ width: size, height: size, padding: pad }}
     >
       {club.logo ? (
-        <img
-          src={assetUrl(club.logo.src)}
-          alt={club.name}
-          width={club.logo.width}
-          height={club.logo.height}
-          className="h-full w-full object-contain"
-        />
+        <img src={assetUrl(club.logo.src)} alt={club.name} width={club.logo.width} height={club.logo.height} className="h-full w-full object-contain" />
       ) : (
-        <span className="text-center font-extrabold tight text-black" style={{ fontSize: size * 0.32 }} aria-label={club.name}>
+        <span className="text-center font-extrabold tight text-on-photo-ink" style={{ fontSize: size * 0.32 }} aria-label={club.name}>
           {initials(club.name)}
         </span>
       )}

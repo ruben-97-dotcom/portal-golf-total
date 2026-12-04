@@ -109,3 +109,24 @@ export const IconArrowRight = ({ size, ...p }: P) => (
 export const IconArrowUpRight = ({ size, ...p }: P) => (
   <svg {...base(size)} {...p}><path d="M7 17 17 7M8 7h9v9" /></svg>
 );
+
+/* Vær (værlinja på forsiden). Samme strek som resten. */
+const CLOUD = "M7 18h10a4 4 0 0 0 .6-7.95A5.5 5.5 0 0 0 7.1 9.2 4.4 4.4 0 0 0 7 18z";
+export const IconCloud = ({ size, ...p }: P) => (
+  <svg {...base(size)} {...p}><path d={CLOUD} /></svg>
+);
+export const IconPartlyCloudy = ({ size, ...p }: P) => (
+  <svg {...base(size)} {...p}><path d="M8 3v1.5M3.5 8H5M4.8 4.8l1 1M12.2 4.8l-1 1" /><path d="M5.6 11.2A3.5 3.5 0 0 1 11.4 7" /><path d="M9 20h8a3.5 3.5 0 0 0 .5-6.96A4.8 4.8 0 0 0 8.4 12.3 3.9 3.9 0 0 0 9 20z" /></svg>
+);
+export const IconRain = ({ size, ...p }: P) => (
+  <svg {...base(size)} {...p}><path d="M7 15h10a4 4 0 0 0 .6-7.95A5.5 5.5 0 0 0 7.1 6.2 4.4 4.4 0 0 0 7 15z" /><path d="m8 18-1 2.5M12 18l-1 2.5M16 18l-1 2.5" /></svg>
+);
+export const IconSnow = ({ size, ...p }: P) => (
+  <svg {...base(size)} {...p}><path d="M7 15h10a4 4 0 0 0 .6-7.95A5.5 5.5 0 0 0 7.1 6.2 4.4 4.4 0 0 0 7 15z" /><path d="M8 19h.01M12 20h.01M16 19h.01M10 22h.01M14 22h.01" /></svg>
+);
+export const IconWind = ({ size, ...p }: P) => (
+  <svg {...base(size)} {...p}><path d="M3 9h11a3 3 0 1 0-3-3" /><path d="M3 13h15a3 3 0 1 1-3 3" /><path d="M3 17h6" /></svg>
+);
+export const IconDrop = ({ size, ...p }: P) => (
+  <svg {...base(size)} {...p}><path d="M12 3.5s-6 6.6-6 10.8a6 6 0 0 0 12 0C18 10.1 12 3.5 12 3.5z" /></svg>
+);

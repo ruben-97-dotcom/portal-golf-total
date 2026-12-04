@@ -1,39 +1,39 @@
 "use client";
-/* eslint-disable @next/next/no-img-element */
 import Link from "next/link";
 import { useState } from "react";
 import { ClubkeyLogo } from "@/components/brand/ClubkeyLogo";
 import { DemoBadge } from "@/components/ui/DemoBadge";
-import { assetUrl } from "@/lib/assetUrl";
+import { PillButton } from "@/components/ui/PillButton";
 import { initialsOf } from "@/lib/domain/clubs";
-import { summarizeCourse } from "@/lib/domain/courseStatus";
-import { splitClubName } from "@/lib/domain/home";
-import type { CourseLevel } from "@/lib/domain/types";
+import { courseDetails, formatHoleList, summarizeCourse } from "@/lib/domain/courseStatus";
 import { useAuth, useCourseConditions } from "@/lib/hooks/useServices";
 import { useStatusBar } from "@/lib/hooks/useStatusBar";
+import { fmt } from "@/lib/i18n";
 import { useT } from "@/lib/i18n/useT";
 import { getServices } from "@/lib/services";
 import { useClub } from "./ClubContext";
 import { ClubLogo } from "./ClubLogo";
-
-const DOT: Record<CourseLevel, string> = { open: "bg-open", restricted: "bg-caution", closed: "bg-stop" };
+import { WeatherLine } from "./WeatherLine";
 
 /**
- * Toppen på klubbforsiden: klubbens flyfoto over hele bredden (440 px) som glir over i bakgrunnen.
- * Clubkey øverst til venstre, «Logg inn» (eller Demodata og profilknappen) til høyre.
- * Nederst: klubbens logo, banestatus og «Bytt», og klubbnavnet som overskrift – aldri en personlig hilsen.
+ * Toppen på forsiden, over flyfotoet: Clubkey og «Logg inn» (eller profilknappen), klubben, og banestatus som
+ * overskrift – aldri en hilsen. Under: detaljene fra banestatus og været fra Yr. Klubbraden bytter klubb.
  */
 export function HomeHero() {
   const club = useClub();
   const t = useT();
   const session = useAuth();
-  const conditions = useCourseConditions(club.slug);
+  const c = useCourseConditions(club.slug);
   const [busy, setBusy] = useState(false);
   useStatusBar("--ck-statusbar", "light");
 
-  const level = conditions ? summarizeCourse(conditions).level : null;
   const profile = session?.profile;
-  const [first, last] = splitClubName(club.name);
+  const level = c ? summarizeCourse(c).level : null;
+  const headline = level ? t.course.headline[level] : "\u00a0";
+  const details = c
+    ? courseDetails(c).map((d) => (d === "work" ? fmt(t.course.details.work, { holes: formatHoleList(summarizeCourse(c).workOnHoles, t.common.and) }) : t.course.details[d]))
+    : [];
+  const detailLine = details.length ? capitalize(details.join(" · ")) : (c?.note ?? "");
 
   async function signIn() {
     setBusy(true);
@@ -45,62 +45,51 @@ export function HomeHero() {
   }
 
   return (
-    <header className="relative overflow-hidden bg-canvas text-ink" style={{ paddingTop: "env(safe-area-inset-top)" }}>
-      {club.images.hero && <img src={assetUrl(club.images.hero)} alt="" className="absolute inset-0 h-full w-full object-cover" />}
-      <div aria-hidden className="absolute inset-0" style={{ background: "var(--ck-hero-scrim)" }} />
-
-      <div className="relative mx-auto flex min-h-[440px] max-w-xl flex-col px-5 pt-4 pb-5">
-        <div className="flex min-h-11 items-center justify-between gap-3">
-          <ClubkeyLogo variant="negativ" height={26} />
-          {session === undefined ? null : profile ? (
-            <div className="flex items-center gap-2">
-              <DemoBadge tone="onPhoto" />
+    <header className="relative px-5 text-on-photo" style={{ paddingTop: "calc(18px + env(safe-area-inset-top))" }}>
+      <div className="mx-auto max-w-xl">
+        <div className="flex h-10 items-center justify-between gap-3">
+          <ClubkeyLogo variant="negativ" height={24} />
+          <div className="flex items-center gap-2">
+            <DemoBadge tone="onPhoto" />
+            {session === undefined ? (
+              <span className="h-10 w-10" />
+            ) : profile ? (
               <Link
                 href={`/${club.slug}/meg`}
                 aria-label={t.home.profile}
-                className="grid h-11 w-11 place-items-center rounded-full bg-white/20 text-[15px] font-bold text-white backdrop-blur-md"
+                className="grid h-10 w-10 place-items-center rounded-full bg-on-photo text-[14px] font-extrabold text-on-photo-ink"
               >
                 {initialsOf(profile.firstName, profile.lastName)}
               </Link>
-            </div>
-          ) : (
-            <button
-              type="button"
-              onClick={signIn}
-              disabled={busy}
-              className="inline-flex h-10 items-center rounded-full bg-white px-4 text-[15px] font-bold text-black transition active:scale-[0.97] disabled:opacity-70"
-            >
-              {t.home.signIn}
-            </button>
-          )}
+            ) : (
+              <PillButton variant="photo" size="sm" onClick={signIn} disabled={busy}>
+                {t.home.signIn}
+              </PillButton>
+            )}
+          </div>
         </div>
 
-        <div className="photo-text mt-auto">
-          <div className="flex items-center gap-2.5">
-            <ClubLogo club={club} size={30} />
-            <p className="flex min-w-0 flex-1 items-center gap-2 text-[14px] font-semibold" role="status">
-              {level && (
-                <>
-                  <span className={`h-2 w-2 shrink-0 rounded-full ${DOT[level]}`} aria-hidden />
-                  <span className="truncate">{t.course[level]}</span>
-                </>
-              )}
-            </p>
-            <Link href="/?velg=1" aria-label={t.home.switchLabel} className="-my-1.5 -mr-1 inline-flex h-11 items-center px-1">
-              <span className="inline-flex h-8 items-center rounded-full bg-chip px-3.5 text-[13px] font-semibold">{t.home.switch}</span>
-            </Link>
-          </div>
-          <h1 className="mt-3 text-[44px] leading-[1.02] font-extrabold tight">
-            {first}
-            {last && (
-              <>
-                {" "}
-                <span className="block text-accent-soft">{last}</span>
-              </>
-            )}
+        <div className="photo-text @container mt-5">
+          <Link href="/?velg=1" aria-label={fmt(t.home.switchLabel, { club: club.name })} className="flex min-h-11 items-center gap-2.5 -my-1.5">
+            <ClubLogo club={club} size={32} />
+            <span className="truncate text-[15px] font-bold">{club.name}</span>
+          </Link>
+          <h1 className="mt-2 leading-[1.02] font-extrabold whitespace-nowrap headline" role="status" style={{ fontSize: headlineSize(headline) }}>
+            {headline}
           </h1>
+          <p className="mt-2 min-h-5 truncate text-[14px] text-on-photo-muted">{detailLine}</p>
+          <WeatherLine />
         </div>
       </div>
     </header>
   );
+}
+
+/** 40 px, men aldri bredere enn linja: «Banen er delvis åpen.» krymper så den står på én linje. */
+function headlineSize(text: string): string {
+  return `min(40px, calc(100cqw / ${(text.length * 0.56).toFixed(2)}))`;
+}
+
+function capitalize(s: string): string {
+  return s.charAt(0).toLocaleUpperCase("nb-NO") + s.slice(1);
 }

@@ -10,15 +10,15 @@ export function MessageList() {
   const club = useClub();
   const t = useT();
   const messages = useClubMessages(club.slug);
-  if (!messages) return <div className="h-24 animate-pulse rounded-[24px] bg-surface" aria-busy />;
+  if (!messages) return <div className="h-24 animate-pulse rounded-[18px] bg-soft" aria-busy />;
   if (messages.length === 0) return <p className="text-ink-2">{t.club.noMessages}</p>;
   const now = getServices().clock.now();
 
   return (
-    <ul className="divide-y divide-line overflow-hidden rounded-[24px] border border-line bg-surface">
+    <ul className="divide-y divide-surface overflow-hidden rounded-[18px] bg-soft">
       {messages.map((m) => (
         <li key={m.id} className="p-5">
-          <p className="text-xs text-ink-3 tabular">{formatWhen(m.createdAt, now, t.common)}</p>
+          <p className="text-xs text-muted tabular">{formatWhen(m.createdAt, now, t.common)}</p>
           <h3 className="mt-1 text-[17px] font-extrabold tight">{m.title}</h3>
           <p className="mt-1 text-[15px] text-ink-2">{m.body}</p>
         </li>

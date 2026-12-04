@@ -28,7 +28,7 @@ export function DemoStage({ inline }: { inline?: InlineApp } = {}) {
   const [slug, setSlug] = useState(clubs[0]!.slug);
   const [round, setRound] = useState(0);
   const [scale, setScale] = useState(1);
-  const [statusBar, setStatusBar] = useState({ color: "var(--ck-bg)", light: false });
+  const [statusBar, setStatusBar] = useState({ color: "var(--ck-surface)", light: false });
   const [frameDark, setFrameDark] = useState(false);
   const frameRef = useRef<HTMLIFrameElement>(null);
   const session = useAuth();
@@ -61,7 +61,7 @@ export function DemoStage({ inline }: { inline?: InlineApp } = {}) {
         if (!root) return;
         const dark = root.dataset.theme === "dark";
         setFrameDark(dark);
-        const color = root.dataset.statusbar ?? "var(--ck-bg)";
+        const color = root.dataset.statusbar ?? "var(--ck-surface)";
         const light = root.dataset.statusbar ? root.dataset.statusbarInk === "light" : dark;
         setStatusBar((prev) => (prev.color === color && prev.light === light ? prev : { color, light }));
       } catch {
@@ -82,7 +82,7 @@ export function DemoStage({ inline }: { inline?: InlineApp } = {}) {
   const reset = () => {
     services.demo?.reset();
     services.preferences.setSelectedClub(null);
-    services.preferences.setTheme("dark");
+    services.preferences.setTheme("light");
     if (inline) inline.navigate(`/${slug}`);
     else setRound((n) => n + 1);
   };
@@ -154,7 +154,7 @@ export function DemoStage({ inline }: { inline?: InlineApp } = {}) {
 
         <Group title={t.demo.theme}>
           <div className="flex gap-2">
-            {(["dark", "light", "auto"] as const).map((id) => (
+            {(["light", "dark", "auto"] as const).map((id) => (
               <Choice key={id} active={theme === id} onClick={() => services.preferences.setTheme(id)}>
                 {id === "auto" ? t.me.themeAuto : id === "light" ? t.me.themeLight : t.me.themeDark}
               </Choice>

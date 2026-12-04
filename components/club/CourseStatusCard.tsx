@@ -21,7 +21,7 @@ export function CourseStatusCard() {
   const t = useT();
   const c = useCourseConditions(club.slug);
 
-  if (!c) return <div className="h-[132px] animate-pulse rounded-[24px] bg-surface" aria-busy />;
+  if (!c) return <div className="h-[132px] animate-pulse rounded-[18px] bg-soft" aria-busy />;
 
   const s = summarizeCourse(c);
   const style = LEVEL[s.level];
@@ -32,7 +32,7 @@ export function CourseStatusCard() {
     <Card aria-labelledby="banestatus" className="p-5">
       <div className="flex items-center justify-between gap-3">
         <h2 id="banestatus" className="label">{t.course.title}</h2>
-        <span className="text-xs text-ink-3 tabular">
+        <span className="text-xs text-muted tabular">
           {fmt(t.common.updated, { time: formatWhen(c.updatedAt, getServices().clock.now(), t.common) })}
         </span>
       </div>

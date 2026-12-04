@@ -13,7 +13,7 @@ export function SafeGolfPlaceholder() {
   const t = useT();
   useStatusBar("--sg-green", "light");
   return (
-    <div className="min-h-[calc(100dvh-4rem)] bg-sg-green font-sora text-sg-paper">
+    <div className="min-h-[calc(100dvh-52px)] bg-sg-green font-sora text-sg-text">
       <header className="flex items-center justify-between px-5 py-4" style={{ paddingTop: "calc(1rem + env(safe-area-inset-top))" }}>
         <SafeGolfLogo variant="negativ" height={22} />
         <DemoBadge tone="onPhoto" />

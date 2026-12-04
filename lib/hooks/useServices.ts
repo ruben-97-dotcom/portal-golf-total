@@ -6,7 +6,8 @@
  * Hookene gir derfor `undefined` til siden er hydrert, og komponenten viser en plassholder så lenge.
  */
 import { useEffect, useState, useSyncExternalStore } from "react";
-import type { AuthSession, ClubMessage, CourseConditions, EpochMs, TodaySummary } from "@/lib/domain/types";
+import type { AuthSession, ClubMessage, CourseConditions, EpochMs, LatLng, TodaySummary } from "@/lib/domain/types";
+import type { Weather } from "@/lib/domain/weather";
 import { getServices } from "@/lib/services";
 import type { ThemeChoice } from "@/lib/services/types";
 
@@ -54,6 +55,12 @@ export function useToday(clubSlug: string): TodaySummary | undefined {
   const profileId = session?.profile.id ?? null;
   const snap = useSyncExternalStore(today.subscribe.bind(today), () => today.snapshot(clubSlug, profileId), undef);
   return session === undefined ? undefined : snap;
+}
+
+/** Været nå på et sted (Yr). undefined mens det hentes og før hydrering, null når det ikke kan vises. */
+export function useWeather(location: LatLng): Weather | null | undefined {
+  const { weather } = getServices();
+  return useSyncExternalStore(weather.subscribe.bind(weather), () => weather.snapshot(location), undef);
 }
 
 /** Klokka fra tjenestene, oppdatert jevnlig (nedtelling til neste booking). undefined før hydrering. */

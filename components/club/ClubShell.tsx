@@ -2,7 +2,7 @@
 import { useEffect, type CSSProperties, type ReactNode } from "react";
 import type { ClubConfig } from "@/lib/domain/types";
 import { getServices } from "@/lib/services";
-import { FloatingNav } from "./FloatingNav";
+import { TabBar } from "./TabBar";
 import { ClubProvider } from "./ClubContext";
 
 /**
@@ -22,9 +22,9 @@ export function ClubShell({ club, children }: { club: ClubConfig; children: Reac
 
   return (
     <ClubProvider value={club}>
-      <div style={style} className="min-h-dvh pb-[calc(110px+env(safe-area-inset-bottom))]">
+      <div style={style} className="min-h-dvh bg-surface pb-[calc(96px+env(safe-area-inset-bottom))] text-ink">
         {children}
-        <FloatingNav />
+        <TabBar />
       </div>
     </ClubProvider>
   );

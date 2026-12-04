@@ -5,7 +5,8 @@
  * Mønster: data UI-et viser hele tiden (banestatus, innlogging, meldinger) har en synkron `snapshot`
  * og `subscribe`, så de kan leses med useSyncExternalStore. Handlinger er asynkrone (nettverk).
  */
-import type { AuthSession, ClubConfig, ClubMessage, CourseConditions, EpochMs, TodaySummary } from "@/lib/domain/types";
+import type { AuthSession, ClubConfig, ClubMessage, CourseConditions, EpochMs, LatLng, TodaySummary } from "@/lib/domain/types";
+import type { Weather } from "@/lib/domain/weather";
 
 export type Unsubscribe = () => void;
 
@@ -63,6 +64,15 @@ export interface TodayService {
   subscribe(cb: () => void): Unsubscribe;
 }
 
+/**
+ * Været nå på klubbens koordinater (MET Norway / Yr). `undefined` mens det hentes, `null` når det ikke kan vises
+ * (ikke svar, eller for gamle tall) – da skjuler appen værlinja.
+ */
+export interface WeatherService {
+  snapshot(location: LatLng): Weather | null | undefined;
+  subscribe(cb: () => void): Unsubscribe;
+}
+
 /** Bare i demo: det demopanelet trenger utover de vanlige tjenestene. */
 export interface DemoControls {
   /** Nullstiller alt demoen har lagret (innlogging, banestatus, bestillinger …). */
@@ -78,5 +88,6 @@ export interface Services {
   courseStatus: CourseStatusService;
   messages: ClubMessageService;
   today: TodayService;
+  weather: WeatherService;
   demo: DemoControls | null;
 }

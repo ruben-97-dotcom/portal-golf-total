@@ -51,13 +51,15 @@ const result = await build({
   define: {
     "process.env.NODE_ENV": '"production"',
     "process.env.NEXT_PUBLIC_DEMO_MODE": '"true"',
+    "process.env.NEXT_PUBLIC_WEATHER_DEMO": '"true"',
+    "process.env.NEXT_PUBLIC_API_BASE": '""',
     "process.env.NEXT_PUBLIC_SUPABASE_URL": '""',
     "process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY": '""',
   },
 });
 const js = result.outputFiles[0].text;
 
-const themeScript = `try{var t=localStorage.getItem('clubkey.tema');if(t==='auto'){t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}else if(t!=='light'){t='dark'}document.documentElement.dataset.theme=t}catch(e){}`;
+const themeScript = `try{var t=localStorage.getItem('clubkey.tema');if(t==='auto'){t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}else if(t!=='dark'){t='light'}document.documentElement.dataset.theme=t}catch(e){}`;
 const html = `<!DOCTYPE html>
 <html lang="nb">
 <head>
