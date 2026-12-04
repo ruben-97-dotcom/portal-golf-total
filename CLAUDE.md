@@ -45,7 +45,7 @@ config/clubs/      De fire demoklubbene (ekte logo, bilder, fakta). Ett flagg pe
 components/ui/     Felles byggeklosser: Card, ImageTile, RowCard, ImageBanner, SegmentedControl, PrimaryButton,
                    ClubPhoto (bilde eller marineblå reserveflate med ikon), ActionLink, DemoBadge, icons
 components/brand/  ClubkeyLogo, SafeGolfLogo, SafeGolfLight (trafikklyset i bunnmenyen)
-components/club/   Klubbforside (HomeHero, SafeGolfCard, NextBookingCard, ModuleTiles), banestatus, bunnmeny, Meg
+components/club/   Klubbforside (HomeHero, banestatus øverst, SafeGolfCard, NextBookingCard, ModuleTiles), banestatus, bunnmeny, Meg
 components/demo/   /demo: iPhone-ramme + panel
 supabase/migrations/ Datamodellen med RLS (demoen bruker den ikke)
 public/brand/      Clubkey- og SafeGolf-logoene

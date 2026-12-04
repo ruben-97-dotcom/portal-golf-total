@@ -18,11 +18,12 @@ Lest 4. desember 2026.
 
 ## Bilder
 
-Bare Nordvegen har bilder nå. De andre klubbene får en marineblå reserveflate med modulens ikon.
+Nordvegen og Haugaland har bilder. Karmøy og Sola, og bilder som mangler, får en marineblå reserveflate med modulens ikon.
 
 | Klubb | Filer | Kilde | Merknad |
 | --- | --- | --- | --- |
 | Nordvegen Golfklubb | `nordvegen/bilder/hero.jpg`, `simulator.jpg`, `golfbil.jpg`, `protime.jpg`, `ballmaskin.jpg`, `kurs.jpg`, `traller.jpg`, `startid.jpg`, `butikk.jpg` | Nordvegens egne bilder, levert med designet for Clubkey (desember 2026) | **Brukes bare til demo.** Klubben må godkjenne bruken før noe publiseres offentlig. Skalert ned (maks 1200 px) og lagret som JPEG. `traller.jpg` er bildet til flisen «Traller og scooter». |
+| Haugaland Golfklubb | `haugaland/bilder/hero.jpg`, `golfbil.jpg`, `protime.jpg`, `ballmaskin.jpg`, `kurs.jpg`, `traller.jpg`, `startid.jpg`, `butikk.jpg` | Repoet staalestokkeland1997-web/Haugaland-golf-klubb, `public/bilder/`: `hgk/drone-panorama.jpg`, `golfbil.jpg`, `hgk/hull-1-tee.jpg`, `hgk/range.jpg`, `hgk/vtg-kurs.jpg`, `golfbil-2.jpg`, `hgk/green-flagg.jpg`, `hgk/klubbhus.jpg` | **Brukes bare til demo**, klubben må godkjenne. Skalert ned (maks 1200 px). Ingen nærbilder av personer. Nettsidens `golfsimulator.jpg` er det samme bildet som Nordvegens simulator, så det er ikke brukt. |
 
 `nordvegen/logo-emblem.png` er den samme fila som før het `logo.png` (emblemet), nå med navnet designet bruker.
 

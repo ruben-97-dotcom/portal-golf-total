@@ -6,8 +6,7 @@ import { IconArrowUpRight, IconChevronRight, IconCoffee } from "@/components/ui/
 import { ImageBanner } from "@/components/ui/ImageBanner";
 import { RowCard } from "@/components/ui/RowCard";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
-import { summarizeCourse } from "@/lib/domain/courseStatus";
-import { useCourseConditions, useToday } from "@/lib/hooks/useServices";
+import { useToday } from "@/lib/hooks/useServices";
 import { useT } from "@/lib/i18n/useT";
 import { useClub } from "./ClubContext";
 import { CourseStatusCard } from "./CourseStatusCard";
@@ -22,22 +21,15 @@ type Tab = "today" | "book" | "club";
 const BOOK_TILES = ["simulator", "golfbil", "protime", "scooter"] as const;
 
 /**
- * Klubbforsiden: flyfoto, SafeGolf-kortet (bare SafeGolf-klubber), neste booking, fanene «I dag · Book · Klubben»
- * og innholdet under. Banestatus, meldinger og «Meld fra» ligger under «Klubben»; banestatusen vises også
- * under «I dag» når banen har begrensninger.
+ * Klubbforsiden: flyfoto, banestatus øverst (overlapper toppen), SafeGolf-kortet (bare SafeGolf-klubber),
+ * neste booking, fanene «I dag · Book · Klubben» og innholdet under. Meldinger og «Meld fra» ligger under «Klubben».
  */
 export function ClubHome() {
   const club = useClub();
   const t = useT();
   const [tab, setTab] = useState<Tab>("today");
   const today = useToday(club.slug);
-  const conditions = useCourseConditions(club.slug);
-
-  const hasSafeGolf = club.features.safegolf;
   const booking = today?.nextBooking;
-  const restricted = conditions ? summarizeCourse(conditions).level !== "open" : false;
-  // Første kort overlapper toppen. Uten SafeGolf og uten booking er det banestatusen.
-  const courseOnTop = tab !== "club" && (restricted || (!hasSafeGolf && today !== undefined && !booking));
 
   const tabs = [
     { id: "today", label: t.home.tabs.today },
@@ -51,9 +43,9 @@ export function ClubHome() {
     <>
       <HomeHero />
       <main className="relative mx-auto -mt-[88px] max-w-xl space-y-4 px-4 pb-8">
-        {hasSafeGolf && <SafeGolfCard live={today === undefined ? undefined : today.safegolf} />}
+        <CourseStatusCard />
+        {club.features.safegolf && <SafeGolfCard live={today === undefined ? undefined : today.safegolf} />}
         <NextBookingCard booking={booking} />
-        {courseOnTop && <CourseStatusCard />}
 
         <div className="pt-1">
           <SegmentedControl options={tabs} value={tab} onChange={setTab} label={t.home.tabsLabel} idPrefix="forside" />
@@ -86,7 +78,6 @@ export function ClubHome() {
 
           {tab === "club" && (
             <>
-              <CourseStatusCard />
               {club.features.modules.feilmelding && (
                 <RowCard
                   href={moduleHref(club, "feilmelding").href}

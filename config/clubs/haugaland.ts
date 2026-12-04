@@ -10,7 +10,18 @@ export const haugaland: ClubConfig = {
   name: "Haugaland Golfklubb",
   shortName: "Haugaland GK",
   logo: { src: "/klubber/haugaland/logo.png", width: 94, height: 115 },
-  images: {},
+  // Klubbens egne bilder fra samme nettside (public/klubber/KILDER.md). Simulatorbildet på nettsiden er det samme som
+  // Nordvegen bruker, så det er utelatt: flisen får reserveflaten til klubben har et eget bilde.
+  images: {
+    hero: "/klubber/haugaland/bilder/hero.jpg",
+    golfbil: "/klubber/haugaland/bilder/golfbil.jpg",
+    protime: "/klubber/haugaland/bilder/protime.jpg",
+    ballmaskin: "/klubber/haugaland/bilder/ballmaskin.jpg",
+    kurs: "/klubber/haugaland/bilder/kurs.jpg",
+    scooter: "/klubber/haugaland/bilder/traller.jpg",
+    startid: "/klubber/haugaland/bilder/startid.jpg",
+    butikk: "/klubber/haugaland/bilder/butikk.jpg",
+  },
   colors: { primary: "#2f6e2a", onPrimary: "#f7faf3", accent: "#8cc63f" },
   address: { street: "Leiteveien 41b", postalCode: "5550", city: "Sveio" },
   location: { lat: 59.6088, lng: 5.3739 },
