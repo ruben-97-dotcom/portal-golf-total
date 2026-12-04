@@ -40,11 +40,13 @@ export function BottomNav() {
               <Link
                 href={href}
                 aria-current={active ? "page" : undefined}
-                className={`flex h-16 flex-col items-center justify-center gap-1 text-[12px] font-semibold transition-colors ${
+                className={`flex h-16 flex-col items-center justify-center gap-0.5 text-[12px] font-semibold transition-colors ${
                   active ? (isSg ? "text-[#14814b] dark:text-sg-signal" : "text-club-ink") : "text-ink-3"
                 } ${isSg ? "font-sora" : ""}`}
               >
-                <Icon size={24} />
+                <span className={`grid h-8 w-14 place-items-center rounded-full transition-colors ${active ? (isSg ? "bg-sg-signal/20" : "bg-club-soft") : ""}`}>
+                  <Icon size={24} />
+                </span>
                 {t.nav[tab]}
               </Link>
             </li>

@@ -82,6 +82,10 @@ Statuslinja på telefonen følger flaten øverst (`useStatusBar` → theme-color
 vintergreener, stengt), tema, start på nytt. Lynvarsel (fase 6) og «bestilling klar» (fase 3) er lagt inn som
 avslåtte knapper. Blokkert i produksjon av `proxy.ts`, og `DemoStage` tegner ingenting utenfor demomodus.
 På smal skjerm åpner demoen appen direkte.
+`npm run build:demo-page` (scripts/build-demo-page.mjs) lager den samme demoen som én HTML-fil: `standalone/` erstatter
+`next/navigation` og `next/link` med en ruter i minnet, `standalone/routes.tsx` speiler `app/`, og appen tegnes rett i
+rammen (`DemoStage inline`). Logoer og fonter bygges inn (`assetUrl()` i lib/assetUrl.ts). Ny side i app/ → legg den
+også i `standalone/routes.tsx`.
 
 ## Faser
 1. Grunnmur – **ferdig**: oppsett, arkitektur, i18n, fire klubber, klubbvelger, klubbforside, bunnmeny, Demodata, /demo.

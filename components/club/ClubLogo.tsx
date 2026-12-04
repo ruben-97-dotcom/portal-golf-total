@@ -1,4 +1,5 @@
 /* eslint-disable @next/next/no-img-element */
+import { assetUrl } from "@/lib/assetUrl";
 import type { ClubConfig } from "@/lib/domain/types";
 
 /**
@@ -14,7 +15,7 @@ export function ClubLogo({ club, size = 72 }: { club: ClubConfig; size?: number 
     >
       {club.logo ? (
         <img
-          src={club.logo.src}
+          src={assetUrl(club.logo.src)}
           alt={club.name}
           width={club.logo.width}
           height={club.logo.height}

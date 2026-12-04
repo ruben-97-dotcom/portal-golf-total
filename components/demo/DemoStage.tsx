@@ -9,12 +9,18 @@ import { getServices } from "@/lib/services";
 import type { CourseConditions } from "@/lib/domain/types";
 import { PhoneFrame, SCREEN_H, SCREEN_W } from "./PhoneFrame";
 
+/** Den statiske demosiden tegner appen direkte i rammen og styrer ruteren selv. */
+export interface InlineApp {
+  render: () => ReactNode;
+  navigate: (path: string) => void;
+}
+
 /**
  * /demo: appen på en iPhone, med et panel ved siden av (som SafeGolf-demoen i Fairview).
  * Panelet og appen i rammen deler mock-lagringen (localStorage), så det panelet gjør, ser appen med en gang.
  * Blokkert i produksjon av proxy.ts, og tegner ingenting om tjenestene ikke er i demomodus.
  */
-export function DemoStage() {
+export function DemoStage({ inline }: { inline?: InlineApp } = {}) {
   const t = useT();
   const services = getServices();
   const hydrated = useHydrated();
@@ -32,7 +38,7 @@ export function DemoStage() {
 
   // På en telefon blir en telefon i telefonen smått: åpne appen direkte.
   useEffect(() => {
-    if (window.matchMedia("(max-width: 700px)").matches) window.location.replace(`/${slug}`);
+    if (!inline && window.matchMedia("(max-width: 700px)").matches) window.location.replace(`/${slug}`);
   }, []);
 
   // Telefonen skal få plass i høyden uten at man må rulle.
@@ -51,7 +57,7 @@ export function DemoStage() {
   useEffect(() => {
     const id = setInterval(() => {
       try {
-        const root = frameRef.current?.contentDocument?.documentElement;
+        const root = inline ? document.documentElement : frameRef.current?.contentDocument?.documentElement;
         if (!root) return;
         const dark = root.dataset.theme === "dark";
         setFrameDark(dark);
@@ -69,14 +75,16 @@ export function DemoStage() {
 
   const pickClub = (s: string) => {
     setSlug(s);
-    setRound((n) => n + 1);
+    if (inline) inline.navigate(`/${s}`);
+    else setRound((n) => n + 1);
   };
   const setCourse = (patch: Partial<Omit<CourseConditions, "updatedAt">>) => services.courseStatus.update(slug, patch);
   const reset = () => {
     services.demo?.reset();
     services.preferences.setSelectedClub(null);
     services.preferences.setTheme("auto");
-    setRound((n) => n + 1);
+    if (inline) inline.navigate(`/${slug}`);
+    else setRound((n) => n + 1);
   };
 
   return (
@@ -86,13 +94,15 @@ export function DemoStage() {
     >
       <PhoneFrame
         ref={frameRef}
-        key={round}
-        src={hydrated ? `/${slug}` : undefined}
+        key={inline ? "inline" : round}
+        src={hydrated && !inline ? `/${slug}` : undefined}
         title={fmt(t.demo.phoneTitle, { club: club.name })}
         scale={scale}
         statusBar={statusBar}
         dark={frameDark}
-      />
+      >
+        {inline?.render()}
+      </PhoneFrame>
 
       <aside className="flex w-[min(27rem,40vw)] flex-col gap-6 max-[900px]:w-[min(30rem,100%)]">
         <ClubkeyLogo size={30} className="text-[#f3f2ee] [&_.text-accent]:text-[#d6b77a]" />

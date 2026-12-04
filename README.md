@@ -23,6 +23,14 @@ tallene er ekte. Se `.env.example`.
 | `npm test` | Vitest (domenelogikk, klubbkonfigurasjon, kontrast) |
 | `npm run typecheck` | TypeScript uten emit |
 | `npm run build` | Produksjonsbygg (klubbsidene bygges statisk) |
+| `npm run build:demo-page` | Demoen som ÉN HTML-fil (`out-demo/index.html`, alt innebygd) – åpnes rett i nettleseren uten server |
+
+### Dele demoen
+- **Vercel:** koble repoet til Vercel (som SafeGolf-appen). Uten miljøvariabler blir det demomodus, og
+  `<adresse>/demo` er demosiden med iPhone-ramme og panel.
+- **Én fil:** `npm run build:demo-page` lager `out-demo/index.html`. Dobbeltklikk, eller send fila. På PC vises
+  telefonrammen med panelet, på mobil appen i full skjerm. Ruteren går i minnet (`standalone/`), som i golfbilskjermen.
+- Demoen viser klubbenes ekte logoer: ikke legg den ut offentlig før klubbene har godkjent det.
 
 ## Sider
 | Rute | Hva |

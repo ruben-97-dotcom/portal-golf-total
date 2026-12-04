@@ -1,5 +1,5 @@
 "use client";
-import { forwardRef, useEffect, useState } from "react";
+import { forwardRef, useEffect, useState, type ReactNode } from "react";
 
 /** iPhone-skjermen i punkter. Appen tegnes i nøyaktig denne bredden (som i SafeGolf-demoen). */
 export const SCREEN_W = 390;
@@ -16,10 +16,12 @@ interface Props {
   /** Fargen på statuslinja (flaten øverst i appen) og om teksten der skal være lys. */
   statusBar: { color: string; light: boolean };
   dark: boolean;
+  /** Appen tegnet direkte i rammen (den statiske demosiden) i stedet for i en iframe. */
+  children?: ReactNode;
 }
 
 /** iPhone-ramme med appen i en iframe. Det er den ekte appen – klikk i skjermen, og appen svarer. */
-export const PhoneFrame = forwardRef<HTMLIFrameElement, Props>(function PhoneFrame({ src, title, scale, statusBar, dark }, ref) {
+export const PhoneFrame = forwardRef<HTMLIFrameElement, Props>(function PhoneFrame({ src, title, scale, statusBar, dark, children }, ref) {
   const [clock, setClock] = useState<string | null>(null);
   useEffect(() => {
     // Ekte klokkeslett på telefonens statuslinje, som en del av rammen (ikke appens logikk).
@@ -71,14 +73,21 @@ export const PhoneFrame = forwardRef<HTMLIFrameElement, Props>(function PhoneFra
               </span>
             </div>
             <span className="absolute top-[11px] left-1/2 z-[3] h-[33px] w-[112px] -translate-x-1/2 rounded-full bg-[#06090a]" aria-hidden />
-            <iframe
-              ref={ref}
-              src={src}
-              title={title}
-              className="block border-0 bg-transparent"
-              width={SCREEN_W}
-              height={SCREEN_H - STATUS_H - HOME_H}
-            />
+            {children ? (
+              // transform gjør denne boksen til «vinduet» for fixed-elementer (bunnmenyen) i appen.
+              <div className="ck-phone relative" style={{ width: SCREEN_W, height: SCREEN_H - STATUS_H - HOME_H, transform: "translateZ(0)" }}>
+                <div className="ck-phone-scroll h-full overflow-y-auto overscroll-contain">{children}</div>
+              </div>
+            ) : (
+              <iframe
+                ref={ref}
+                src={src}
+                title={title}
+                className="block border-0 bg-transparent"
+                width={SCREEN_W}
+                height={SCREEN_H - STATUS_H - HOME_H}
+              />
+            )}
             <span
               className="absolute bottom-2 left-1/2 h-[5px] w-[140px] -translate-x-1/2 rounded-full"
               style={{ background: dark ? "rgba(243,242,238,.4)" : "rgba(21,23,26,.32)" }}

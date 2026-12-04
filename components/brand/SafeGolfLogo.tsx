@@ -1,4 +1,6 @@
 /* eslint-disable @next/next/no-img-element */
+import { assetUrl } from "@/lib/assetUrl";
+
 /**
  * SafeGolf-logoen (trafikklyset), fra ruben-97-dotcom/fairview public/merke/. Vises bare hos SafeGolf-klubber.
  * `farge` på lys flate, `negativ` på banegrønn/mørk flate.
@@ -8,7 +10,7 @@ export function SafeGolfLogo({ variant = "farge", height = 18, className = "" }:
   const width = Math.round((height * 429) / 78.2);
   return (
     <img
-      src={`/merke/safegolf/safegolf-liggende-${variant}.svg`}
+      src={assetUrl(`/merke/safegolf/safegolf-liggende-${variant}.svg`)}
       alt="SafeGolf"
       width={width}
       height={height}
