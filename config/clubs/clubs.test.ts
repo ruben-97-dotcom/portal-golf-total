@@ -31,6 +31,10 @@ describe("klubbkonfigurasjonen", () => {
         if (club.logo) expect(existsSync(join(process.cwd(), "public", club.logo.src))).toBe(true);
       });
 
+      it("har bildefilene på plass", () => {
+        for (const src of Object.values(club.images)) expect(existsSync(join(process.cwd(), "public", src!))).toBe(true);
+      });
+
       it("har en verdi for hver modul", () => {
         expect(Object.keys(club.features.modules).sort()).toEqual([...MODULE_IDS].sort());
       });

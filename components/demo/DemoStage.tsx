@@ -28,7 +28,7 @@ export function DemoStage({ inline }: { inline?: InlineApp } = {}) {
   const [slug, setSlug] = useState(clubs[0]!.slug);
   const [round, setRound] = useState(0);
   const [scale, setScale] = useState(1);
-  const [statusBar, setStatusBar] = useState({ color: "#f6f5f1", light: false });
+  const [statusBar, setStatusBar] = useState({ color: "var(--ck-bg)", light: false });
   const [frameDark, setFrameDark] = useState(false);
   const frameRef = useRef<HTMLIFrameElement>(null);
   const session = useAuth();
@@ -61,7 +61,7 @@ export function DemoStage({ inline }: { inline?: InlineApp } = {}) {
         if (!root) return;
         const dark = root.dataset.theme === "dark";
         setFrameDark(dark);
-        const color = root.dataset.statusbar ?? (dark ? "#18191c" : "#ffffff");
+        const color = root.dataset.statusbar ?? "var(--ck-card)";
         const light = root.dataset.statusbar ? root.dataset.statusbarInk === "light" : dark;
         setStatusBar((prev) => (prev.color === color && prev.light === light ? prev : { color, light }));
       } catch {
@@ -89,8 +89,8 @@ export function DemoStage({ inline }: { inline?: InlineApp } = {}) {
 
   return (
     <div
-      className="flex min-h-dvh items-center justify-center gap-[clamp(1.5rem,5vw,4.5rem)] p-8 text-[#f3f2ee] max-[900px]:flex-col max-[900px]:p-5"
-      style={{ background: "radial-gradient(120% 80% at 18% 0%, #23262b 0%, transparent 60%), #0f1012" }}
+      className="flex min-h-dvh items-center justify-center gap-[clamp(1.5rem,5vw,4.5rem)] p-8 text-white max-[900px]:flex-col max-[900px]:p-5"
+      style={{ background: "radial-gradient(120% 80% at 18% 0%, var(--ck-navy) 0%, transparent 60%), var(--ck-navy-deep)" }}
     >
       <PhoneFrame
         ref={frameRef}
@@ -105,7 +105,7 @@ export function DemoStage({ inline }: { inline?: InlineApp } = {}) {
       </PhoneFrame>
 
       <aside className="flex w-[min(27rem,40vw)] flex-col gap-6 max-[900px]:w-[min(30rem,100%)]">
-        <ClubkeyLogo size={30} className="text-[#f3f2ee] [&_.text-accent]:text-[#d6b77a]" />
+        <ClubkeyLogo variant="negativ" height={34} className="self-start" />
         <p className="-mt-3 max-w-sm text-[15px] leading-relaxed text-white/65">{t.demo.lead}</p>
 
         <Group title={t.demo.club}>
@@ -187,7 +187,7 @@ function Choice({ active, onClick, children }: { active: boolean; onClick: () =>
       aria-pressed={active}
       onClick={onClick}
       className={`flex min-h-11 flex-col items-start justify-center rounded-xl border px-3.5 py-2 text-left text-[15px] font-semibold transition-colors ${
-        active ? "border-[#d6b77a] bg-white/10" : "border-white/15 bg-white/[.04] hover:bg-white/10"
+        active ? "border-brass bg-white/10" : "border-white/15 bg-white/[.04] hover:bg-white/10"
       }`}
     >
       {children}
@@ -203,10 +203,10 @@ function Toggle({ on, onClick, children }: { on: boolean; onClick: () => void; c
       aria-checked={on}
       onClick={onClick}
       className={`inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-sm font-semibold transition-colors ${
-        on ? "border-[#e8c45a] bg-[#e8c45a]/15 text-[#f5dc8f]" : "border-white/15 text-white/80 hover:bg-white/10"
+        on ? "border-caution-bright bg-caution-bright/15 text-caution-bright" : "border-white/15 text-white/80 hover:bg-white/10"
       }`}
     >
-      <span className={`h-2 w-2 rounded-full ${on ? "bg-[#e8c45a]" : "bg-white/30"}`} aria-hidden />
+      <span className={`h-2 w-2 rounded-full ${on ? "bg-caution-bright" : "bg-white/30"}`} aria-hidden />
       {children}
     </button>
   );

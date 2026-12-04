@@ -6,6 +6,7 @@ import { useCourseConditions } from "@/lib/hooks/useServices";
 import { fmt } from "@/lib/i18n";
 import { useT } from "@/lib/i18n/useT";
 import { getServices } from "@/lib/services";
+import { Card } from "@/components/ui/Card";
 import { useClub } from "./ClubContext";
 
 const LEVEL: Record<CourseLevel, { dot: string; soft: string; text: string }> = {
@@ -20,7 +21,7 @@ export function CourseStatusCard() {
   const t = useT();
   const c = useCourseConditions(club.slug);
 
-  if (!c) return <div className="h-[132px] animate-pulse rounded-3xl bg-surface shadow-card" aria-busy />;
+  if (!c) return <div className="h-[132px] animate-pulse rounded-[24px] bg-surface shadow-card" aria-busy />;
 
   const s = summarizeCourse(c);
   const style = LEVEL[s.level];
@@ -28,27 +29,27 @@ export function CourseStatusCard() {
     f === "work" ? fmt(t.course.work, { holes: formatHoleList(s.workOnHoles, t.common.and) }) : t.course[f];
 
   return (
-    <section aria-labelledby="banestatus" className="rounded-3xl bg-surface p-5 shadow-card">
+    <Card aria-labelledby="banestatus" className="p-5">
       <div className="flex items-center justify-between gap-3">
         <h2 id="banestatus" className="label">{t.course.title}</h2>
         <span className="text-xs text-ink-3 tabular">
           {fmt(t.common.updated, { time: formatWhen(c.updatedAt, getServices().clock.now(), t.common) })}
         </span>
       </div>
-      <p className={`mt-3 flex items-center gap-3 text-[22px] font-bold tight ${style.text}`} role="status">
+      <p className={`mt-3 flex items-center gap-3 text-[22px] font-extrabold tight ${style.text}`} role="status">
         <span className={`h-3.5 w-3.5 shrink-0 rounded-full ${style.dot}`} aria-hidden />
         {t.course[s.level]}
       </p>
       {s.flags.length > 0 && (
         <ul className="mt-3 flex flex-wrap gap-2">
           {s.flags.map((f) => (
-            <li key={f} className={`rounded-full px-3 py-1.5 text-sm font-semibold ${style.soft} ${style.text}`}>
+            <li key={f} className={`rounded-full px-3 py-1.5 text-sm font-bold ${style.soft} ${style.text}`}>
               {flagText(f)}
             </li>
           ))}
         </ul>
       )}
       {c.note && <p className="mt-3 text-[15px] text-ink-2">{c.note}</p>}
-    </section>
+    </Card>
   );
 }

@@ -1,5 +1,6 @@
 /** Formatering av tid og tall for visning. Tar alltid `now` inn – aldri Date.now() her. */
 import type { EpochMs } from "@/lib/domain/types";
+import { fmt } from "@/lib/i18n";
 
 const time = new Intl.DateTimeFormat("nb-NO", { hour: "2-digit", minute: "2-digit" });
 const date = new Intl.DateTimeFormat("nb-NO", { day: "numeric", month: "short" });
@@ -20,4 +21,27 @@ export function formatWhen(t: EpochMs, now: EpochMs, labels: { today: string; ye
   const y = new Date(now - 86_400_000);
   if (sameDay(d, y)) return `${labels.yesterday} ${formatTime(t)}`;
   return date.format(d);
+}
+
+/** «I dag», «I morgen», ellers kort ukedag («Tor»). */
+export function formatDay(t: EpochMs, now: EpochMs, labels: { today: string; tomorrow: string; weekdays: readonly string[] }): string {
+  const d = new Date(t);
+  if (sameDay(d, new Date(now))) return labels.today;
+  const tomorrow = new Date(now);
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  if (sameDay(d, tomorrow)) return labels.tomorrow;
+  return labels.weekdays[d.getDay()] ?? "";
+}
+
+/** Tid igjen: «om 5 t 15 min», «om 2 t», «om 40 min», «nå». Avrunder opp til hele minutter. */
+export function formatCountdown(
+  ms: number,
+  labels: { inNow: string; inMinutes: string; inHours: string; inHoursMinutes: string },
+): string {
+  const total = Math.ceil(ms / 60_000);
+  if (total <= 0) return labels.inNow;
+  const h = Math.floor(total / 60);
+  const m = total % 60;
+  if (h === 0) return fmt(labels.inMinutes, { m });
+  return m === 0 ? fmt(labels.inHours, { h }) : fmt(labels.inHoursMinutes, { h, m });
 }

@@ -31,7 +31,7 @@ export const PhoneFrame = forwardRef<HTMLIFrameElement, Props>(function PhoneFra
     return () => clearInterval(id);
   }, []);
 
-  const ink = statusBar.light ? "#ffffff" : "#15171a";
+  const ink = statusBar.light ? "#ffffff" : "var(--ck-ink)";
   return (
     <div style={{ width: (SCREEN_W + 26) * scale, height: (SCREEN_H + 26) * scale }}>
       <div style={{ transform: `scale(${scale})`, transformOrigin: "top left" }}>
@@ -46,7 +46,7 @@ export const PhoneFrame = forwardRef<HTMLIFrameElement, Props>(function PhoneFra
         >
           <div
             className="relative overflow-hidden rounded-[46px]"
-            style={{ width: SCREEN_W, height: SCREEN_H, background: dark ? "#0f1012" : "#f6f5f1" }}
+            style={{ width: SCREEN_W, height: SCREEN_H, background: "var(--ck-bg)" }}
           >
             <div
               className="relative z-[2] flex items-center justify-between px-[30px] pt-1.5 transition-colors"

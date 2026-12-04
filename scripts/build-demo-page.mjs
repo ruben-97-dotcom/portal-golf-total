@@ -20,12 +20,12 @@ const cssPath = join(ROOT, "app/globals.css");
 let css = (await postcss([tailwind({ base: ROOT })]).process(readFileSync(cssPath, "utf8"), { from: cssPath })).css;
 css = css.replace(/url\("(\/fonts\/[^"]+)"\)/g, (_, p) => `url("${dataUri(p)}")`);
 
-// 2) Logoene (klubbene og SafeGolf)
+// 2) Logoer og bilder (klubbene, Clubkey og SafeGolf)
 const files = (dir) => readdirSync(join(ROOT, "public", dir)).flatMap((f) => {
   const p = `${dir}/${f}`;
   return statSync(join(ROOT, "public", p)).isDirectory() ? files(p) : MIME[extname(f)] ? [p] : [];
 });
-const assets = Object.fromEntries([...files("/klubber"), ...files("/merke")].map((p) => [p, dataUri(p)]));
+const assets = Object.fromEntries([...files("/klubber"), ...files("/brand")].map((p) => [p, dataUri(p)]));
 
 // 3) Appen
 const shims = {

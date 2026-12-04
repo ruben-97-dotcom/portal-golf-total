@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatWhen } from "./format";
+import { formatCountdown, formatDay, formatWhen } from "./format";
 
 const L = { today: "I dag", yesterday: "I går" };
 
@@ -11,5 +11,25 @@ describe("formatWhen", () => {
   });
   it("gir dato for eldre", () => {
     expect(formatWhen(new Date(2026, 10, 20, 9, 0).getTime(), now, L)).toMatch(/20\./);
+  });
+});
+
+describe("formatDay", () => {
+  const now = new Date(2026, 11, 4, 12, 0).getTime(); // fredag
+  const D = { today: "I dag", tomorrow: "I morgen", weekdays: ["Søn", "Man", "Tir", "Ons", "Tor", "Fre", "Lør"] };
+  it("sier i dag, i morgen og ellers ukedag", () => {
+    expect(formatDay(new Date(2026, 11, 4, 18).getTime(), now, D)).toBe("I dag");
+    expect(formatDay(new Date(2026, 11, 5, 9).getTime(), now, D)).toBe("I morgen");
+    expect(formatDay(new Date(2026, 11, 10, 10).getTime(), now, D)).toBe("Tor");
+  });
+});
+
+describe("formatCountdown", () => {
+  const C = { inNow: "nå", inMinutes: "om {m} min", inHours: "om {h} t", inHoursMinutes: "om {h} t {m} min" };
+  it("gir timer og minutter", () => {
+    expect(formatCountdown((5 * 60 + 15) * 60_000, C)).toBe("om 5 t 15 min");
+    expect(formatCountdown(2 * 3_600_000, C)).toBe("om 2 t");
+    expect(formatCountdown(40 * 60_000 - 5_000, C)).toBe("om 40 min");
+    expect(formatCountdown(-1, C)).toBe("nå");
   });
 });

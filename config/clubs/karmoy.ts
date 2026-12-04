@@ -13,6 +13,7 @@ export const karmoy: ClubConfig = {
   name: "Karmøy Golfklubb",
   shortName: "Karmøy GK",
   logo: { src: "/klubber/karmoy/logo.png", width: 512, height: 512 },
+  images: {},
   colors: { primary: "#007a35", onPrimary: "#ffffff", accent: "#00923f" },
   address: { street: null, postalCode: "4280", city: "Skudeneshavn" },
   location: { lat: 59.149, lng: 5.258 },

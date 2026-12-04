@@ -5,6 +5,8 @@ import { fmt } from "@/lib/i18n";
 import { useT } from "@/lib/i18n/useT";
 import { getServices } from "@/lib/services";
 import type { ThemeChoice } from "@/lib/services/types";
+import { Card } from "@/components/ui/Card";
+import { PrimaryButton } from "@/components/ui/PrimaryButton";
 import { useClub } from "./ClubContext";
 import { PageHeader } from "./PageHeader";
 
@@ -36,29 +38,29 @@ export function MePage() {
     <>
       <PageHeader title={t.me.title} />
       <main className="mx-auto max-w-xl space-y-6 px-4 py-6">
-        <section className="rounded-3xl bg-surface p-5 shadow-card">
+        <Card className="p-5">
           {session === undefined ? (
             <div className="h-28 animate-pulse rounded-2xl bg-surface-2" />
           ) : session ? (
             <>
-              <p className="text-xl font-bold tight">
+              <p className="text-[22px] font-extrabold tight">
                 {session.profile.firstName} {session.profile.lastName}
               </p>
               <p className="mt-1 text-ink-2">{session.profile.phone}</p>
               <ul className="mt-3 flex flex-wrap gap-2">
                 {session.profile.memberships.map((slug) => (
-                  <li key={slug} className="rounded-full bg-club-soft px-3 py-1.5 text-sm font-semibold text-club-ink">
+                  <li key={slug} className="rounded-full bg-navy-tint px-3 py-1.5 text-sm font-bold text-navy-ink">
                     {fmt(t.me.memberOf, { club: services.clubs.get(slug)?.shortName ?? slug })}
                   </li>
                 ))}
               </ul>
-              <button type="button" onClick={() => services.auth.signOut()} className="mt-5 h-14 w-full rounded-2xl border border-line font-semibold">
+              <PrimaryButton variant="secondary" onClick={() => services.auth.signOut()} className="mt-5 w-full">
                 {t.me.signOut}
-              </button>
+              </PrimaryButton>
             </>
           ) : (
             <>
-              <p className="text-xl font-bold tight">{t.me.signedOut}</p>
+              <p className="text-[22px] font-extrabold tight">{t.me.signedOut}</p>
               <p className="mt-2 text-ink-2">{t.me.signedOutText}</p>
               <button
                 type="button"
@@ -70,9 +72,9 @@ export function MePage() {
               </button>
             </>
           )}
-        </section>
+        </Card>
 
-        <section className="rounded-3xl bg-surface p-5 shadow-card">
+        <Card className="p-5">
           <h2 className="label">{t.me.theme}</h2>
           <div className="mt-3 grid grid-cols-3 gap-2" role="radiogroup" aria-label={t.me.theme}>
             {themes.map((o) => (
@@ -82,15 +84,15 @@ export function MePage() {
                 role="radio"
                 aria-checked={theme === o.id}
                 onClick={() => services.preferences.setTheme(o.id)}
-                className={`h-14 rounded-2xl border text-[15px] font-semibold ${
-                  theme === o.id ? "border-club bg-club text-on-club" : "border-line text-ink-2"
+                className={`h-14 rounded-2xl border text-[15px] font-bold ${
+                  theme === o.id ? "border-navy bg-navy text-white dark:border-navy-ink dark:bg-navy-ink dark:text-navy-deep" : "border-line text-ink-2"
                 }`}
               >
                 {o.label}
               </button>
             ))}
           </div>
-        </section>
+        </Card>
       </main>
     </>
   );

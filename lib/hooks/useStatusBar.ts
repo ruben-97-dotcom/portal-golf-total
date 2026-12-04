@@ -2,7 +2,8 @@
 import { useEffect } from "react";
 
 /**
- * Fargen øverst på telefonen (statuslinja) følger flaten øverst i appen: klubbfargen på klubbforsiden.
+ * Fargen øverst på telefonen (statuslinja) følger flaten øverst i appen: marineblått på klubbforsiden.
+ * `color` er en farge eller navnet på et design-token («--ck-navy-deep»), som leses fra app/globals.css.
  * Setter <meta name="theme-color"> (PWA og Capacitor) og data-statusbar på <html> (leses av demorammen).
  */
 export function useStatusBar(color: string, ink: "light" | "dark") {
@@ -15,8 +16,9 @@ export function useStatusBar(color: string, ink: "light" | "dark") {
       meta.dataset.clubkey = "";
       document.head.appendChild(meta);
     }
-    meta.content = color;
-    root.dataset.statusbar = color;
+    const value = color.startsWith("--") ? getComputedStyle(root).getPropertyValue(color).trim() : color;
+    meta.content = value;
+    root.dataset.statusbar = value;
     root.dataset.statusbarInk = ink;
     return () => {
       meta?.remove();

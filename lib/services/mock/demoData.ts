@@ -6,7 +6,7 @@ import type { ClubMessage, CourseConditions } from "@/lib/domain/types";
 type Seed = Omit<CourseConditions, "updatedAt">;
 
 export const DEMO_CONDITIONS: Record<string, Seed> = {
-  nordvegen: { open: true, winterGreens: true, trolleyBan: false, cartBan: false, workOnHoles: [], note: "Vintergreener på hull 3 og 12. Ellers god stand." },
+  nordvegen: { open: true, winterGreens: false, trolleyBan: false, cartBan: false, workOnHoles: [], note: "Sommergreener på alle hull. God stand." },
   haugaland: { open: true, winterGreens: false, trolleyBan: true, cartBan: false, workOnHoles: [14], note: "Bløtt etter regnet. Bær bagen i dag." },
   karmoy: { open: true, winterGreens: true, trolleyBan: false, cartBan: false, workOnHoles: [5], note: "Frost om morgenen. Sjekk GolfBox før du drar." },
   sola: { open: true, winterGreens: false, trolleyBan: false, cartBan: false, workOnHoles: [], note: null },

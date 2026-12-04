@@ -103,3 +103,9 @@ export const IconMoon = ({ size, ...p }: P) => (
 export const IconGroup = ({ size, ...p }: P) => (
   <svg {...base(size)} {...p}><circle cx="8" cy="8" r="3" /><circle cx="17" cy="9" r="2.5" /><path d="M2.5 20a5.5 5.5 0 0 1 11 0M14 20a4 4 0 0 1 7.5-2" /></svg>
 );
+export const IconArrowRight = ({ size, ...p }: P) => (
+  <svg {...base(size)} {...p}><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+);
+export const IconArrowUpRight = ({ size, ...p }: P) => (
+  <svg {...base(size)} {...p}><path d="M7 17 17 7M8 7h9v9" /></svg>
+);

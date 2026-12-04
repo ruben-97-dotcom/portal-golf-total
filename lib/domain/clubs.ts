@@ -69,3 +69,24 @@ export function navTabs(club: ClubConfig): NavTab[] {
   tabs.push("me");
   return tabs;
 }
+
+/** Stedsnavnet i klubbnavnet, til «Klar for golf på Nordvegen?»: «Nordvegen Golfklubb» → «Nordvegen». */
+export function clubPlaceName(club: Pick<ClubConfig, "name">): string {
+  return club.name.replace(/\s+(golfklubb|golfklub|golf club|gk)$/i, "").trim();
+}
+
+/**
+ * Fanene i den rekkefølgen bunnmenyen viser dem: SafeGolf står i midten som en hevet knapp
+ * (Hjem · Book · SafeGolf · Butikk · Meg).
+ */
+export function navTabsInBar(club: ClubConfig): NavTab[] {
+  const tabs = navTabs(club).filter((t) => t !== "safegolf");
+  if (!club.features.safegolf) return tabs;
+  const mid = Math.floor(tabs.length / 2);
+  return [...tabs.slice(0, mid), "safegolf", ...tabs.slice(mid)];
+}
+
+/** Initialene til profilknappen: «Ola Nordmann» → «ON». */
+export function initialsOf(firstName: string, lastName: string): string {
+  return `${firstName.trim().charAt(0)}${lastName.trim().charAt(0)}`.toUpperCase();
+}

@@ -3,14 +3,14 @@ import { assetUrl } from "@/lib/assetUrl";
 import type { ClubConfig } from "@/lib/domain/types";
 
 /**
- * Klubbens ekte logo på et hvitt merke, så alle logoer (med og uten gjennomsiktig bakgrunn) står rent
- * på klubbfargen. Mangler logoen, vises et nøytralt tekstmerke med forbokstavene – vi tegner aldri en logo selv.
+ * Klubbens ekte logo på en hvit flis, så alle logoer (med og uten gjennomsiktig bakgrunn) står rent
+ * på foto og marineblått. Mangler logoen, vises et nøytralt tekstmerke med forbokstavene – vi tegner aldri en logo selv.
  */
 export function ClubLogo({ club, size = 72 }: { club: ClubConfig; size?: number }) {
-  const pad = Math.round(size * 0.12);
+  const pad = Math.round(size * 0.1);
   return (
     <span
-      className="inline-flex shrink-0 items-center justify-center overflow-hidden rounded-[28%] bg-white shadow-card ring-1 ring-black/5"
+      className="inline-flex shrink-0 items-center justify-center overflow-hidden rounded-[27%] bg-white shadow-card"
       style={{ width: size, height: size, padding: pad }}
     >
       {club.logo ? (
@@ -22,7 +22,7 @@ export function ClubLogo({ club, size = 72 }: { club: ClubConfig; size?: number 
           className="h-full w-full object-contain"
         />
       ) : (
-        <span className="text-center font-bold tight text-[#15171a]" style={{ fontSize: size * 0.32 }} aria-label={club.name}>
+        <span className="text-center font-extrabold tight text-navy" style={{ fontSize: size * 0.32 }} aria-label={club.name}>
           {initials(club.name)}
         </span>
       )}

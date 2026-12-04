@@ -13,6 +13,7 @@ export const sola: ClubConfig = {
   name: "Sola Golfklubb",
   shortName: "Sola GK",
   logo: { src: "/klubber/sola/logo.png", width: 180, height: 180 },
+  images: {},
   colors: { primary: "#003862", onPrimary: "#ffffff", accent: "#0061a9" },
   address: { street: "Åsenvegen 281", postalCode: "4055", city: "Sola" },
   location: { lat: 58.893, lng: 5.672 },

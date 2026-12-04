@@ -5,8 +5,8 @@
  * Sidene bygges statisk (klar for Capacitor), så serveren vet ikke hva som ligger på telefonen.
  * Hookene gir derfor `undefined` til siden er hydrert, og komponenten viser en plassholder så lenge.
  */
-import { useSyncExternalStore } from "react";
-import type { AuthSession, ClubMessage, CourseConditions } from "@/lib/domain/types";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import type { AuthSession, ClubMessage, CourseConditions, EpochMs, TodaySummary } from "@/lib/domain/types";
 import { getServices } from "@/lib/services";
 import type { ThemeChoice } from "@/lib/services/types";
 
@@ -45,4 +45,26 @@ export function useTheme(): ThemeChoice | undefined {
 /** Demomodus er bestemt ved bygg, så den kan leses med en gang. */
 export function useIsDemo(): boolean {
   return getServices().mode === "demo";
+}
+
+/** Det forsiden viser for i dag, for den som er logget inn (eller ingen). */
+export function useToday(clubSlug: string): TodaySummary | undefined {
+  const { today } = getServices();
+  const session = useAuth();
+  const profileId = session?.profile.id ?? null;
+  const snap = useSyncExternalStore(today.subscribe.bind(today), () => today.snapshot(clubSlug, profileId), undef);
+  return session === undefined ? undefined : snap;
+}
+
+/** Klokka fra tjenestene, oppdatert jevnlig (nedtelling til neste booking). undefined før hydrering. */
+export function useNow(everyMs = 30_000): EpochMs | undefined {
+  const [now, setNow] = useState<EpochMs | undefined>(undefined);
+  useEffect(() => {
+    const { clock } = getServices();
+    const tick = () => setNow(clock.now());
+    tick();
+    const id = setInterval(tick, everyMs);
+    return () => clearInterval(id);
+  }, [everyMs]);
+  return now;
 }

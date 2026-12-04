@@ -59,6 +59,15 @@ export interface ClubFacts {
   range: boolean;
 }
 
+/** Bildene klubben vises med: flyfotoet øverst og ett bilde per flis. */
+export const CLUB_IMAGE_KEYS = ["hero", "simulator", "golfbil", "protime", "ballmaskin", "kurs", "scooter", "startid", "butikk"] as const;
+export type ClubImageKey = (typeof CLUB_IMAGE_KEYS)[number];
+/**
+ * Sti i /public per bilde. Et bilde som mangler gir en ren reserveflate (marineblått med modulens ikon),
+ * aldri et tomt eller ødelagt bilde. Kilder: public/klubber/KILDER.md.
+ */
+export type ClubImages = Partial<Record<ClubImageKey, string>>;
+
 export interface ClubFeatures {
   /** Klubben har SafeGolf (kameraer og sikkerhetsløsning). Styrer SafeGolf-fanen og -merket. */
   safegolf: boolean;
@@ -72,6 +81,8 @@ export interface ClubConfig {
   shortName: string;
   /** Logo, eller null: da vises et nøytralt tekstmerke med klubbnavnet. */
   logo: ClubLogo | null;
+  /** Klubbens bilder. Tomt objekt når klubben ikke har levert bilder ennå. */
+  images: ClubImages;
   colors: ClubColors;
   address: { street: string | null; postalCode: string | null; city: string };
   /** Klubbhuset. Brukes til «nærmeste klubb». */
@@ -127,6 +138,45 @@ export interface Profile {
 export interface AuthSession {
   profile: Profile;
   signedInAt: EpochMs;
+}
+
+/* -------------------------------------------------------------- i dag */
+
+/** Medlemmets neste booking, slik forsiden viser den. Bookingmotoren (fase 2) fyller den. */
+export interface UpcomingBooking {
+  id: string;
+  clubSlug: string;
+  module: "simulator" | "golfbil" | "scooter" | "protime";
+  /** «Simulator 2», «Golfbil 4», «Protime med Kari». */
+  resourceName: string;
+  startsAt: EpochMs;
+  durationMin: number;
+  /** Firesifret kode til døra/golfbilen, eller null. */
+  code: string | null;
+}
+
+/** Kort status under en flis på forsiden. Teksten lages i i18n (`home.status`). */
+export type ModuleStatus =
+  | { kind: "freeFrom"; at: EpochMs }
+  | { kind: "freeCount"; count: number }
+  | { kind: "nextSlot"; at: EpochMs }
+  | { kind: "balance"; nok: number }
+  | { kind: "seatsLeft"; count: number }
+  | { kind: "freeNow" };
+
+/** Tallene på SafeGolf-kortet. Ingen personer, bare antall – posisjonene er anonyme (se CLAUDE.md). */
+export interface SafeGolfLive {
+  camerasLive: number;
+  holesWithPeople: number;
+  greenkeepersOut: number;
+}
+
+/** Det forsiden viser for i dag. */
+export interface TodaySummary {
+  nextBooking: UpcomingBooking | null;
+  modules: Partial<Record<ModuleId, ModuleStatus>>;
+  /** null når klubben ikke har SafeGolf, eller tallene ikke er tilgjengelige. */
+  safegolf: SafeGolfLive | null;
 }
 
 /* ---------------------------------------------------------------- butikk */

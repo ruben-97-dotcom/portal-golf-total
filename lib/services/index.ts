@@ -13,7 +13,8 @@ import { MockCourseStatusService } from "./mock/mockCourseStatus";
 import { MockClubMessageService } from "./mock/mockMessages";
 import { SharedStore } from "./mock/sharedStore";
 import { StaticClubRepository } from "./mock/staticClubs";
-import { SupabaseAuthService, SupabaseClubMessageService, SupabaseCourseStatusService } from "./real/supabase";
+import { MockTodayService } from "./mock/mockToday";
+import { SupabaseAuthService, SupabaseClubMessageService, SupabaseCourseStatusService, SupabaseTodayService } from "./real/supabase";
 import { systemClock } from "./real/systemClock";
 import type { Services } from "./types";
 
@@ -33,6 +34,7 @@ function createServices(): Services {
       auth: new SupabaseAuthService(),
       courseStatus: new SupabaseCourseStatusService(),
       messages: new SupabaseClubMessageService(),
+      today: new SupabaseTodayService(),
       demo: null,
     };
   }
@@ -46,6 +48,7 @@ function createServices(): Services {
     auth: new MockAuthService(store, clock),
     courseStatus: new MockCourseStatusService(store, clock),
     messages: new MockClubMessageService(clock),
+    today: new MockTodayService(clock, clubs),
     demo: { reset: () => store.clear() },
   };
 }

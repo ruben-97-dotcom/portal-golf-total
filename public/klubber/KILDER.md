@@ -1,4 +1,4 @@
-# Kilder for klubblogoene
+# Kilder for klubblogoene og klubbbildene
 
 Logoene er klubbenes egne, hentet uendret (bortsett fra beskjæring der det står) fra kildene under.
 De brukes **bare i demoen for klubbene**. Klubben må godkjenne bruken før noe publiseres offentlig.
@@ -7,7 +7,7 @@ Vi tegner aldri en logo selv. Mangler en klubb god fil, viser appen et nøytralt
 
 | Klubb | Fil | Kilde | Merknad |
 | --- | --- | --- | --- |
-| Nordvegen Golfklubb | `nordvegen/logo.png` (640 × 467) | Repoet staalestokkeland1997-web/Nordvegen-Golf, `public/logo-emblem.png` | Emblemet (vikingskip i oval). PNG med gjennomsiktig bakgrunn. Ingen SVG funnet. |
+| Nordvegen Golfklubb | `nordvegen/logo-emblem.png` (640 × 467) | Repoet staalestokkeland1997-web/Nordvegen-Golf, `public/logo-emblem.png` | Emblemet (vikingskip i oval). PNG med gjennomsiktig bakgrunn. Ingen SVG funnet. |
 | Nordvegen Golfklubb | `nordvegen/logo-liggende-negativ.png` (365 × 96) | Samme repo, `public/logo.png` | Liggende logo med hvitt ordmerke, for mørk flate. Ikke i bruk ennå. |
 | Haugaland Golfklubb | `haugaland/logo.png` (94 × 115) | Repoet staalestokkeland1997-web/Haugaland-golf-klubb, `public/bilder/hg/hglogo.png` | Skjoldet, beskåret fra 285 × 118 (gjennomsiktig marg fjernet). **Lav oppløsning** – be klubben om SVG eller større PNG. |
 | Karmøy Golfklubb | `karmoy/logo.png` (512 × 512) | www.karmoy-golfklubb.no, `https://www.karmoy-golfklubb.no/ny/wp-content/uploads/2024/11/logo-2.png` (sidens ikon og og:image) | Hvit bakgrunn, ikke gjennomsiktig. Vises på hvitt merke, så det synes ikke. Ingen SVG funnet. |
@@ -15,6 +15,16 @@ Vi tegner aldri en logo selv. Mangler en klubb god fil, viser appen et nøytralt
 | Sola Golfklubb | `sola/logo-liggende-negativ.png` (309 × 129) | solagk.no, `https://solagk.no/files/images/logo-header.png` | Hvit liggende logo for mørk flate. Ikke i bruk ennå. |
 
 Lest 4. desember 2026.
+
+## Bilder
+
+Bare Nordvegen har bilder nå. De andre klubbene får en marineblå reserveflate med modulens ikon.
+
+| Klubb | Filer | Kilde | Merknad |
+| --- | --- | --- | --- |
+| Nordvegen Golfklubb | `nordvegen/bilder/hero.jpg`, `simulator.jpg`, `golfbil.jpg`, `protime.jpg`, `ballmaskin.jpg`, `kurs.jpg`, `traller.jpg`, `startid.jpg`, `butikk.jpg` | Nordvegens egne bilder, levert med designet for Clubkey (desember 2026) | **Brukes bare til demo.** Klubben må godkjenne bruken før noe publiseres offentlig. Skalert ned (maks 1200 px) og lagret som JPEG. `traller.jpg` er bildet til flisen «Traller og scooter». |
+
+`nordvegen/logo-emblem.png` er den samme fila som før het `logo.png` (emblemet), nå med navnet designet bruker.
 
 ## Farger
 
@@ -27,6 +37,10 @@ Lest 4. desember 2026.
 
 Kontrasten sjekkes i `config/clubs/clubs.test.ts`.
 
-## SafeGolf
+## SafeGolf og Clubkey
 
-`../merke/safegolf/` er SafeGolf-logoen fra ruben-97-dotcom/fairview, `public/merke/`.
+`../brand/safegolf-liggende-*.svg` er SafeGolf-logoen fra ruben-97-dotcom/fairview, `public/merke/` (uendret).
+`../brand/clubkey-*.svg` er Clubkey-logoen, levert med designet.
+
+Skriften Urbanist (`../fonts/urbanist.woff2`, latin, variabel vekt) er fra @fontsource-variable/urbanist 5.3.0,
+SIL Open Font License 1.1.

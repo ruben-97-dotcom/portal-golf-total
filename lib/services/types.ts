@@ -5,7 +5,7 @@
  * Mønster: data UI-et viser hele tiden (banestatus, innlogging, meldinger) har en synkron `snapshot`
  * og `subscribe`, så de kan leses med useSyncExternalStore. Handlinger er asynkrone (nettverk).
  */
-import type { AuthSession, ClubConfig, ClubMessage, CourseConditions, EpochMs } from "@/lib/domain/types";
+import type { AuthSession, ClubConfig, ClubMessage, CourseConditions, EpochMs, TodaySummary } from "@/lib/domain/types";
 
 export type Unsubscribe = () => void;
 
@@ -53,6 +53,16 @@ export interface ClubMessageService {
   subscribe(cb: () => void): Unsubscribe;
 }
 
+/**
+ * Det klubbforsiden viser for i dag: medlemmets neste booking, en statuslinje per flis og SafeGolf-tallene.
+ * Lesemodell over bookingmotoren (fase 2), kreditter (fase 4), kurs (fase 5) og SafeGolf (fase 7).
+ * `profileId` er null når ingen er logget inn: da finnes ingen booking og ingen saldo.
+ */
+export interface TodayService {
+  snapshot(clubSlug: string, profileId: string | null): TodaySummary;
+  subscribe(cb: () => void): Unsubscribe;
+}
+
 /** Bare i demo: det demopanelet trenger utover de vanlige tjenestene. */
 export interface DemoControls {
   /** Nullstiller alt demoen har lagret (innlogging, banestatus, bestillinger …). */
@@ -67,5 +77,6 @@ export interface Services {
   auth: AuthService;
   courseStatus: CourseStatusService;
   messages: ClubMessageService;
+  today: TodayService;
   demo: DemoControls | null;
 }

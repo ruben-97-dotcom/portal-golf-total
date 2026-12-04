@@ -10,6 +10,7 @@ export const haugaland: ClubConfig = {
   name: "Haugaland Golfklubb",
   shortName: "Haugaland GK",
   logo: { src: "/klubber/haugaland/logo.png", width: 94, height: 115 },
+  images: {},
   colors: { primary: "#2f6e2a", onPrimary: "#f7faf3", accent: "#8cc63f" },
   address: { street: "Leiteveien 41b", postalCode: "5550", city: "Sveio" },
   location: { lat: 59.6088, lng: 5.3739 },

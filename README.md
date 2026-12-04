@@ -36,7 +36,7 @@ tallene er ekte. Se `.env.example`.
 | Rute | Hva |
 | --- | --- |
 | `/` | Klubbvelger: nærmeste klubb med posisjon, eller søk. Husker valgt klubb (`/?velg=1` for å bytte) |
-| `/[klubb]` | Klubbforside: logo og farger, banestatus, modulene, meldinger fra klubben |
+| `/[klubb]` | Klubbforside: flyfoto, SafeGolf-kortet, neste booking, fanene «I dag · Book · Klubben» med bildefliser, banestatus og meldinger |
 | `/[klubb]/book` | Bookingoversikt (motoren kommer i fase 2) |
 | `/[klubb]/butikk`, `/baller`, `/kurs`, `/meld-fra` | Kommer i fase 3–6 |
 | `/[klubb]/safegolf` | Bare SafeGolf-klubber (fase 7) |

@@ -1,8 +1,9 @@
 "use client";
-import Link from "next/link";
 import { fmt } from "@/lib/i18n";
 import { useT } from "@/lib/i18n/useT";
+import { Card } from "@/components/ui/Card";
 import { IconKey } from "@/components/ui/icons";
+import { PrimaryLink } from "@/components/ui/PrimaryButton";
 import { useClub } from "./ClubContext";
 
 /** Plassholder for moduler som bygges i en senere fase. */
@@ -11,16 +12,16 @@ export function ComingSoon({ phase }: { phase: number }) {
   const t = useT();
   return (
     <div className="mx-auto max-w-xl px-4 py-10">
-      <div className="rounded-3xl bg-surface p-6 text-center shadow-card">
-        <span className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-club-soft text-club-ink">
+      <Card as="div" className="p-6 text-center">
+        <span className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-navy-tint text-navy-ink">
           <IconKey size={28} />
         </span>
-        <h2 className="mt-4 text-xl font-bold tight">{t.coming.title}</h2>
+        <h2 className="mt-4 text-[22px] font-extrabold tight">{t.coming.title}</h2>
         <p className="mt-2 text-ink-2">{fmt(t.coming.text, { phase })}</p>
-        <Link href={`/${club.slug}`} className="mt-6 inline-flex h-14 items-center rounded-full bg-club px-6 font-semibold text-on-club">
+        <PrimaryLink href={`/${club.slug}`} className="mt-6">
           {t.coming.backHome}
-        </Link>
-      </div>
+        </PrimaryLink>
+      </Card>
     </div>
   );
 }

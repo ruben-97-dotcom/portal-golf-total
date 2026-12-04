@@ -4,6 +4,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { ClubkeyLogo } from "@/components/brand/ClubkeyLogo";
 import { ClubLogo } from "@/components/club/ClubLogo";
+import { PrimaryButton } from "@/components/ui/PrimaryButton";
 import { DemoBadge } from "@/components/ui/DemoBadge";
 import { IconChevronRight, IconLocate, IconSearch } from "@/components/ui/icons";
 import { nearestClub, NEAREST_AUTO_OPEN_METERS, searchClubs } from "@/lib/domain/clubs";
@@ -69,24 +70,19 @@ export function ClubPicker() {
   return (
     <main className="mx-auto min-h-dvh max-w-xl px-5 pb-12" style={{ paddingTop: "calc(1.25rem + env(safe-area-inset-top))" }}>
       <div className="flex items-center justify-between">
-        <ClubkeyLogo size={22} />
+        <ClubkeyLogo height={28} />
         <DemoBadge />
       </div>
 
       <h1 className="mt-12 text-[40px] leading-[1.02] font-extrabold tight">{t.picker.title}</h1>
       <p className="mt-3 text-lg text-ink-2">{t.picker.intro}</p>
 
-      <button
-        type="button"
-        onClick={findNearest}
-        disabled={locating}
-        className="mt-8 flex h-16 w-full items-center justify-center gap-3 rounded-2xl bg-ink text-[17px] font-semibold text-canvas disabled:opacity-70"
-      >
+      <PrimaryButton onClick={findNearest} disabled={locating} className="mt-8 w-full">
         <IconLocate size={22} />
         {locating ? t.picker.locating : t.picker.nearest}
-      </button>
+      </PrimaryButton>
 
-      <label className="mt-3 flex h-16 items-center gap-3 rounded-2xl border border-line bg-surface px-4 focus-within:border-ink-3">
+      <label className="mt-3 flex h-14 items-center gap-3 rounded-2xl border border-line bg-surface px-4 shadow-card focus-within:border-navy-ink">
         <IconSearch size={22} className="text-ink-3" />
         <input
           type="search"
@@ -109,16 +105,15 @@ export function ClubPicker() {
         <ul className="space-y-3">
           {hits.map((c) => (
             <li key={c.slug}>
-              <Link href={`/${c.slug}`} className="flex min-h-[84px] items-center gap-4 rounded-3xl bg-surface p-3 pr-4 shadow-card active:bg-surface-2">
+              <Link href={`/${c.slug}`} className="flex min-h-[84px] items-center gap-4 rounded-[22px] bg-surface p-3 pr-4 shadow-card active:bg-surface-2">
                 <ClubLogo club={c} size={60} />
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[17px] font-bold tight">{c.name}</span>
+                  <span className="block truncate text-[17px] font-extrabold tight">{c.name}</span>
                   <span className="block text-sm text-ink-2">
                     {c.address.city} · {fmt(t.picker.holes, { n: c.facts.holes })}
                     {remembered === c.slug && <> · {t.picker.remembered}</>}
                   </span>
                 </span>
-                <span className="h-8 w-1.5 rounded-full" style={{ background: c.colors.primary }} aria-hidden />
                 <IconChevronRight size={20} className="text-ink-3" />
               </Link>
             </li>

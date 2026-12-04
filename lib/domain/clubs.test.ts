@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CLUBS } from "@/config/clubs";
-import { enabledModules, navTabs, nearestClub, normalizeQuery, searchClubs } from "./clubs";
+import { clubPlaceName, enabledModules, initialsOf, navTabs, navTabsInBar, nearestClub, normalizeQuery, searchClubs } from "./clubs";
 import type { ClubConfig } from "./types";
 
 const clubs = [...CLUBS];
@@ -56,5 +56,23 @@ describe("navTabs", () => {
 
   it("gir modulene i fast rekkefølge", () => {
     expect(enabledModules(by("karmoy"))).toEqual(["simulator", "golfbil", "protime", "startid", "ballmaskin", "kurs", "feilmelding"]);
+  });
+});
+
+describe("forsiden", () => {
+  it("henter stedsnavnet fra klubbnavnet", () => {
+    expect(clubPlaceName(by("nordvegen"))).toBe("Nordvegen");
+    expect(clubPlaceName(by("karmoy"))).toBe("Karmøy");
+    expect(clubPlaceName({ name: "Sola GK" })).toBe("Sola");
+  });
+
+  it("setter SafeGolf midt i bunnmenyen, og bare for SafeGolf-klubber", () => {
+    expect(navTabsInBar(by("nordvegen"))).toEqual(["home", "book", "safegolf", "shop", "me"]);
+    expect(navTabsInBar(by("sola"))).toEqual(["home", "book", "shop", "me"]);
+    expect(navTabsInBar(by("karmoy"))).toEqual(["home", "book", "me"]);
+  });
+
+  it("lager initialer", () => {
+    expect(initialsOf("Ola", "Nordmann")).toBe("ON");
   });
 });
