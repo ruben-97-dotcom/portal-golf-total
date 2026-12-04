@@ -56,8 +56,8 @@ export function HomeHero() {
           </div>
         </div>
 
-        <div className="mt-auto pt-10">
-          <p className="text-[16px] text-on-navy-muted">{profile ? fmt(t.home.greeting, { name: profile.firstName }) : t.home.greetingAnon}</p>
+        <div className="photo-text mt-auto pt-10">
+          <p className="text-[16px] font-semibold text-on-navy-muted">{profile ? fmt(t.home.greeting, { name: profile.firstName }) : t.home.greetingAnon}</p>
           <h1 className="mt-1 text-[40px] leading-[1.04] font-extrabold tight">{fmt(t.home.title, { place: clubPlaceName(club) })}</h1>
 
           <div className="mt-6 flex items-center gap-3">

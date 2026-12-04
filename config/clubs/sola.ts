@@ -13,7 +13,16 @@ export const sola: ClubConfig = {
   name: "Sola Golfklubb",
   shortName: "Sola GK",
   logo: { src: "/klubber/sola/logo.png", width: 180, height: 180 },
-  images: {},
+  // Klubbens egne bilder fra solagk.no (public/klubber/KILDER.md). Bilder merket Solastranden er ikke brukt.
+  // Simulator, ballmaskin og traller/scooter mangler.
+  images: {
+    hero: "/klubber/sola/bilder/hero.jpg",
+    golfbil: "/klubber/sola/bilder/golfbil.jpg",
+    protime: "/klubber/sola/bilder/protime.jpg",
+    kurs: "/klubber/sola/bilder/kurs.jpg",
+    startid: "/klubber/sola/bilder/startid.jpg",
+    butikk: "/klubber/sola/bilder/butikk.jpg",
+  },
   colors: { primary: "#003862", onPrimary: "#ffffff", accent: "#0061a9" },
   address: { street: "Åsenvegen 281", postalCode: "4055", city: "Sola" },
   location: { lat: 58.893, lng: 5.672 },

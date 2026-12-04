@@ -13,7 +13,14 @@ export const karmoy: ClubConfig = {
   name: "Karmøy Golfklubb",
   shortName: "Karmøy GK",
   logo: { src: "/klubber/karmoy/logo.png", width: 512, height: 512 },
-  images: {},
+  // Klubbens egne bilder fra www.karmoy-golfklubb.no (public/klubber/KILDER.md). Simulator og golfbil mangler.
+  images: {
+    hero: "/klubber/karmoy/bilder/hero.jpg",
+    protime: "/klubber/karmoy/bilder/protime.jpg",
+    ballmaskin: "/klubber/karmoy/bilder/ballmaskin.jpg",
+    kurs: "/klubber/karmoy/bilder/kurs.jpg",
+    startid: "/klubber/karmoy/bilder/startid.jpg",
+  },
   colors: { primary: "#007a35", onPrimary: "#ffffff", accent: "#00923f" },
   address: { street: null, postalCode: "4280", city: "Skudeneshavn" },
   location: { lat: 59.149, lng: 5.258 },
