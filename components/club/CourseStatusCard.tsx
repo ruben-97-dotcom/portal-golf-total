@@ -21,7 +21,7 @@ export function CourseStatusCard() {
   const t = useT();
   const c = useCourseConditions(club.slug);
 
-  if (!c) return <div className="h-[132px] animate-pulse rounded-[24px] bg-surface shadow-card" aria-busy />;
+  if (!c) return <div className="h-[132px] animate-pulse rounded-[24px] bg-surface" aria-busy />;
 
   const s = summarizeCourse(c);
   const style = LEVEL[s.level];

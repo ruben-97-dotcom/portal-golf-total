@@ -6,7 +6,7 @@ import { useNow } from "@/lib/hooks/useServices";
 import { fmt } from "@/lib/i18n";
 import { useT } from "@/lib/i18n/useT";
 
-/** Medlemmets neste booking: når, hva og koden. Vises bare når medlemmet har en booking. */
+/** Medlemmets neste booking: når (stort klokkeslett), hva, og koden i en oransje boks. Bare når det finnes en booking. */
 export function NextBookingCard({ booking }: { booking: UpcomingBooking | null | undefined }) {
   const t = useT();
   const now = useNow();
@@ -16,23 +16,18 @@ export function NextBookingCard({ booking }: { booking: UpcomingBooking | null |
   const type = booking.module === "scooter" ? t.modules.scooter.title : t.home.tiles[booking.module];
 
   return (
-    <Card className="rounded-[26px] p-5" aria-label={`${type} ${formatTime(booking.startsAt)}`}>
-      <div className="flex items-center justify-between gap-3">
-        <p className="text-[13px] font-bold tracking-[0.12em] text-brass-text uppercase">{when}</p>
-        <span className="rounded-full bg-navy-tint px-3 py-1 text-[13px] font-bold text-navy-ink">{type}</span>
+    <Card className="flex items-center gap-4 p-5" aria-label={`${type} ${formatTime(booking.startsAt)}`}>
+      <div className="min-w-0 flex-1">
+        <p className="text-[14px] font-bold text-accent-text">{when}</p>
+        <p className="mt-1 font-numbers text-[56px] leading-[0.95] font-bold tabular">{formatTime(booking.startsAt)}</p>
+        <p className="mt-1.5 truncate text-[15px] text-ink-2">{fmt(t.home.booking.duration, { name: booking.resourceName, min: booking.durationMin })}</p>
       </div>
-      <div className="mt-3 flex items-end justify-between gap-4">
-        <div className="min-w-0">
-          <p className="text-[44px] leading-none font-extrabold tight tabular">{formatTime(booking.startsAt)}</p>
-          <p className="mt-2 truncate text-[15px] text-ink-2">{fmt(t.home.booking.duration, { name: booking.resourceName, min: booking.durationMin })}</p>
+      {booking.code && (
+        <div className="shrink-0 rounded-[16px] bg-accent px-4 pt-2.5 pb-3 text-center text-on-accent">
+          <p className="text-[11px] font-bold tracking-[0.14em] uppercase">{t.home.booking.code}</p>
+          <p className="mt-0.5 font-numbers text-[32px] leading-none font-bold tracking-[0.06em] tabular">{booking.code}</p>
         </div>
-        {booking.code && (
-          <div className="shrink-0 text-right">
-            <p className="text-[12px] font-bold tracking-[0.1em] text-ink-2 uppercase">{t.home.booking.code}</p>
-            <p className="mt-1 text-[26px] leading-none font-extrabold tracking-[0.18em] tabular">{booking.code}</p>
-          </div>
-        )}
-      </div>
+      )}
     </Card>
   );
 }

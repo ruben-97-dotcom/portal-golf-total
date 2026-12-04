@@ -18,19 +18,21 @@ Portalen på klubbens nettside er den samme appen (nordvegen.clubkey.no; i demoe
 - **Kjør `npm test` og `npm run typecheck` før hver commit.**
 
 ## Merkevarene
-- **Clubkey** har sitt eget uttrykk: marineblått (`--ck-navy`), lyse kjølige flater, messing som liten aksent og
-  skriften Urbanist. Logoen ligger i `public/brand/` og vises bare gjennom `components/brand/ClubkeyLogo.tsx`.
+- **Clubkey** er mørk: svart bakgrunn (`--ck-bg`), kort i `--ck-card` med tynn kant (`--ck-border`), oransje aksent
+  (`--ck-accent`, svart tekst på oransje) og skriften Inter. Barlow Condensed bare til store tall. Logoen ligger i
+  `public/brand/` og vises bare gjennom `components/brand/ClubkeyLogo.tsx` (negativ på mørke flater og foto).
 - **Klubben** kommer frem gjennom sitt eget flyfoto, sine bilder og sin logo (`config/clubs` → `images`, `logo`).
   Klubbfargene (`colors`) står i konfigurasjonen, men brukes ikke som flater lenger.
 - **SafeGolf** vises bare hos klubber med `features.safegolf`: SafeGolf-kortet på forsiden, den hevede knappen midt i
-  bunnmenyen og SafeGolf-fanen. Alltid i SafeGolf sitt eget uttrykk (`--sg-*`: banegrønt, signalgrønt, Sora, logo i
+  den flytende bunnmenyen og SafeGolf-fanen. Alltid i SafeGolf sitt eget uttrykk (`--sg-*`: banegrønt, signalgrønt, Sora, logo i
   `public/brand/`). Klubber uten SafeGolf ser INGEN spor av det – ingen salg til medlemmene.
 
 ## Arkitektur: grensesnitt + mock (som golfbilskjermen)
 ```
 lib/domain/        Rene typer og forretningslogikk. INGEN React, INGEN tjenester. Alt her har Vitest-tester.
   types.ts         Datamodellen (ClubConfig, CourseConditions, Profile, Seller, ShopItem/OrderLine/Order …)
-  clubs.ts         Søk, nærmeste klubb, modulene og bunnmenyens faner (navTabs)
+  clubs.ts         Søk, nærmeste klubb, modulene og bunnmenyens faner (navTabs, navTabsInBar)
+  home.ts          Forsiden: klubbnavnet delt for overskriften, de tre tallene, rutenettet med bildefliser
   courseStatus.ts  Banestatus → åpen / åpen med begrensninger / stengt
   color.ts         WCAG-kontrast (klubbfargene og design-tokenene sjekkes, designTokens.test.ts)
 lib/services/
@@ -42,10 +44,11 @@ lib/services/
 lib/hooks/         useServices.ts (useAuth, useCourseConditions …, via useSyncExternalStore), useStatusBar.ts
 lib/i18n/nb.ts     ALLE UI-tekster. Ingen hardkodet tekst i komponenter. `useT()` og `fmt()`. sv.ts kommer.
 config/clubs/      De fire demoklubbene (ekte logo, bilder, fakta). Ett flagg per klubb: features.safegolf
-components/ui/     Felles byggeklosser: Card, ImageTile, RowCard, ImageBanner, SegmentedControl, PrimaryButton,
-                   ClubPhoto (bilde eller marineblå reserveflate med ikon), ActionLink, DemoBadge, icons
+components/ui/     Felles byggeklosser: Card, ImageTile, StatBox, RowCard, PrimaryButton,
+                   ClubPhoto (bilde eller kortflate med oransje ikon), ActionLink, DemoBadge, icons
 components/brand/  ClubkeyLogo, SafeGolfLogo, SafeGolfLight (trafikklyset i bunnmenyen)
-components/club/   Klubbforside (HomeHero, banestatus øverst, SafeGolfCard, NextBookingCard, ModuleTiles), banestatus, bunnmeny, Meg
+components/club/   Klubbforside (HomeHero, SafeGolfCard, LoginPrompt, NextBookingCard, HomeStats/HomeTiles i ModuleTiles),
+                   banestatus, FloatingNav (bunnmenyen), Meg
 components/demo/   /demo: iPhone-ramme + panel
 supabase/migrations/ Datamodellen med RLS (demoen bruker den ikke)
 public/brand/      Clubkey- og SafeGolf-logoene
@@ -75,12 +78,16 @@ bruk vindusmål som brekker i en WebView (bruk `dvh` og `env(safe-area-inset-*)`
 
 ## Design
 Tokenene står ETT sted: `app/globals.css` (`--ck-*` for Clubkey, `--sg-*` for SafeGolf, mappet til Tailwind-farger som
-`navy`, `brass-text`, `sg-green`). Ingen hardkodede farger i komponentene. Bygg skjermer av komponentene i
-`components/ui/` – ikke lag nye varianter per skjerm. Kort 22–26 px radius, bildefliser 24, knapper 16, runde
-ikonknapper 50 %. Overskrifter med `tight` (−0,035em), tall med `tabular`. Urbanist overalt, Sora bare i SafeGolf.
-Et bilde som mangler gir en marineblå reserveflate med modulens ikon (`ClubPhoto`), aldri et tomt bilde.
-Premium og rolig: mye luft, store trykkflater (≥ 44 px, de viktigste 56 px), lesbart i sol (tekst ≥ 4,5:1), lyst og mørkt tema
-(`data-theme` på `<html>`, settes av skriptet i `app/layout.tsx` før første maling; valget i `clubkey.tema`).
+`surface`, `line`, `ink`, `accent`, `sg-green`). Ingen hardkodede farger i komponentene. Bygg skjermer av komponentene i
+`components/ui/` – ikke lag nye varianter per skjerm. Kort 24 px radius, bildefliser 22, tallbokser 18, knapper 16,
+bunnmenyen 34, runde ikonknapper 50 %. Overskrifter med `tight` (−0,035em), tall med `tabular`. Inter overalt,
+Barlow Condensed (`font-numbers`) bare til store tall (klokkeslett, tallbokser), Sora bare i SafeGolf.
+Skriftene ligger lokalt i `public/fonts/` (ikke next/font: den frittstående demoen bygger dem inn).
+Et bilde som mangler gir kortflaten med modulens ikon i oransje (`ClubPhoto`), aldri et tomt bilde.
+Forsiden er aldri personlig øverst: overskriften er klubbnavnet (siste ord i `accent-soft`), ikke en hilsen.
+Premium og rolig: mye luft, store trykkflater (≥ 44 px, de viktigste 54–56 px), lesbart i sol (tekst ≥ 4,5:1).
+Mørkt er standard; lyst og «som telefonen» kan velges i Meg (`data-theme` på `<html>`, settes av skriptet i
+`app/layout.tsx` før første maling; valget i `clubkey.tema`, tomt = mørkt).
 Statusfarger som golfbilskjermen: `go` (åpen/klart), `caution` (begrensninger), `wait`, `stop` (stengt/lyn).
 Ikonene i `components/ui/icons.tsx` følger skjermens stil (24-rutenett, tykke runde streker).
 Statuslinja på telefonen følger flaten øverst (`useStatusBar` → theme-color og demorammen).

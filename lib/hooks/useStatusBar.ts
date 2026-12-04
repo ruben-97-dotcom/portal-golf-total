@@ -2,8 +2,8 @@
 import { useEffect } from "react";
 
 /**
- * Fargen øverst på telefonen (statuslinja) følger flaten øverst i appen: marineblått på klubbforsiden.
- * `color` er en farge eller navnet på et design-token («--ck-navy-deep»), som leses fra app/globals.css.
+ * Fargen øverst på telefonen (statuslinja) følger flaten øverst i appen: svart over flyfotoet på klubbforsiden.
+ * `color` er en farge eller navnet på et design-token («--ck-bg»), som leses fra app/globals.css.
  * Setter <meta name="theme-color"> (PWA og Capacitor) og data-statusbar på <html> (leses av demorammen).
  */
 export function useStatusBar(color: string, ink: "light" | "dark") {

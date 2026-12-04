@@ -2,90 +2,49 @@
 
 /*
  * Clubkey – design-tokens. ETT sted for farger, skygger og skrift; komponentene bruker bare disse.
- *  - Clubkey: marineblått, lyse kjølige flater, messing som liten aksent, skriften Urbanist.
+ *  - Clubkey er mørk: svart bakgrunn, kort i #141416 med tynn kant, oransje aksent (--ck-accent) med svart tekst.
+ *    Skrift: Inter overalt, Barlow Condensed bare til store tall (klokkeslett, tallbokser).
  *  - SafeGolf (--sg-*): banegrønt, signalgrønt og Sora. Bare i SafeGolf-kortet, SafeGolf-knappen og SafeGolf-fanen.
- *  - Klubben kommer frem gjennom sitt eget flyfoto, sine bilder og sin logo (config/clubs → images, logo).
+ *  - Klubben kommer frem gjennom sitt eget flyfoto, sine bilder, logoen og navnet i overskriften.
  *  - Statusfargene er de samme som i golfbilskjermen (skjermergolfbil/app/globals.css): go, caution, wait, stop.
- * Kontrast: tekst ≥ 4,5:1 på alle flater i begge temaer. Trykkflater ≥ 44 px (de viktigste 56 px).
+ * Mørkt er standard. Lyst tema (velges i Meg) bruker de samme navnene med lyse verdier.
+ * Kontrast: tekst ≥ 4,5:1 på alle flater i begge temaer (lib/domain/designTokens.test.ts). Trykkflater ≥ 44 px.
  */
-@font-face { font-family: "Urbanist"; src: url("/fonts/urbanist.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "Inter"; src: url("/fonts/inter.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "Barlow Condensed"; src: url("/fonts/barlow-condensed-600.woff2") format("woff2"); font-weight: 600; font-display: swap; }
+@font-face { font-family: "Barlow Condensed"; src: url("/fonts/barlow-condensed-700.woff2") format("woff2"); font-weight: 700; font-display: swap; }
 @font-face { font-family: "Sora"; src: url("/fonts/sora.woff2") format("woff2"); font-weight: 100 800; font-display: swap; }
 
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
-:root {
-  color-scheme: light;
-
-  /* Clubkey */
-  --ck-navy: #12213a;
-  --ck-navy-deep: #0b1628;
-  --ck-bg: #f3f5f8;
-  --ck-card: #ffffff;
-  --ck-ink: #0f1a2b;
-  --ck-muted: #5d6778;
-  --ck-line: #e3e7ee;
-  --ck-brass: #c9a45c;
-  --ck-brass-tint: #f4ecdc;
-  --ck-brass-text: #7a5a1e;
-  --ck-navy-tint: #e6ecf5;
-  --ck-on-navy-muted: #b8c3d6;
-  --ck-shadow: 0 1px 2px rgba(15, 26, 43, 0.05), 0 10px 28px rgba(15, 26, 43, 0.08);
-  --ck-shadow-sm: 0 1px 3px rgba(15, 26, 43, 0.12);
-  /* Avledet: trykket flate, og marineblått brukt som tekst/aktiv farge (lysnes i mørkt tema). */
-  --ck-pressed: #eaeef4;
-  --ck-navy-ink: var(--ck-navy);
-  /* Mørk overgang over flyfotoet, så hvit tekst er lesbar. */
-  --ck-hero-scrim: linear-gradient(180deg, rgba(11, 22, 40, 0.55) 0%, rgba(11, 22, 40, 0.12) 35%, rgba(18, 33, 58, 0.94) 80%);
-  /* Skygge under hvit tekst på foto, så den er lesbar også mot lys himmel. */
-  --ck-photo-text-shadow: 0 1px 2px rgba(11, 22, 40, 0.45), 0 2px 18px rgba(11, 22, 40, 0.55);
-  --ck-banner-scrim: linear-gradient(90deg, rgba(11, 22, 40, 0.86) 0%, rgba(11, 22, 40, 0.5) 55%, rgba(11, 22, 40, 0.15) 100%);
-
-  /* SafeGolf */
-  --sg-green: #0e3b2c;
-  --sg-green-deep: #081f17;
-  --sg-surface: #103225;
-  --sg-border: #2b5a48;
-  --sg-signal: #3ccb7f;
-  --sg-text-muted: #a7bcb2;
-  --sg-pill-text: #7fe2ad;
-  --sg-paper: #f4f6f1;
-  --sg-shadow: 0 18px 40px rgba(8, 31, 23, 0.35);
-
-  /* Status */
-  --go: #13804c;
-  --go-soft: #e5f4eb;
-  --caution: #8a6500;
-  --caution-soft: #fbf3d4;
-  --wait: #a85607;
-  --wait-soft: #fdf0e1;
-  --stop: #c62828;
-  --stop-soft: #fde6e6;
-  /* Status som prikk på marineblått/foto. */
-  --go-bright: #4fd08f;
-  --caution-bright: #e8c45a;
-  --stop-bright: #ff7b72;
-
-  /* Klubbens farger settes per klubb (ClubShell). Brukes ikke som flater lenger, men finnes i konfigurasjonen. */
-  --club: #12213a;
-  --on-club: #ffffff;
-  --club-accent: #c9a45c;
-}
-
+/* Mørkt (standard). */
+:root,
 [data-theme="dark"] {
   color-scheme: dark;
-  --ck-bg: #0a111d;
-  --ck-card: #131c2b;
-  --ck-ink: #eef2f8;
-  --ck-muted: #a3aec0;
-  --ck-line: #263247;
-  --ck-brass-tint: #2f2716;
-  --ck-brass-text: #dcbb78;
-  --ck-navy-tint: #1e2c45;
-  --ck-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 10px 28px rgba(0, 0, 0, 0.45);
-  --ck-shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.5);
-  --ck-pressed: #1b2638;
-  --ck-navy-ink: #b8cbea;
 
+  /* Clubkey */
+  --ck-bg: #000000;
+  --ck-card: #141416;
+  --ck-border: #2a2a2e;
+  --ck-text: #ffffff;
+  --ck-muted: #9a9aa2;
+  --ck-accent: #ff7a3d;
+  --ck-accent-soft: #ff8a55;
+  --ck-on-accent: #000000;
+  --ck-nav: #161618;
+  --ck-open: #8fe0b0;
+  /* Avledet: oransje brukt som tekst (samme i mørkt), trykket flate, brikker på foto, tekst på bildefliser. */
+  --ck-accent-text: #ff7a3d;
+  --ck-pressed: #1d1d20;
+  --ck-chip: rgba(255, 255, 255, 0.16);
+  --ck-tile-text: #e3e3e8;
+  --ck-statusbar: #000000;
+  /* Flyfotoet glir over i bakgrunnen nederst. Bildeflisene har en mørk overgang nederst. */
+  --ck-hero-scrim: linear-gradient(180deg, rgba(0, 0, 0, 0.45) 0%, rgba(0, 0, 0, 0) 30%, rgba(0, 0, 0, 0.5) 65%, #000000 100%);
+  --ck-tile-scrim: linear-gradient(180deg, rgba(0, 0, 0, 0) 45%, rgba(0, 0, 0, 0.75) 100%);
+  --ck-photo-text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5), 0 2px 16px rgba(0, 0, 0, 0.45);
+
+  /* Status */
   --go: #4fd08f;
   --go-soft: #12301f;
   --caution: #e8c45a;
@@ -96,24 +55,70 @@
   --stop-soft: #3a1514;
 }
 
+/* Lyst (valgfritt). Toppen beholder flyfotoet og glir over i den lyse bakgrunnen. */
+[data-theme="light"] {
+  color-scheme: light;
+  --ck-bg: #f2f2f4;
+  --ck-card: #ffffff;
+  --ck-border: #e2e2e6;
+  --ck-text: #0b0b0d;
+  --ck-muted: #5f5f68;
+  --ck-accent-soft: #b8470f;
+  --ck-nav: #ffffff;
+  --ck-open: #13804c;
+  --ck-accent-text: #b8470f;
+  --ck-pressed: #ebebee;
+  --ck-chip: rgba(0, 0, 0, 0.08);
+  --ck-hero-scrim: linear-gradient(180deg, rgba(0, 0, 0, 0.45) 0%, rgba(0, 0, 0, 0) 30%, rgba(242, 242, 244, 0.55) 65%, #f2f2f4 100%);
+  --ck-photo-text-shadow: none;
+
+  --go: #13804c;
+  --go-soft: #e5f4eb;
+  --caution: #8a6500;
+  --caution-soft: #fbf3d4;
+  --wait: #a85607;
+  --wait-soft: #fdf0e1;
+  --stop: #c62828;
+  --stop-soft: #fde6e6;
+}
+
+:root {
+  /* SafeGolf – likt i begge temaer. */
+  --sg-green: #0e3b2c;
+  --sg-green-deep: #081f17;
+  --sg-surface: #103225;
+  --sg-border: #2b5a48;
+  --sg-signal: #3ccb7f;
+  --sg-text-muted: #a7bcb2;
+  --sg-pill-text: #7fe2ad;
+  --sg-paper: #f4f6f1;
+
+  /* Bakgrunnen bak telefonen på /demo (alltid mørk, uansett tema i appen). */
+  --demo-stage: #000000;
+
+  /* Klubbens farger settes per klubb (ClubShell). Brukes ikke som flater, men finnes i konfigurasjonen. */
+  --club: #000000;
+  --on-club: #ffffff;
+  --club-accent: #ff7a3d;
+}
+
 @theme inline {
   /* Clubkey */
-  --color-navy: var(--ck-navy);
-  --color-navy-deep: var(--ck-navy-deep);
-  --color-navy-tint: var(--ck-navy-tint);
-  --color-navy-ink: var(--ck-navy-ink);
-  --color-on-navy-muted: var(--ck-on-navy-muted);
-  --color-brass: var(--ck-brass);
-  --color-brass-tint: var(--ck-brass-tint);
-  --color-brass-text: var(--ck-brass-text);
   --color-canvas: var(--ck-bg);
   --color-surface: var(--ck-card);
   --color-surface-2: var(--ck-pressed);
-  --color-line: var(--ck-line);
-  --color-ink: var(--ck-ink);
+  --color-line: var(--ck-border);
+  --color-ink: var(--ck-text);
   --color-ink-2: var(--ck-muted);
   --color-ink-3: var(--ck-muted);
-  --color-accent: var(--ck-brass-text);
+  --color-accent: var(--ck-accent);
+  --color-accent-soft: var(--ck-accent-soft);
+  --color-accent-text: var(--ck-accent-text);
+  --color-on-accent: var(--ck-on-accent);
+  --color-nav: var(--ck-nav);
+  --color-open: var(--ck-open);
+  --color-chip: var(--ck-chip);
+  --color-tile-text: var(--ck-tile-text);
 
   /* SafeGolf */
   --color-sg-green: var(--sg-green);
@@ -124,8 +129,6 @@
   --color-sg-text-muted: var(--sg-text-muted);
   --color-sg-pill-text: var(--sg-pill-text);
   --color-sg-paper: var(--sg-paper);
-  --color-sg-forest: var(--sg-green);
-  --color-sg-night: var(--sg-green-deep);
 
   /* Status */
   --color-go: var(--go);
@@ -136,25 +139,16 @@
   --color-wait-soft: var(--wait-soft);
   --color-stop: var(--stop);
   --color-stop-soft: var(--stop-soft);
-  --color-go-bright: var(--go-bright);
-  --color-caution-bright: var(--caution-bright);
-  --color-stop-bright: var(--stop-bright);
 
   --color-club: var(--club);
   --color-on-club: var(--on-club);
   --color-club-accent: var(--club-accent);
-
-  --shadow-card: var(--ck-shadow);
-  --shadow-tab: var(--ck-shadow-sm);
-  --shadow-sg: var(--sg-shadow);
 }
 
 @theme {
-  /* Vipps-knappen. Hvit tekst er 3:1 – derfor alltid stor, fet tekst (WCAG: stor tekst ≥ 3:1). */
-  --color-vipps: #ff5b24;
-
-  --font-sans: "Urbanist", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
-  --font-sora: "Sora", "Urbanist", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+  --font-numbers: "Barlow Condensed", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+  --font-sora: "Sora", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
 
   --animate-rise: rise 0.35s ease-out both;
 }
@@ -162,8 +156,8 @@
 @keyframes rise { from { opacity: 0; transform: translateY(8px) } to { opacity: 1; transform: none } }
 
 @utility tabular { font-variant-numeric: tabular-nums; }
-@utility photo-text { text-shadow: var(--ck-photo-text-shadow); }
 @utility tight { letter-spacing: -0.035em; }
+@utility photo-text { text-shadow: var(--ck-photo-text-shadow); }
 @utility label {
   font-size: 0.75rem;
   font-weight: 700;
@@ -172,16 +166,16 @@
   color: var(--ck-muted);
 }
 
-html { -webkit-text-size-adjust: 100%; }
+html { -webkit-text-size-adjust: 100%; background: var(--ck-bg); }
 
 body {
   min-height: 100dvh;
   background: var(--ck-bg);
-  color: var(--ck-ink);
+  color: var(--ck-text);
   font-family: var(--font-sans);
-  font-size: 17px;
-  font-weight: 500;
+  font-size: 16px;
   line-height: 1.45;
+  font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
   overscroll-behavior-y: none;
 }
@@ -189,7 +183,7 @@ body {
 /* Trykk skal ikke avsløre at dette er en nettside (blå blink, markering). */
 a, button { -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; touch-action: manipulation; }
 button { cursor: pointer; }
-:focus-visible { outline: 3px solid var(--ck-brass); outline-offset: 2px; }
+:focus-visible { outline: 3px solid var(--ck-accent); outline-offset: 2px; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; }

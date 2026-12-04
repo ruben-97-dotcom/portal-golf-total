@@ -17,18 +17,23 @@ const ICON: Record<Exclude<NavTab, "safegolf">, ComponentType<{ size?: number }>
 const PATH: Record<NavTab, string> = { home: "", book: "/book", shop: "/butikk", safegolf: "/safegolf", me: "/meg" };
 
 /**
- * Hjem · Book · SafeGolf · Butikk · Meg. Fast nederst, over hjemstreken. SafeGolf står i midten som en hevet,
- * rund knapp i SafeGolf sitt eget uttrykk – bare for SafeGolf-klubber (de andre har fire faner eller færre).
+ * Bunnmenyen: en flytende pille (16 px fra sidene, 22 px fra bunnen, 68 px høy) med bare ikoner.
+ * Hjem · Book · SafeGolf · Butikk · Meg. Aktiv fane i oransje. SafeGolf står i midten som en hevet, rund knapp
+ * i SafeGolf sitt eget uttrykk – bare for SafeGolf-klubber (de andre har fire faner eller færre).
  */
-export function BottomNav() {
+export function FloatingNav() {
   const club = useClub();
   const t = useT();
   const pathname = usePathname();
   const root = `/${club.slug}`;
 
   return (
-    <nav aria-label={t.nav.label} className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface" style={{ paddingBottom: "env(safe-area-inset-bottom)" }}>
-      <ul className="mx-auto flex max-w-xl">
+    <nav
+      aria-label={t.nav.label}
+      className="fixed inset-x-4 z-30 mx-auto max-w-xl"
+      style={{ bottom: "calc(22px + env(safe-area-inset-bottom))" }}
+    >
+      <ul className="flex h-[68px] items-center rounded-[34px] border border-line bg-nav px-2 shadow-[0_10px_30px_rgba(0,0,0,0.35)]">
         {navTabsInBar(club).map((tab) => {
           const href = root + PATH[tab];
           const active = tab === "home" ? pathname === root : pathname.startsWith(href);
@@ -38,17 +43,11 @@ export function BottomNav() {
               <li key={tab} className="flex flex-1 justify-center">
                 <Link
                   href={href}
+                  aria-label={t.nav.safegolf}
                   aria-current={active ? "page" : undefined}
-                  className="-mt-[22px] flex flex-col items-center gap-0.5 font-sora text-[12px] font-bold text-ink"
+                  className="-mt-7 grid h-[62px] w-[62px] place-items-center rounded-full border-[3px] border-sg-signal bg-sg-green transition active:scale-95"
                 >
-                  <span
-                    className={`grid h-16 w-16 place-items-center rounded-full border-4 border-surface bg-sg-green shadow-sg transition active:scale-95 ${
-                      active ? "outline-2 outline-offset-1 outline-sg-signal" : ""
-                    }`}
-                  >
-                    <SafeGolfLight height={30} />
-                  </span>
-                  {t.nav.safegolf}
+                  <SafeGolfLight height={30} />
                 </Link>
               </li>
             );
@@ -56,14 +55,14 @@ export function BottomNav() {
 
           const Icon = ICON[tab];
           return (
-            <li key={tab} className="flex-1">
+            <li key={tab} className="flex flex-1 justify-center">
               <Link
                 href={href}
+                aria-label={t.nav[tab]}
                 aria-current={active ? "page" : undefined}
-                className={`flex h-16 flex-col items-center justify-center gap-1 text-[12px] transition-colors ${active ? "font-bold text-navy-ink" : "font-semibold text-ink-2"}`}
+                className={`grid h-12 w-12 place-items-center rounded-full transition-colors ${active ? "text-accent" : "text-ink-2"}`}
               >
                 <Icon size={24} />
-                {t.nav[tab]}
               </Link>
             </li>
           );

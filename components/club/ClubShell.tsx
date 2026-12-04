@@ -2,12 +2,12 @@
 import { useEffect, type CSSProperties, type ReactNode } from "react";
 import type { ClubConfig } from "@/lib/domain/types";
 import { getServices } from "@/lib/services";
-import { BottomNav } from "./BottomNav";
+import { FloatingNav } from "./FloatingNav";
 import { ClubProvider } from "./ClubContext";
 
 /**
  * Rammen rundt alt inne i en klubb: klubbens farger som CSS-variabler, bunnmenyen, og at klubben huskes
- * som valgt. Klubbens farger dominerer; Clubkey er en diskret avsender nederst på forsiden.
+ * som valgt. Klubben kommer frem gjennom flyfotoet, bildene og logoen; Clubkey er avsenderen nederst på forsiden.
  */
 export function ClubShell({ club, children }: { club: ClubConfig; children: ReactNode }) {
   useEffect(() => {
@@ -22,9 +22,9 @@ export function ClubShell({ club, children }: { club: ClubConfig; children: Reac
 
   return (
     <ClubProvider value={club}>
-      <div style={style} className="min-h-dvh pb-[calc(4rem+env(safe-area-inset-bottom))]">
+      <div style={style} className="min-h-dvh pb-[calc(110px+env(safe-area-inset-bottom))]">
         {children}
-        <BottomNav />
+        <FloatingNav />
       </div>
     </ClubProvider>
   );

@@ -61,7 +61,7 @@ export function DemoStage({ inline }: { inline?: InlineApp } = {}) {
         if (!root) return;
         const dark = root.dataset.theme === "dark";
         setFrameDark(dark);
-        const color = root.dataset.statusbar ?? "var(--ck-card)";
+        const color = root.dataset.statusbar ?? "var(--ck-bg)";
         const light = root.dataset.statusbar ? root.dataset.statusbarInk === "light" : dark;
         setStatusBar((prev) => (prev.color === color && prev.light === light ? prev : { color, light }));
       } catch {
@@ -82,7 +82,7 @@ export function DemoStage({ inline }: { inline?: InlineApp } = {}) {
   const reset = () => {
     services.demo?.reset();
     services.preferences.setSelectedClub(null);
-    services.preferences.setTheme("auto");
+    services.preferences.setTheme("dark");
     if (inline) inline.navigate(`/${slug}`);
     else setRound((n) => n + 1);
   };
@@ -90,7 +90,7 @@ export function DemoStage({ inline }: { inline?: InlineApp } = {}) {
   return (
     <div
       className="flex min-h-dvh items-center justify-center gap-[clamp(1.5rem,5vw,4.5rem)] p-8 text-white max-[900px]:flex-col max-[900px]:p-5"
-      style={{ background: "radial-gradient(120% 80% at 18% 0%, var(--ck-navy) 0%, transparent 60%), var(--ck-navy-deep)" }}
+      style={{ background: "radial-gradient(120% 80% at 18% 0%, color-mix(in oklab, var(--ck-accent) 14%, transparent) 0%, transparent 60%), var(--demo-stage)" }}
     >
       <PhoneFrame
         ref={frameRef}
@@ -154,7 +154,7 @@ export function DemoStage({ inline }: { inline?: InlineApp } = {}) {
 
         <Group title={t.demo.theme}>
           <div className="flex gap-2">
-            {(["auto", "light", "dark"] as const).map((id) => (
+            {(["dark", "light", "auto"] as const).map((id) => (
               <Choice key={id} active={theme === id} onClick={() => services.preferences.setTheme(id)}>
                 {id === "auto" ? t.me.themeAuto : id === "light" ? t.me.themeLight : t.me.themeDark}
               </Choice>
@@ -187,7 +187,7 @@ function Choice({ active, onClick, children }: { active: boolean; onClick: () =>
       aria-pressed={active}
       onClick={onClick}
       className={`flex min-h-11 flex-col items-start justify-center rounded-xl border px-3.5 py-2 text-left text-[15px] font-semibold transition-colors ${
-        active ? "border-brass bg-white/10" : "border-white/15 bg-white/[.04] hover:bg-white/10"
+        active ? "border-accent bg-white/10" : "border-white/15 bg-white/[.04] hover:bg-white/10"
       }`}
     >
       {children}
@@ -203,10 +203,10 @@ function Toggle({ on, onClick, children }: { on: boolean; onClick: () => void; c
       aria-checked={on}
       onClick={onClick}
       className={`inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-sm font-semibold transition-colors ${
-        on ? "border-caution-bright bg-caution-bright/15 text-caution-bright" : "border-white/15 text-white/80 hover:bg-white/10"
+        on ? "border-accent bg-accent/15 text-accent" : "border-white/15 text-white/80 hover:bg-white/10"
       }`}
     >
-      <span className={`h-2 w-2 rounded-full ${on ? "bg-caution-bright" : "bg-white/30"}`} aria-hidden />
+      <span className={`h-2 w-2 rounded-full ${on ? "bg-accent" : "bg-white/30"}`} aria-hidden />
       {children}
     </button>
   );

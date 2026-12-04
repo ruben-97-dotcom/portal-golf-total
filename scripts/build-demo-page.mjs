@@ -57,7 +57,7 @@ const result = await build({
 });
 const js = result.outputFiles[0].text;
 
-const themeScript = `try{var t=localStorage.getItem('clubkey.tema');if(t!=='light'&&t!=='dark'){t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}document.documentElement.dataset.theme=t}catch(e){}`;
+const themeScript = `try{var t=localStorage.getItem('clubkey.tema');if(t==='auto'){t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}else if(t!=='light'){t='dark'}document.documentElement.dataset.theme=t}catch(e){}`;
 const html = `<!DOCTYPE html>
 <html lang="nb">
 <head>

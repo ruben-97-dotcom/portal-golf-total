@@ -29,9 +29,9 @@ export function MePage() {
   }
 
   const themes: { id: ThemeChoice; label: string }[] = [
-    { id: "auto", label: t.me.themeAuto },
-    { id: "light", label: t.me.themeLight },
     { id: "dark", label: t.me.themeDark },
+    { id: "light", label: t.me.themeLight },
+    { id: "auto", label: t.me.themeAuto },
   ];
 
   return (
@@ -49,7 +49,7 @@ export function MePage() {
               <p className="mt-1 text-ink-2">{session.profile.phone}</p>
               <ul className="mt-3 flex flex-wrap gap-2">
                 {session.profile.memberships.map((slug) => (
-                  <li key={slug} className="rounded-full bg-navy-tint px-3 py-1.5 text-sm font-bold text-navy-ink">
+                  <li key={slug} className="rounded-full border border-line px-3 py-1.5 text-sm font-bold text-ink">
                     {fmt(t.me.memberOf, { club: services.clubs.get(slug)?.shortName ?? slug })}
                   </li>
                 ))}
@@ -62,14 +62,9 @@ export function MePage() {
             <>
               <p className="text-[22px] font-extrabold tight">{t.me.signedOut}</p>
               <p className="mt-2 text-ink-2">{t.me.signedOutText}</p>
-              <button
-                type="button"
-                onClick={signIn}
-                disabled={busy}
-                className="mt-5 h-14 w-full rounded-2xl bg-vipps text-[19px] font-bold text-white disabled:opacity-60"
-              >
+              <PrimaryButton onClick={signIn} disabled={busy} className="mt-5 w-full">
                 {busy ? t.common.loading : t.me.signIn}
-              </button>
+              </PrimaryButton>
             </>
           )}
         </Card>
@@ -85,7 +80,7 @@ export function MePage() {
                 aria-checked={theme === o.id}
                 onClick={() => services.preferences.setTheme(o.id)}
                 className={`h-14 rounded-2xl border text-[15px] font-bold ${
-                  theme === o.id ? "border-navy bg-navy text-white dark:border-navy-ink dark:bg-navy-ink dark:text-navy-deep" : "border-line text-ink-2"
+                  theme === o.id ? "border-accent bg-accent text-on-accent" : "border-line text-ink-2"
                 }`}
               >
                 {o.label}

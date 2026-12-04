@@ -82,7 +82,7 @@ export function ClubPicker() {
         {locating ? t.picker.locating : t.picker.nearest}
       </PrimaryButton>
 
-      <label className="mt-3 flex h-14 items-center gap-3 rounded-2xl border border-line bg-surface px-4 shadow-card focus-within:border-navy-ink">
+      <label className="mt-3 flex h-14 items-center gap-3 rounded-2xl border border-line bg-surface px-4 focus-within:border-accent">
         <IconSearch size={22} className="text-ink-3" />
         <input
           type="search"
@@ -105,7 +105,7 @@ export function ClubPicker() {
         <ul className="space-y-3">
           {hits.map((c) => (
             <li key={c.slug}>
-              <Link href={`/${c.slug}`} className="flex min-h-[84px] items-center gap-4 rounded-[22px] bg-surface p-3 pr-4 shadow-card active:bg-surface-2">
+              <Link href={`/${c.slug}`} className="flex min-h-[84px] items-center gap-4 rounded-[22px] border border-line bg-surface p-3 pr-4 active:bg-surface-2">
                 <ClubLogo club={c} size={60} />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[17px] font-extrabold tight">{c.name}</span>

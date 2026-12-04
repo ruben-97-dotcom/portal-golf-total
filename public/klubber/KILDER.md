@@ -18,7 +18,7 @@ Lest 4. desember 2026.
 
 ## Bilder
 
-Alle fire klubbene har bilder. Et bilde som mangler gir en marineblå reserveflate med modulens ikon.
+Alle fire klubbene har bilder. Et bilde som mangler gir en mørk kortflate med modulens ikon i oransje.
 
 | Klubb | Filer | Kilde | Merknad |
 | --- | --- | --- | --- |
@@ -45,5 +45,6 @@ Kontrasten sjekkes i `config/clubs/clubs.test.ts`.
 `../brand/safegolf-liggende-*.svg` er SafeGolf-logoen fra ruben-97-dotcom/fairview, `public/merke/` (uendret).
 `../brand/clubkey-*.svg` er Clubkey-logoen, levert med designet.
 
-Skriften Urbanist (`../fonts/urbanist.woff2`, latin, variabel vekt) er fra @fontsource-variable/urbanist 5.3.0,
-SIL Open Font License 1.1.
+Skriftene i `../fonts/` er SIL Open Font License 1.1: Inter (`inter.woff2`, latin, variabel vekt) fra
+@fontsource-variable/inter 5.3.0, Barlow Condensed (`barlow-condensed-600/700.woff2`, latin) fra
+@fontsource/barlow-condensed 5.3.0, og Sora (`sora.woff2`).

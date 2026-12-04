@@ -5,7 +5,7 @@ import { assetUrl } from "@/lib/assetUrl";
 
 /**
  * Et av klubbens bilder, eller en ren reserveflate når bildet mangler eller ikke lar seg laste:
- * marineblått med modulens ikon i hvitt. Aldri et tomt eller ødelagt bilde.
+ * kortflaten med modulens ikon i oransje. Aldri et tomt eller ødelagt bilde.
  */
 export function ClubPhoto({
   src,
@@ -25,9 +25,9 @@ export function ClubPhoto({
     return <img src={assetUrl(src)} alt="" className={`object-cover ${className}`} loading="lazy" decoding="async" onError={() => setFailed(true)} />;
   }
   return (
-    <span aria-hidden className={`grid place-items-center text-white ${className}`} style={{ background: "linear-gradient(155deg, var(--ck-navy) 0%, var(--ck-navy-deep) 100%)" }}>
+    <span aria-hidden className={`grid place-items-center bg-surface text-accent ${className}`}>
       {Icon && (
-        <span className={`opacity-90 ${iconClassName}`}>
+        <span className={iconClassName}>
           <Icon size={iconSize} />
         </span>
       )}

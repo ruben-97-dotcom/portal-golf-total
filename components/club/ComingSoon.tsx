@@ -13,7 +13,7 @@ export function ComingSoon({ phase }: { phase: number }) {
   return (
     <div className="mx-auto max-w-xl px-4 py-10">
       <Card as="div" className="p-6 text-center">
-        <span className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-navy-tint text-navy-ink">
+        <span className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-surface-2 text-accent">
           <IconKey size={28} />
         </span>
         <h2 className="mt-4 text-[22px] font-extrabold tight">{t.coming.title}</h2>
