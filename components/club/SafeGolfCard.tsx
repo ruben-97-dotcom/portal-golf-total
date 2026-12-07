@@ -12,13 +12,14 @@ import { useClub } from "./ClubContext";
  * SafeGolf-boksen på forsiden, i SafeGolf sitt eget uttrykk (mørkegrønt glass, signalgrønt, Sora) – ikke Clubkey sitt.
  * Vises bare for klubber med SafeGolf. «Jeg skal ut og spille» åpner SafeGolf. Antall kameraer er demodata til fase 7.
  */
-export function SafeGolfCard() {
+/** `short`: uten undertekst, når klubben har en påminnelse over boksen (forsiden skal være én skjerm). */
+export function SafeGolfCard({ short = false }: { short?: boolean } = {}) {
   const club = useClub();
   const t = useT();
   const today = useToday(club.slug);
   const live = today?.safegolf?.camerasLive;
   return (
-    <section aria-label={t.safegolf.title} className="mt-1 flex flex-col gap-3 rounded-[28px] border border-white/8 bg-sg-glass px-4 pt-[18px] pb-4 font-sora text-sg-text shadow-card blur-bar">
+    <section aria-label={t.safegolf.title} className={`${short ? "" : "mt-1 "}flex flex-col gap-3 rounded-[28px] border border-white/8 bg-sg-glass px-4 pt-[18px] pb-4 font-sora text-sg-text shadow-card blur-bar`}>
       <div className="flex items-center justify-between gap-3">
         <SafeGolfLogo variant="negativ" height={20} />
         {live !== undefined && (
@@ -30,7 +31,7 @@ export function SafeGolfCard() {
       </div>
       <div className="flex flex-col">
         <h2 className="m-0 text-[26px] leading-[1.1] font-bold tracking-[-0.02em]">{t.safegolf.cardTitle}</h2>
-        <p className="mt-0.5 text-[14px] leading-[1.35] text-sg-text-muted">{t.safegolf.cardTextLong}</p>
+        {!short && <p className="mt-0.5 text-[14px] leading-[1.35] text-sg-text-muted">{t.safegolf.cardTextLong}</p>}
       </div>
       <Link
         href={`/${club.slug}/safegolf`}

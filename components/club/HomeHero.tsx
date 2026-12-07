@@ -9,6 +9,7 @@ import { fmt } from "@/lib/i18n";
 import { useT } from "@/lib/i18n/useT";
 import { useClub } from "./ClubContext";
 import { ClubLogo } from "./ClubLogo";
+import { HomeReminder } from "./HomeReminder";
 import { ProfileButton } from "./ProfileButton";
 import { SafeGolfCard } from "./SafeGolfCard";
 import { WeatherLine } from "./WeatherLine";
@@ -16,7 +17,7 @@ import { WeatherLine } from "./WeatherLine";
 /**
  * Toppen på forsiden, over flyfotoet: Clubkey og «Logg inn» (eller initialene), klubben, og banestatus som
  * overskrift – «Banen er **åpen**», aldri en hilsen. Under: detaljene fra banestatus, været fra Yr og
- * «Driveren i dag». Til slutt SafeGolf-boksen (bare SafeGolf-klubber). Klubbraden bytter klubb.
+ * «Driveren i dag», og klubbens påminnelse om den har en. Til slutt SafeGolf-boksen (bare SafeGolf-klubber). Klubbraden bytter klubb.
  */
 export function HomeHero() {
   const club = useClub();
@@ -56,7 +57,9 @@ export function HomeHero() {
         </h1>
         <p className="photo-text -mt-1 min-h-[17px] truncate text-[13px] text-white/85">{detailLine}</p>
         <WeatherLine />
-        {club.features.safegolf && <SafeGolfCard />}
+        <HomeReminder />
+        {/* Med påminnelse mister SafeGolf-boksen underteksten, så forsiden fortsatt er én skjerm. */}
+        {club.features.safegolf && <SafeGolfCard short={!!club.homeReminder} />}
       </div>
     </header>
   );

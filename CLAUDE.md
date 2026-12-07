@@ -98,7 +98,9 @@ forsidens overskrift 36/300 med statusordet i 700 («Banen er **åpen**»), seks
 Outfit overalt, Sora bare i SafeGolf. Tall med `tabular`. Skriftene ligger lokalt i `public/fonts/` (ikke next/font:
 den frittstående demoen bygger dem inn).
 Forsiden er én skjerm på 390 × 844 (scroller ikke; lavere skjermer scroller): toppen (Clubkey og «Logg inn»/initialer,
-klubben, banestatus som overskrift – aldri en hilsen –, detaljlinja, været fra Yr og «Driveren i dag»), SafeGolf-boksen,
+klubben, banestatus som overskrift – aldri en hilsen –, detaljlinja, været fra Yr og «Driveren i dag»), klubbens
+påminnelse om den har en (`homeReminder`, f.eks. Haugaland: registrer deg i proshopen; da mister SafeGolf-boksen
+underteksten så alt får plass), SafeGolf-boksen,
 to bildefliser (Rangeballer, Simulator) og Book-karusellen (140 px glasskort, tredje kort halvveis synlig).
 Bunnmenyen svever (14 px fra sidene, 18 px fra bunnen) med en mørk overgang under; SafeGolf i midten er hevet 34 px.
 Ingenting ligger under SafeGolf-knappen. Detaljsidene (simulator, rangeballer) har `StickyActionBar` i stedet for

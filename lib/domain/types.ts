@@ -74,6 +74,12 @@ export interface ClubFeatures {
   modules: Record<ModuleId, boolean>;
 }
 
+/**
+ * Påminnelser klubben vil ha øverst på forsiden (teksten står i lib/i18n, ikke i konfigurasjonen).
+ * registerAtProshop: «Husk å registrere deg i proshopen før du går ut og spiller.»
+ */
+export type ClubReminder = "registerAtProshop";
+
 export interface ClubConfig {
   slug: string;
   name: string;
@@ -96,6 +102,8 @@ export interface ClubConfig {
   /** Fakta som er bekreftet på klubbens nettside. Alt annet er demodata. */
   verified: (keyof ClubFacts | "address")[];
   features: ClubFeatures;
+  /** Påminnelse på forsiden, eller ingen. */
+  homeReminder?: ClubReminder;
 }
 
 /* ------------------------------------------------------------- banestatus */

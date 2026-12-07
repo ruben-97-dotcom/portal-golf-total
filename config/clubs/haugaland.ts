@@ -45,4 +45,6 @@ export const haugaland: ClubConfig = {
       feilmelding: true,
     },
   },
+  // Klubben ber spillerne registrere seg i proshopen før runden.
+  homeReminder: "registerAtProshop",
 };

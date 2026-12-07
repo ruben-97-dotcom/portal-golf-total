@@ -71,6 +71,9 @@ export const nb = {
     signIn: "Logg inn",
     profile: "Meg",
     switchLabel: "Bytt klubb – {club}",
+    reminders: {
+      registerAtProshop: "Husk å registrere deg i proshopen før du spiller",
+    },
     range: {
       title: "Rangeballer",
       sub: "Til ballmaskinen på rangen",
