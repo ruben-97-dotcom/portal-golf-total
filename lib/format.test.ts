@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatCountdown, formatDay, formatWhen } from "./format";
+import { formatCountdown, formatKr, formatDay, formatWhen } from "./format";
 
 const L = { today: "I dag", yesterday: "I går" };
 
@@ -31,5 +31,13 @@ describe("formatCountdown", () => {
     expect(formatCountdown(2 * 3_600_000, C)).toBe("om 2 t");
     expect(formatCountdown(40 * 60_000 - 5_000, C)).toBe("om 40 min");
     expect(formatCountdown(-1, C)).toBe("nå");
+  });
+});
+
+describe("formatKr", () => {
+  it("formaterer kroner som designet", () => {
+    expect(formatKr(300)).toBe("300 kr");
+    expect(formatKr(2500)).toBe("2 500 kr");
+    expect(formatKr(50 / 60, 2)).toBe("0,83 kr");
   });
 });

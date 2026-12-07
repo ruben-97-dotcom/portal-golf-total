@@ -45,3 +45,9 @@ export function formatCountdown(
   if (h === 0) return fmt(labels.inMinutes, { m });
   return m === 0 ? fmt(labels.inHours, { h }) : fmt(labels.inHoursMinutes, { h, m });
 }
+
+/** «300 kr», «2 500 kr», «0,83 kr» (tusenskille med mellomrom, komma som desimaltegn). */
+export function formatKr(nok: number, decimals = 0): string {
+  const n = new Intl.NumberFormat("nb-NO", { minimumFractionDigits: decimals, maximumFractionDigits: decimals, useGrouping: true }).format(nok);
+  return `${n.replace(/[  ]/g, " ").replace("−", "-")} kr`;
+}

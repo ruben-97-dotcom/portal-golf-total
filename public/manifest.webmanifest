@@ -4,7 +4,7 @@
   "description": "Nøkkelen til klubben",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#ffffff",
-  "theme_color": "#ffffff",
+  "background_color": "#0a0f0c",
+  "theme_color": "#0a0f0c",
   "lang": "nb"
 }

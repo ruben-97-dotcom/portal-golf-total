@@ -43,6 +43,12 @@ export function useTheme(): ThemeChoice | undefined {
   return useSyncExternalStore(preferences.subscribe.bind(preferences), () => preferences.getTheme(), undef);
 }
 
+/** Medlemmets driverlengde (meter). undefined før hydrering. */
+export function useDriverLength(): number | undefined {
+  const { preferences } = getServices();
+  return useSyncExternalStore(preferences.subscribe.bind(preferences), () => preferences.getDriverLength(), undef);
+}
+
 /** Demomodus er bestemt ved bygg, så den kan leses med en gang. */
 export function useIsDemo(): boolean {
   return getServices().mode === "demo";

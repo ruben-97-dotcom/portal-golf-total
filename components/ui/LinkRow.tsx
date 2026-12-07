@@ -2,7 +2,7 @@ import type { ComponentType, ReactNode } from "react";
 import { ActionLink } from "./ActionLink";
 
 /**
- * Lenkerad uten kort: ikonflis (36 px, --ck-soft) til venstre, tittel (og undertekst), og et tegn til høyre (↗ eller ›).
+ * Lenkerad uten kort: ikonflis (34 px, glass) til venstre, tittel (og undertekst), og et tegn til høyre (↗ eller ›).
  * Minst 48 px høy. `divider` gir en tynn linje over (startid-raden på forsiden).
  */
 export function LinkRow({
@@ -26,16 +26,16 @@ export function LinkRow({
   onDark?: boolean;
 }) {
   return (
-    <div className={divider ? "border-t border-line pt-1" : undefined}>
+    <div className={divider ? "border-t border-divider pt-1" : undefined}>
       <ActionLink href={href} external={external} className="flex min-h-12 items-center gap-3 py-1.5 transition active:opacity-70">
-        <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-[10px] text-ink ${onDark ? "bg-surface" : "bg-soft"}`}>
-          <Icon size={20} />
+        <span className={`grid h-[34px] w-[34px] shrink-0 place-items-center rounded-[10px] text-white ${onDark ? "bg-glass-soft" : "bg-glass-soft"}`}>
+          <Icon size={18} />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-[15px] leading-tight font-semibold text-ink">{title}</span>
-          {sub && <span className="mt-0.5 block truncate text-[13px] text-muted">{sub}</span>}
+          <span className="block truncate text-[15px] leading-tight font-semibold text-white">{title}</span>
+          {sub && <span className="mt-0.5 block truncate text-[12px] text-muted">{sub}</span>}
         </span>
-        <span className="shrink-0 text-muted">{trailing}</span>
+        <span className="shrink-0 text-white/50">{trailing}</span>
       </ActionLink>
     </div>
   );

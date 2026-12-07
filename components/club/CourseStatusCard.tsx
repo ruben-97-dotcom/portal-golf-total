@@ -1,4 +1,5 @@
 "use client";
+import { GlassCard } from "@/components/ui/GlassCard";
 import { formatHoleList, summarizeCourse, type CourseFlag } from "@/lib/domain/courseStatus";
 import type { CourseLevel } from "@/lib/domain/types";
 import { formatWhen } from "@/lib/format";
@@ -6,7 +7,6 @@ import { useCourseConditions } from "@/lib/hooks/useServices";
 import { fmt } from "@/lib/i18n";
 import { useT } from "@/lib/i18n/useT";
 import { getServices } from "@/lib/services";
-import { Card } from "@/components/ui/Card";
 import { useClub } from "./ClubContext";
 
 const LEVEL: Record<CourseLevel, { dot: string; soft: string; text: string }> = {
@@ -15,13 +15,13 @@ const LEVEL: Record<CourseLevel, { dot: string; soft: string; text: string }> = 
   closed: { dot: "bg-stop", soft: "bg-stop-soft", text: "text-stop" },
 };
 
-/** Dagens banestatus øverst på klubbforsiden. Farge betyr status (samme farger som golfbilskjermen). */
+/** Dagens banestatus i detalj (Meg → Klubben). Farge betyr status (samme farger som golfbilskjermen). */
 export function CourseStatusCard() {
   const club = useClub();
   const t = useT();
   const c = useCourseConditions(club.slug);
 
-  if (!c) return <div className="h-[132px] animate-pulse rounded-[18px] bg-soft" aria-busy />;
+  if (!c) return <div className="glass h-[132px] animate-pulse rounded-[22px]" aria-busy />;
 
   const s = summarizeCourse(c);
   const style = LEVEL[s.level];
@@ -29,15 +29,15 @@ export function CourseStatusCard() {
     f === "work" ? fmt(t.course.work, { holes: formatHoleList(s.workOnHoles, t.common.and) }) : t.course[f];
 
   return (
-    <Card aria-labelledby="banestatus" className="p-5">
+    <GlassCard as="section" aria-labelledby="banestatus" className="p-4">
       <div className="flex items-center justify-between gap-3">
-        <h2 id="banestatus" className="label">{t.course.title}</h2>
+        <h3 id="banestatus" className="label">{t.course.title}</h3>
         <span className="text-xs text-muted tabular">
           {fmt(t.common.updated, { time: formatWhen(c.updatedAt, getServices().clock.now(), t.common) })}
         </span>
       </div>
-      <p className={`mt-3 flex items-center gap-3 text-[22px] font-extrabold tight ${style.text}`} role="status">
-        <span className={`h-3.5 w-3.5 shrink-0 rounded-full ${style.dot}`} aria-hidden />
+      <p className={`mt-2.5 flex items-center gap-3 text-[20px] font-bold tight ${style.text}`} role="status">
+        <span className={`h-3 w-3 shrink-0 rounded-full ${style.dot}`} aria-hidden />
         {t.course[s.level]}
       </p>
       {s.flags.length > 0 && (
@@ -49,7 +49,7 @@ export function CourseStatusCard() {
           ))}
         </ul>
       )}
-      {c.note && <p className="mt-3 text-[15px] text-ink-2">{c.note}</p>}
-    </Card>
+      {c.note && <p className="mt-2.5 text-[14px] text-muted">{c.note}</p>}
+    </GlassCard>
   );
 }

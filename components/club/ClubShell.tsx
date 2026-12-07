@@ -2,12 +2,12 @@
 import { useEffect, type CSSProperties, type ReactNode } from "react";
 import type { ClubConfig } from "@/lib/domain/types";
 import { getServices } from "@/lib/services";
-import { TabBar } from "./TabBar";
+import { FloatingTabBar } from "./TabBar";
 import { ClubProvider } from "./ClubContext";
 
 /**
- * Rammen rundt alt inne i en klubb: klubbens farger som CSS-variabler, bunnmenyen, og at klubben huskes
- * som valgt. Klubben kommer frem gjennom flyfotoet, bildene og logoen; Clubkey er avsenderen nederst på forsiden.
+ * Rammen rundt alt inne i en klubb: klubbens farger som CSS-variabler, den svevende bunnmenyen, og at klubben
+ * huskes som valgt. Klubben kommer frem gjennom flyfotoet, bildene og logoen. Hver side tegner sitt eget bilde bak.
  */
 export function ClubShell({ club, children }: { club: ClubConfig; children: ReactNode }) {
   useEffect(() => {
@@ -22,9 +22,9 @@ export function ClubShell({ club, children }: { club: ClubConfig; children: Reac
 
   return (
     <ClubProvider value={club}>
-      <div style={style} className="min-h-dvh bg-surface pb-[calc(96px+env(safe-area-inset-bottom))] text-ink">
+      <div style={style} className="min-h-dvh bg-bg font-sans text-text">
         {children}
-        <TabBar />
+        <FloatingTabBar />
       </div>
     </ClubProvider>
   );

@@ -85,8 +85,10 @@ export interface ClubConfig {
   images: ClubImages;
   colors: ClubColors;
   address: { street: string | null; postalCode: string | null; city: string };
-  /** Klubbhuset. Brukes til «nærmeste klubb». */
+  /** Klubbhuset. Brukes til «nærmeste klubb» og været fra Yr. */
   location: LatLng;
+  /** Klubbhusets høyde over havet i meter, til «Driveren i dag» (lib/ballflight.ts). */
+  altitudeM: number;
   website: string;
   /** Lenken «Book startid i GolfBox» åpner. */
   golfboxUrl: string;

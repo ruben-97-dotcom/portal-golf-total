@@ -1,20 +1,28 @@
 "use client";
+import type { ReactNode } from "react";
+import { ClubkeyLogo } from "@/components/brand/ClubkeyLogo";
 import { DemoBadge } from "@/components/ui/DemoBadge";
-import { useClub } from "./ClubContext";
-import { ClubLogo } from "./ClubLogo";
+import { useStatusBar } from "@/lib/hooks/useStatusBar";
+import { ProfileButton } from "./ProfileButton";
 
-/** Toppen på undersidene: tittel, klubbens lille merke og «Demodata». */
-export function PageHeader({ title, sub }: { title: string; sub?: string }) {
-  const club = useClub();
+/**
+ * Toppen på undersidene: Clubkey-logoen (negativ, 20 px) og en rund knapp til høyre (profil, handlekurv eller
+ * «Logg inn»; `right={null}` gir ingen). Tittel 38 px/700 og undertittel. Innholdet under starter 150 px ned.
+ */
+export function PageHeader({ title, sub, right }: { title: string; sub?: string; right?: ReactNode | null }) {
+  useStatusBar("--ck-bg", "light");
   return (
-    <header className="border-b border-line bg-surface" style={{ paddingTop: "env(safe-area-inset-top)" }}>
-      <div className="mx-auto flex max-w-xl items-center gap-3 px-5 py-4">
-        <ClubLogo club={club} size={44} />
-        <div className="min-w-0 flex-1">
-          <h1 className="truncate text-[24px] leading-tight font-extrabold tight">{title}</h1>
-          {sub && <p className="truncate text-[15px] text-muted">{sub}</p>}
+    <header className="px-[18px]" style={{ paddingTop: "calc(16px + env(safe-area-inset-top))" }}>
+      <div className="flex h-10 items-center justify-between gap-3">
+        <ClubkeyLogo variant="negativ" height={20} className="opacity-90" />
+        <div className="flex items-center gap-2">
+          <DemoBadge tone="onPhoto" />
+          {right === undefined ? <ProfileButton /> : right}
         </div>
-        <DemoBadge />
+      </div>
+      <div className="mt-1 flex min-h-[90px] flex-col gap-1">
+        <h1 className="m-0 text-[38px] leading-none font-bold headline">{title}</h1>
+        {sub && <p className="text-[14px] text-muted">{sub}</p>}
       </div>
     </header>
   );

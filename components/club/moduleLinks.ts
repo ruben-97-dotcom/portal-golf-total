@@ -30,7 +30,8 @@ export function moduleHref(club: ClubConfig, m: ModuleId): { href: string; exter
     case "kurs":
       return { href: `${root}/kurs`, external: false };
     case "butikk":
-      return { href: `${root}/butikk`, external: false };
+      // Kafé og proshop: bestillingen til hull 9 eller klubbhuset (fase 3). Butikk-fanen er pakker og klippekort.
+      return { href: `${root}/kafe`, external: false };
     case "feilmelding":
       return { href: `${root}/meld-fra`, external: false };
   }

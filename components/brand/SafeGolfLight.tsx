@@ -1,14 +1,14 @@
 /**
- * Trafikklyset fra SafeGolf-logoen (samme geometri som i public/brand/safegolf-liggende-*.svg), grønt lys nederst.
- * Brukes på SafeGolf-knappen i bunnmenyen. Fargene er SafeGolf-tokenene.
+ * Trafikklyset fra SafeGolf (clubkey-design/ikoner/safegolf-trafikklys.svg): mørk kapsel, to slukkede lys og
+ * grønt lys nederst. På SafeGolf-knappen i bunnmenyen, i SafeGolf-boksen og i SafeGolf-radene. Fargene er tokenene.
  */
-export function SafeGolfLight({ height = 30 }: { height?: number }) {
+export function SafeGolfLight({ height = 26 }: { height?: number }) {
   return (
-    <svg viewBox="0 0 29 74" height={height} width={(height * 29) / 74} aria-hidden>
-      <rect x="0" y="0" width="29" height="74" rx="14.5" fill="var(--sg-green-deep)" />
-      <circle cx="14.5" cy="14.8" r="8.7" fill="var(--sg-text)" fillOpacity="0.22" />
-      <circle cx="14.5" cy="37" r="8.7" fill="var(--sg-text)" fillOpacity="0.22" />
-      <circle cx="14.5" cy="59.2" r="8.7" fill="var(--sg-signal)" />
+    <svg viewBox="0 0 18 32" height={height} width={(height * 18) / 32} aria-hidden>
+      <rect x="0.5" y="0.5" width="17" height="31" rx="8.5" fill="var(--sg-green-deep)" stroke="var(--sg-border)" />
+      <circle cx="9" cy="8" r="3.4" fill="var(--sg-border)" />
+      <circle cx="9" cy="16" r="3.4" fill="var(--sg-border)" />
+      <circle cx="9" cy="24" r="3.4" fill="var(--sg-signal)" />
     </svg>
   );
 }

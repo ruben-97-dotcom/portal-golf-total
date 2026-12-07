@@ -25,6 +25,8 @@ export const haugaland: ClubConfig = {
   colors: { primary: "#2f6e2a", onPrimary: "#f7faf3", accent: "#8cc63f" },
   address: { street: "Leiteveien 41b", postalCode: "5550", city: "Sveio" },
   location: { lat: 59.6088, lng: 5.3739 },
+  // Høyde over havet, omtrentlig fra kartet (til «Driveren i dag»).
+  altitudeM: 30,
   website: "https://haugalandgolf.no",
   golfboxUrl: "https://www.golfbox.no/login.asp?selected={88FC5719-5D6E-45AA-9782-A8F69C25EDB1}",
   facts: { holes: 18, par: 72, simulators: 1, carts: 6, scooters: 6, proshop: true, cafe: true, range: true },

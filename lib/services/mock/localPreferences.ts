@@ -1,3 +1,4 @@
+import { DEFAULT_DRIVER_M } from "@/lib/ballflight";
 import type { PreferenceStore, ThemeChoice } from "../types";
 
 /**
@@ -6,6 +7,10 @@ import type { PreferenceStore, ThemeChoice } from "../types";
  */
 export const THEME_KEY = "clubkey.tema";
 const CLUB_KEY = "clubkey.klubb";
+const DRIVER_KEY = "clubkey.driver";
+/** Driverlengden kan settes mellom disse (meter). */
+export const DRIVER_MIN_M = 100;
+export const DRIVER_MAX_M = 320;
 
 export class LocalPreferenceStore implements PreferenceStore {
   private listeners = new Set<() => void>();
@@ -14,7 +19,7 @@ export class LocalPreferenceStore implements PreferenceStore {
     // Endret i et annet vindu (demopanelet rundt appen, eller en annen fane): si fra her også.
     if (typeof window !== "undefined") {
       window.addEventListener("storage", (e) => {
-        if (e.key === null || e.key === THEME_KEY || e.key === CLUB_KEY) for (const l of this.listeners) l();
+        if (e.key === null || e.key === THEME_KEY || e.key === CLUB_KEY || e.key === DRIVER_KEY) for (const l of this.listeners) l();
       });
     }
   }
@@ -50,6 +55,14 @@ export class LocalPreferenceStore implements PreferenceStore {
   }
   setTheme(theme: ThemeChoice) {
     this.write(THEME_KEY, theme === "light" ? null : theme);
+  }
+  getDriverLength(): number {
+    const n = Number(this.read(DRIVER_KEY));
+    return Number.isFinite(n) && n >= DRIVER_MIN_M && n <= DRIVER_MAX_M ? Math.round(n) : DEFAULT_DRIVER_M;
+  }
+  setDriverLength(meters: number) {
+    const m = Math.round(Math.min(DRIVER_MAX_M, Math.max(DRIVER_MIN_M, meters)));
+    this.write(DRIVER_KEY, m === DEFAULT_DRIVER_M ? null : String(m));
   }
   subscribe(cb: () => void) {
     this.listeners.add(cb);

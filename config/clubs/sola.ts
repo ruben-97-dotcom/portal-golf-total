@@ -26,6 +26,8 @@ export const sola: ClubConfig = {
   colors: { primary: "#003862", onPrimary: "#ffffff", accent: "#0061a9" },
   address: { street: "Åsenvegen 281", postalCode: "4055", city: "Sola" },
   location: { lat: 58.893, lng: 5.672 },
+  // Høyde over havet, omtrentlig fra kartet (til «Driveren i dag»).
+  altitudeM: 10,
   website: "https://solagk.no",
   golfboxUrl: "https://www.golfbox.no/",
   facts: { holes: 18, par: null, simulators: 3, carts: 6, scooters: 4, proshop: true, cafe: true, range: true },

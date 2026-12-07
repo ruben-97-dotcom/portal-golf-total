@@ -36,12 +36,18 @@ tallene er ekte. Se `.env.example`.
 | Rute | Hva |
 | --- | --- |
 | `/` | Klubbvelger: nærmeste klubb med posisjon, eller søk. Husker valgt klubb (`/?velg=1` for å bytte) |
-| `/[klubb]` | Klubbforside: flyfoto, SafeGolf-kortet, neste booking, fanene «I dag · Book · Klubben» med bildefliser, banestatus og meldinger |
-| `/[klubb]/book` | Bookingoversikt (motoren kommer i fase 2) |
-| `/[klubb]/butikk`, `/baller`, `/kurs`, `/meld-fra` | Kommer i fase 3–6 |
+| `/[klubb]` | Klubbforside på én skjerm: flyfoto, banestatus, været fra Yr, «Driveren i dag», SafeGolf-boksen, Rangeballer, Simulator og Book-karusellen |
+| `/[klubb]/book` | Book: pakkekortet, enkelttimer med pris, startid i GolfBox |
+| `/[klubb]/book/simulator` (+ `/bekreftet`) | Simulator: dag, simulator, varighet, ledige tider og booking. Forhåndsvisning med demodata (motoren kommer i fase 2) |
+| `/[klubb]/baller` | Rangeballer: saldo, bøtter, rangekort. Forhåndsvisning med demodata (fase 4) |
+| `/[klubb]/butikk` | Butikk: pakker og klippekort. Forhåndsvisning med demodata (fase 3) |
+| `/[klubb]/kafe`, `/kurs`, `/meld-fra`, `/book/golfbil` … | Kommer i fase 2–6 |
 | `/[klubb]/safegolf` | Bare SafeGolf-klubber (fase 7) |
-| `/[klubb]/meg` | Innlogging (mock Vipps) og tema |
+| `/[klubb]/meg` | Meg: Vipps-innlogging (mock), medlemskort, driverlengde, konto og «Klubben» |
 | `/demo` | Demosiden. 404 i produksjon |
+
+Designet («glass over flyfoto») er designpakke v4 i `clubkey-design/`. Det appen ikke har ennå (pakker, klippekort,
+saldo, ledige tider, dørkode, HCP) er demodata samlet i `lib/preview/demoData.ts`.
 
 ## Klubbene i demoen
 | Klubb | slug | SafeGolf | Kilde |

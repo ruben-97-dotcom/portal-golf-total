@@ -1,30 +1,27 @@
 "use client";
-import { PhotoHeader } from "@/components/ui/PhotoHeader";
-import { Sheet } from "@/components/ui/Sheet";
-import { useClub } from "./ClubContext";
+import { PhotoBackground } from "@/components/ui/PhotoBackground";
 import { BookCarousel } from "./BookCarousel";
+import { useClub } from "./ClubContext";
 import { HomeHero } from "./HomeHero";
-import { RangeCard } from "./RangeCard";
-import { SafeGolfCard } from "./SafeGolfCard";
-import { StartTimeRow } from "./StartTimeRow";
+import { HomeTiles } from "./HomeTiles";
 
 /**
- * Klubbforsiden på én skjerm, i tre lag: flyfotoet bak alt, toppen (Clubkey, klubben, banestatus og været),
- * og det hvite arket (SafeGolf, rangeballer, Book-karusellen og startid). Bunnmenyen ligger fast nederst (ClubShell).
- * Siden scroller aldri; bare arket kan scrolle når skjermen er lav.
+ * Klubbforsiden på én skjerm (390 × 844 scroller ikke): flyfotoet bak alt, toppen (klubb, banestatus, vær,
+ * ballflukt og SafeGolf), to bildefliser og Book-karusellen. Bunnmenyen svever over (ClubShell); innholdet slutter
+ * over den hevede SafeGolf-knappen. På lave skjermer kan siden scrolle i stedet for å kuttes.
  */
 export function ClubHome() {
   const club = useClub();
   return (
-    <div className="fixed inset-0 overflow-hidden">
-      <PhotoHeader image={club.images.hero} />
-      <HomeHero />
-      <Sheet label={club.name}>
-        {club.features.safegolf && <SafeGolfCard />}
-        <RangeCard />
-        <BookCarousel />
-        <StartTimeRow />
-      </Sheet>
+    <div className="fixed inset-0 overflow-x-hidden overflow-y-auto overscroll-contain text-text">
+      <PhotoBackground variant="home" image={club.images.hero} />
+      <div className="relative mx-auto flex min-h-full max-w-xl flex-col" style={{ paddingBottom: "calc(108px + env(safe-area-inset-bottom))" }}>
+        <HomeHero />
+        <div className="mt-[13px] flex flex-col gap-2.5 px-4">
+          <HomeTiles />
+          <BookCarousel />
+        </div>
+      </div>
     </div>
   );
 }

@@ -19,11 +19,14 @@ export const nordvegen: ClubConfig = {
     kurs: "/klubber/nordvegen/bilder/kurs.jpg",
     scooter: "/klubber/nordvegen/bilder/traller.jpg",
     startid: "/klubber/nordvegen/bilder/startid.jpg",
-    butikk: "/klubber/nordvegen/bilder/butikk.jpg",
+    // «butikk» er bildet til kafé-kortet (kafe.jpg i designpakken).
+    butikk: "/klubber/nordvegen/bilder/kafe.jpg",
   },
   colors: { primary: "#1c5b9c", onPrimary: "#f7f9fb", accent: "#7cb0db" },
   address: { street: "Hauskevågvegen 10", postalCode: "4260", city: "Torvastad" },
   location: { lat: 59.3722, lng: 5.2486 },
+  // Høyde over havet, omtrentlig fra kartet (til «Driveren i dag»).
+  altitudeM: 20,
   website: "https://nordvegengolf.no",
   golfboxUrl: "https://www.golfbox.no/",
   facts: { holes: 18, par: 70, simulators: 2, carts: 6, scooters: 6, proshop: true, cafe: true, range: true },

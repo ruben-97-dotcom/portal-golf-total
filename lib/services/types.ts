@@ -21,12 +21,15 @@ export interface ClubRepository {
   get(slug: string): ClubConfig | undefined;
 }
 
-/** Valg som huskes på telefonen (ikke i kontoen): valgt klubb og tema. */
+/** Valg som huskes på telefonen (ikke i kontoen): valgt klubb, tema og driverlengde. */
 export interface PreferenceStore {
   getSelectedClub(): string | null;
   setSelectedClub(slug: string | null): void;
   getTheme(): ThemeChoice;
   setTheme(theme: ThemeChoice): void;
+  /** Medlemmets driverlengde i meter (Meg → «Min driverlengde»). Brukes til «Driveren i dag» på forsiden. */
+  getDriverLength(): number;
+  setDriverLength(meters: number): void;
   subscribe(cb: () => void): Unsubscribe;
 }
 export type ThemeChoice = "auto" | "light" | "dark";

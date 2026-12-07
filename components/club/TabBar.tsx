@@ -16,64 +16,73 @@ const ICON: Record<Exclude<NavTab, "safegolf">, ComponentType<SVGProps<SVGSVGEle
 };
 const PATH: Record<NavTab, string> = { home: "", book: "/book", shop: "/butikk", safegolf: "/safegolf", me: "/meg" };
 
+/** Detaljsidene har den faste linja nederst (StickyActionBar) i stedet for bunnmenyen. */
+export function hidesTabBar(pathname: string, slug: string): boolean {
+  const root = `/${slug}`;
+  return pathname === `${root}/baller` || pathname === `${root}/book/simulator`;
+}
+
 /**
- * Bunnmenyen: fast nederst, hvit, med tynn kant øverst. 52 px + hjemlinja. Hjem · Book · SafeGolf · Kafé · Meg.
- * Aktiv fane mørk og tykkere strek, de andre dempet. SafeGolf står i midten som en hevet, rund knapp i SafeGolf sitt
- * eget uttrykk – bare for SafeGolf-klubber (de andre har fire faner og ingen hevet knapp).
+ * Den svevende bunnmenyen: en mørk glasspille 14 px fra sidene og 18 px fra bunnen, 64 px høy.
+ * Hjem · Book · SafeGolf · Butikk · Meg. Aktiv fane hvit og 700, de andre dempet. SafeGolf i midten er en rund knapp
+ * (62 px) i SafeGolf sitt grønne uttrykk, hevet 34 px over menyen – bare for SafeGolf-klubber (andre har fire faner).
+ * Under menyen ligger en mørk overgang så innholdet ikke kolliderer med den.
  */
-export function TabBar() {
+export function FloatingTabBar() {
   const club = useClub();
   const t = useT();
   const pathname = usePathname();
   const root = `/${club.slug}`;
+  if (hidesTabBar(pathname, club.slug)) return null;
   const tabs = navTabsInBar(club);
 
   return (
-    <nav
-      aria-label={t.nav.label}
-      className="fixed inset-x-0 bottom-0 z-30 border-t border-nav-line bg-surface"
-      style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
-    >
-      <ul className="mx-auto grid h-[52px] max-w-xl" style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}>
-        {tabs.map((tab) => {
-          const href = root + PATH[tab];
-          const active = tab === "home" ? pathname === root : pathname.startsWith(href);
-          const tone = active ? "font-bold text-ink" : "font-semibold text-nav-muted";
+    <>
+      <div aria-hidden className="pointer-events-none fixed inset-x-0 bottom-0 z-[4] h-[120px]" style={{ background: "var(--ck-bottom-fade)" }} />
+      <nav
+        aria-label={t.nav.label}
+        className="fixed inset-x-[14px] z-30 mx-auto max-w-[560px] rounded-[32px] border border-tabbar-border bg-tabbar shadow-tabbar blur-bar"
+        style={{ bottom: "calc(18px + env(safe-area-inset-bottom) * 0.5)" }}
+      >
+        <ul className="grid h-16" style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}>
+          {tabs.map((tab) => {
+            const href = root + PATH[tab];
+            const active = tab === "home" ? pathname === root : pathname.startsWith(href);
 
-          if (tab === "safegolf") {
+            if (tab === "safegolf") {
+              return (
+                <li key={tab} className="flex items-center justify-center">
+                  <Link
+                    href={href}
+                    aria-label={t.nav.safegolf}
+                    aria-current={active ? "page" : undefined}
+                    className="-mt-[34px] grid h-[62px] w-[62px] place-items-center rounded-full border-4 border-white/90 bg-sg-green shadow-sg-button transition active:scale-95"
+                  >
+                    <SafeGolfLight height={26} />
+                  </Link>
+                </li>
+              );
+            }
+
+            const Icon = ICON[tab];
             return (
-              <li key={tab} className="relative">
+              <li key={tab}>
                 <Link
                   href={href}
-                  aria-label={t.nav.safegolf}
                   aria-current={active ? "page" : undefined}
-                  className="flex h-full flex-col items-center justify-end pb-[5px]"
+                  className={`flex h-full flex-col items-center justify-center gap-1 text-[11px] leading-none ${active ? "font-bold text-white" : "font-semibold text-faint"}`}
                 >
-                  <span className="absolute -top-[34px] left-1/2 grid h-16 w-16 -translate-x-1/2 place-items-center rounded-full border-4 border-surface bg-sg-green shadow-sg-button transition active:scale-95">
-                    <SafeGolfLight height={30} />
-                  </span>
-                  <span className="font-sora text-[11px] leading-none font-bold text-sg-green dark:text-sg-signal">{t.nav.safegolf}</span>
+                  <Icon size={24} strokeWidth={active ? 2.2 : 1.9} />
+                  {t.nav[tab]}
                 </Link>
               </li>
             );
-          }
-
-          const Icon = ICON[tab];
-          return (
-            <li key={tab}>
-              <Link
-                href={href}
-                aria-label={t.nav[tab]}
-                aria-current={active ? "page" : undefined}
-                className={`flex h-full flex-col items-center justify-center gap-1 text-[11px] leading-none transition-colors ${tone}`}
-              >
-                <Icon size={24} strokeWidth={active ? 2.2 : 1.9} />
-                {t.nav[tab]}
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
-    </nav>
+          })}
+        </ul>
+      </nav>
+    </>
   );
 }
+
+/** Eldre navn. */
+export const TabBar = FloatingTabBar;

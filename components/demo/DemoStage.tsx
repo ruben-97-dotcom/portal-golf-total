@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ClubkeyLogo } from "@/components/brand/ClubkeyLogo";
 import { SafeGolfLogo } from "@/components/brand/SafeGolfLogo";
-import { useAuth, useCourseConditions, useHydrated, useTheme } from "@/lib/hooks/useServices";
+import { useAuth, useCourseConditions, useHydrated } from "@/lib/hooks/useServices";
 import { fmt } from "@/lib/i18n";
 import { useT } from "@/lib/i18n/useT";
 import { getServices } from "@/lib/services";
@@ -32,7 +32,6 @@ export function DemoStage({ inline }: { inline?: InlineApp } = {}) {
   const [frameDark, setFrameDark] = useState(false);
   const frameRef = useRef<HTMLIFrameElement>(null);
   const session = useAuth();
-  const theme = useTheme();
   const course = useCourseConditions(slug);
   const club = services.clubs.get(slug)!;
 
@@ -152,15 +151,6 @@ export function DemoStage({ inline }: { inline?: InlineApp } = {}) {
           </p>
         </Group>
 
-        <Group title={t.demo.theme}>
-          <div className="flex gap-2">
-            {(["light", "dark", "auto"] as const).map((id) => (
-              <Choice key={id} active={theme === id} onClick={() => services.preferences.setTheme(id)}>
-                {id === "auto" ? t.me.themeAuto : id === "light" ? t.me.themeLight : t.me.themeDark}
-              </Choice>
-            ))}
-          </div>
-        </Group>
 
         <div className="mt-2 flex flex-col gap-3">
           <PanelButton onClick={reset}>{t.demo.reset}</PanelButton>

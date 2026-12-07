@@ -24,6 +24,8 @@ export const karmoy: ClubConfig = {
   colors: { primary: "#007a35", onPrimary: "#ffffff", accent: "#00923f" },
   address: { street: null, postalCode: "4280", city: "Skudeneshavn" },
   location: { lat: 59.149, lng: 5.258 },
+  // Høyde over havet, omtrentlig fra kartet (til «Driveren i dag»).
+  altitudeM: 15,
   website: "https://www.karmoy-golfklubb.no",
   golfboxUrl: "https://www.golfbox.no/",
   facts: { holes: 9, par: null, simulators: 1, carts: 2, scooters: 0, proshop: false, cafe: false, range: true },

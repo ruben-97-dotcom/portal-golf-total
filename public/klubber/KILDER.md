@@ -18,11 +18,11 @@ Lest 4. desember 2026.
 
 ## Bilder
 
-Alle fire klubbene har bilder. Et bilde som mangler gir en lys reserveflate (--ck-soft) med modulens ikon; mangler flyfotoet, er toppen mørkegrønn. Bildene er klubbenes egne og brukes bare til demo inntil klubben har godkjent dem.
+Alle fire klubbene har bilder. Et bilde som mangler gir en mørk reserveflate (--ck-fallback) med modulens ikon; mangler flyfotoet, er bakgrunnen mørkegrønn. Bildene er klubbenes egne og brukes bare til demo inntil klubben har godkjent dem.
 
 | Klubb | Filer | Kilde | Merknad |
 | --- | --- | --- | --- |
-| Nordvegen Golfklubb | `nordvegen/bilder/hero.jpg`, `simulator.jpg`, `golfbil.jpg`, `protime.jpg`, `ballmaskin.jpg`, `kurs.jpg`, `traller.jpg`, `startid.jpg`, `butikk.jpg` | Nordvegens egne bilder, levert med designet for Clubkey (desember 2026) | **Brukes bare til demo.** Klubben må godkjenne bruken før noe publiseres offentlig. Skalert ned (maks 1200 px) og lagret som JPEG. `traller.jpg` er bildet til flisen «Traller og scooter». |
+| Nordvegen Golfklubb | `nordvegen/bilder/hero.jpg`, `simulator.jpg`, `golfbil.jpg`, `protime.jpg`, `ballmaskin.jpg`, `kurs.jpg`, `kafe.jpg`, `startid.jpg`, `traller.jpg`, `butikk.jpg` | Nordvegens egne bilder, levert med designpakke v4 for Clubkey (`clubkey-design/public/klubber/nordvegen/`, desember 2026) | **Brukes bare til demo.** Klubben må godkjenne bruken før noe publiseres offentlig. De åtte bildene fra designpakke v4 (hero, simulator, golfbil, protime, ballmaskin, kurs, kafe, startid) erstatter de eldre med samme navn. `kafe.jpg` er bildet til Kafé-kortet (nøkkelen `butikk` i konfigurasjonen). `traller.jpg` (scooter) og `butikk.jpg` er fra den eldre leveransen; `butikk.jpg` er ikke i bruk lenger. |
 | Haugaland Golfklubb | `haugaland/bilder/hero.jpg`, `golfbil.jpg`, `protime.jpg`, `ballmaskin.jpg`, `kurs.jpg`, `traller.jpg`, `startid.jpg`, `butikk.jpg` | Repoet staalestokkeland1997-web/Haugaland-golf-klubb, `public/bilder/`: `hgk/drone-panorama.jpg`, `golfbil.jpg`, `hgk/hull-1-tee.jpg`, `hgk/range.jpg`, `hgk/vtg-kurs.jpg`, `golfbil-2.jpg`, `hgk/green-flagg.jpg`, `hgk/klubbhus.jpg` | **Brukes bare til demo**, klubben må godkjenne. Skalert ned (maks 1200 px). Ingen nærbilder av personer. Nettsidens `golfsimulator.jpg` er det samme bildet som Nordvegens simulator, så det er ikke brukt. |
 | Karmøy Golfklubb | `karmoy/bilder/hero.jpg`, `protime.jpg`, `ballmaskin.jpg`, `kurs.jpg`, `startid.jpg` | www.karmoy-golfklubb.no, `/ny/wp-content/uploads/`: `2022/04/20201003_180736.jpg`, `2024/04/PXL_20240418_155934736-scaled.jpg`, `2024/08/rangeballer.jpg`, `2023/05/IMG_1064-scaled.jpg` («Bamse Golf»), `2024/04/20240413_094340-scaled.jpg` | **Brukes bare til demo**, klubben må godkjenne. Hentet 4.12.2026, skalert ned. Ingen bilder av simulator eller golfbil på nettsiden (TrackMan-bildet der er en Sveio Golfpark-annonse). Reklamer, portretter og KI-genererte bilder er ikke brukt. |
 | Sola Golfklubb | `sola/bilder/hero.jpg`, `golfbil.jpg`, `protime.jpg`, `kurs.jpg`, `startid.jpg`, `butikk.jpg` | solagk.no, `/files/images/archive/`: `full/_s1a6692.jpg`, `full/3018.jpg`, `half/1s1a6836.jpg`, `half/1s1a6748.jpg`, `original/img_8888.jpg`, `original/z72_3509.jpeg` | **Brukes bare til demo**, klubben må godkjenne. Hentet 4.12.2026. Sola GK driver også Solastranden-banen: bilder fra artikler om Solastranden er ikke brukt, så det ikke blandes med Solastranden Golfklubb. `protime.jpg` og `kurs.jpg` er bare 590 px brede. Ingen bilder av simulator, ballmaskin eller traller. |
@@ -45,7 +45,7 @@ Kontrasten sjekkes i `config/clubs/clubs.test.ts`.
 `../brand/safegolf-liggende-*.svg` er SafeGolf-logoen fra ruben-97-dotcom/fairview, `public/merke/` (uendret).
 `../brand/clubkey-*.svg` er Clubkey-logoen, levert med designet.
 
-Skriftene i `../fonts/` er SIL Open Font License 1.1: Inter (`inter.woff2`, latin, variabel vekt) fra
-@fontsource-variable/inter 5.3.0, og Sora (`sora.woff2`).
+Skriftene i `../fonts/` er SIL Open Font License 1.1: Outfit 300–800 (`outfit-latin-*-normal.woff2`, latin, fra
+@fontsource/outfit, levert med designpakke v4) og Sora (`sora.woff2`, fra designpakken).
 
 Været på forsiden er fra Yr, levert av Meteorologisk institutt (MET Norway Locationforecast 2.0, CC BY 4.0).

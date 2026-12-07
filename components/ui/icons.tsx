@@ -19,16 +19,16 @@ const base = (size = 24): SVGProps<SVGSVGElement> => ({
 });
 
 export const IconHome = ({ size, ...p }: P) => (
-  <svg {...base(size)} {...p}><path d="M4 11 12 4l8 7" /><path d="M6 9.5V20h12V9.5" /><path d="M10 20v-5h4v5" /></svg>
+  <svg {...base(size)} {...p}><path d="M4 11l8-7 8 7v9H4z" /></svg>
 );
 export const IconCalendar = ({ size, ...p }: P) => (
-  <svg {...base(size)} {...p}><rect x="4" y="5" width="16" height="15" rx="2" /><path d="M4 10h16M9 3v4M15 3v4" /></svg>
+  <svg {...base(size)} {...p}><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 10h18M8 3v4M16 3v4" /></svg>
 );
 export const IconBag = ({ size, ...p }: P) => (
-  <svg {...base(size)} {...p}><path d="M5 8h14l-1 12H6z" /><path d="M9 8V6a3 3 0 0 1 6 0v2" /></svg>
+  <svg {...base(size)} {...p}><path d="M5 8h14l-1 13H6zM9 8V6a3 3 0 016 0v2" /></svg>
 );
 export const IconUser = ({ size, ...p }: P) => (
-  <svg {...base(size)} {...p}><circle cx="12" cy="8" r="4" /><path d="M4 20a8 8 0 0 1 16 0" /></svg>
+  <svg {...base(size)} {...p}><circle cx="12" cy="8" r="4" /><path d="M4 21c1-4 4-6 8-6s7 2 8 6" /></svg>
 );
 export const IconShield = ({ size, ...p }: P) => (
   <svg {...base(size)} {...p}><path d="M12 3 5 6v5c0 4.5 3 8 7 10 4-2 7-5.5 7-10V6z" /><path d="m9 12 2 2 4-4" /></svg>
@@ -65,7 +65,7 @@ export const IconBolt = ({ size, ...p }: P) => (
   <svg {...base(size)} {...p} fill="currentColor" stroke="none"><path d="M13 2 4 14h6l-1 8 9-12h-6z" /></svg>
 );
 export const IconCheck = ({ size, ...p }: P) => (
-  <svg {...base(size)} {...p}><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>
+  <svg {...base(size)} {...p}><path d="M5 12l5 5 9-10" /></svg>
 );
 export const IconInfo = ({ size, ...p }: P) => (
   <svg {...base(size)} {...p}><circle cx="12" cy="12" r="9" /><path d="M12 11v6M12 7.5v.01" /></svg>
@@ -83,10 +83,10 @@ export const IconPin = ({ size, ...p }: P) => (
   <svg {...base(size)} {...p}><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z" /><circle cx="12" cy="9.5" r="2.5" /></svg>
 );
 export const IconChevronRight = ({ size, ...p }: P) => (
-  <svg {...base(size)} {...p}><path d="m9 5 7 7-7 7" /></svg>
+  <svg {...base(size)} {...p}><path d="M9 6l6 6-6 6" /></svg>
 );
 export const IconChevronLeft = ({ size, ...p }: P) => (
-  <svg {...base(size)} {...p}><path d="m15 5-7 7 7 7" /></svg>
+  <svg {...base(size)} {...p}><path d="M15 6l-6 6 6 6" /></svg>
 );
 export const IconExternal = ({ size, ...p }: P) => (
   <svg {...base(size)} {...p}><path d="M14 4h6v6M20 4l-9 9" /><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" /></svg>
@@ -130,3 +130,75 @@ export const IconWind = ({ size, ...p }: P) => (
 export const IconDrop = ({ size, ...p }: P) => (
   <svg {...base(size)} {...p}><path d="M12 3.5s-6 6.6-6 10.8a6 6 0 0 0 12 0C18 10.1 12 3.5 12 3.5z" /></svg>
 );
+
+/* Fra designpakke v4 (clubkey-design/ikoner og referansesidene). */
+export const IconHeart = ({ size, ...p }: P) => (
+  <svg {...base(size)} {...p}><path d="M12 20s-7-4.5-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.5-7 10-7 10z" /></svg>
+);
+export const IconPlus = ({ size, ...p }: P) => (
+  <svg {...base(size)} {...p}><path d="M12 5v14M5 12h14" /></svg>
+);
+export const IconMinus = ({ size, ...p }: P) => (
+  <svg {...base(size)} {...p}><path d="M5 12h14" /></svg>
+);
+export const IconClose = ({ size, ...p }: P) => (
+  <svg {...base(size)} {...p}><path d="M6 6l12 12M18 6 6 18" /></svg>
+);
+export const IconDriver = ({ size, ...p }: P) => (
+  <svg {...base(size)} {...p}><path d="M4 20l9-9M13 11l3-7 4 4-7 3z" /></svg>
+);
+export const IconShieldPlain = ({ size, ...p }: P) => (
+  <svg {...base(size)} {...p}><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z" /></svg>
+);
+export const IconBell = ({ size, ...p }: P) => (
+  <svg {...base(size)} {...p}><path d="M6 16V11a6 6 0 0112 0v5l2 2H4z" /><path d="M10 21h4" /></svg>
+);
+export const IconCard = ({ size, ...p }: P) => (
+  <svg {...base(size)} {...p}><rect x="3" y="6" width="18" height="13" rx="2" /><path d="M3 10h18" /></svg>
+);
+export const IconReceipt = ({ size, ...p }: P) => (
+  <svg {...base(size)} {...p}><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z" /><path d="M9 8h6M9 12h6" /></svg>
+);
+export const IconLock = ({ size, ...p }: P) => (
+  <svg {...base(size)} {...p}><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V8a4 4 0 018 0v3" /></svg>
+);
+export const IconLogout = ({ size, ...p }: P) => (
+  <svg {...base(size)} {...p}><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10" /></svg>
+);
+export const IconBallsTab = ({ size, ...p }: P) => (
+  <svg {...base(size)} {...p}><path d="M4 10h16l-2 10H6z" /><circle cx="9" cy="7" r="2" /><circle cx="15" cy="7" r="2" /><circle cx="12" cy="4.5" r="2" /></svg>
+);
+
+/** Retningspil (fylt). Peker opp; roteres dit vinden blåser. */
+export const IconDirection = ({ size, ...p }: P) => (
+  <svg {...base(size)} {...p} fill="currentColor" stroke="none"><path d="M12 3l6 9h-4v9h-4v-9H6z" /></svg>
+);
+/** Sol og sky i farger (værlinja). */
+export const IconSunCloud = ({ size, ...p }: P) => (
+  <svg width={size ?? 24} height={size ?? 24} viewBox="0 0 24 24" aria-hidden {...p}>
+    <circle cx="9" cy="10" r="4" fill="var(--ck-sun)" />
+    <path d="M7 19h10a4 4 0 000-8 5 5 0 00-9.6 1.6A3.2 3.2 0 007 19z" fill="currentColor" />
+  </svg>
+);
+/** Sol i farger. */
+export const IconSunFilled = ({ size, ...p }: P) => (
+  <svg width={size ?? 24} height={size ?? 24} viewBox="0 0 24 24" aria-hidden {...p}>
+    <circle cx="12" cy="12" r="5" fill="var(--ck-sun)" />
+    <path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8" stroke="var(--ck-sun)" strokeWidth="2" strokeLinecap="round" />
+  </svg>
+);
+/** Bøtte med baller (Rangeballer: velg størrelse). `full` gir en full bøtte. */
+export const IconBucket = ({ size = 64, full = false, ...p }: P & { full?: boolean }) => {
+  const balls = full
+    ? [[14, 46], [22, 46], [30, 46], [38, 46], [46, 46], [18, 38], [26, 38], [34, 38], [42, 38], [22, 30], [30, 30], [38, 30], [26, 22], [34, 22]]
+    : [[14, 46], [22, 46], [30, 46], [38, 46], [46, 46], [18, 38], [26, 38], [34, 38], [42, 38]];
+  return (
+    <svg width={size} height={(size * 60) / 64} viewBox="0 0 64 60" aria-hidden {...p}>
+      {balls.map(([cx, cy]) => (
+        <circle key={`${cx}-${cy}`} cx={cx} cy={cy} r="4" fill="var(--ck-white)" stroke="var(--ck-ball-edge)" strokeWidth=".8" />
+      ))}
+      <path d="M8 18h48l-5 38a3 3 0 01-3 2.6H16a3 3 0 01-3-2.6z" fill="var(--sg-bucket)" stroke="var(--sg-signal)" strokeWidth="2" />
+      <path d="M14 18c0-8 8-14 18-14s18 6 18 14" fill="none" stroke="var(--ck-bucket-handle)" strokeWidth="2" />
+    </svg>
+  );
+};

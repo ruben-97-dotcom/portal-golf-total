@@ -1,61 +1,91 @@
 @import "tailwindcss";
 
 /*
- * Clubkey – design-tokens. ETT sted for farger, skygger og skrift; komponentene bruker bare disse.
- *  - Clubkey er lys og rolig: klubbens flyfoto i toppen, et hvitt ark over, --ck-soft-kort uten kant (18 px radius),
- *    svarte pilleknapper med hvit tekst, grønn lenkefarge (--ck-accent). Skrift: Inter.
- *  - SafeGolf (--sg-*): mørkegrønt, signalgrønt og Sora. Bare i SafeGolf-kortet, midtknappen og SafeGolf-fanen.
- *  - Statusfargene er de samme som i golfbilskjermen (skjermergolfbil/app/globals.css): go, caution, wait, stop.
- * Lyst er standard. Mørkt (valg i Meg) bruker de samme navnene med mørke verdier.
- * Kontrast: tekst ≥ 4,5:1 på alle flater i begge temaer (lib/domain/designTokens.test.ts). Trykkflater ≥ 44 px.
+ * Clubkey – design-tokens (designpakke v4, «glass over flyfoto»). ETT sted for farger, skygger og skrift;
+ * komponentene bruker bare disse (som Tailwind-farger: bg-glass, text-muted, bg-sg-signal …).
+ *  - Clubkey: hver side har et bilde bak (flyfoto på forsiden, uskarpt bilde på undersidene), og innholdet ligger i
+ *    frostede glasskort. Mørk bunn (--ck-bg), hvit tekst, Outfit.
+ *  - SafeGolf (--sg-*): mørkegrønt, signalgrønt og Sora. Signalgrønt er også primærknappene.
+ *  - Gull (--gold-*): BARE salg av pakker og klippekort.
+ *  - Statusfargene er de samme som i golfbilskjermen: go, caution, wait, stop.
+ * Kontrast: tekst ≥ 4,5:1 (lib/domain/designTokens.test.ts). Trykkflater ≥ 44 px.
  */
-@font-face { font-family: "Inter"; src: url("/fonts/inter.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "Outfit"; src: url("/fonts/outfit-latin-300-normal.woff2") format("woff2"); font-weight: 300; font-display: swap; }
+@font-face { font-family: "Outfit"; src: url("/fonts/outfit-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Outfit"; src: url("/fonts/outfit-latin-500-normal.woff2") format("woff2"); font-weight: 500; font-display: swap; }
+@font-face { font-family: "Outfit"; src: url("/fonts/outfit-latin-600-normal.woff2") format("woff2"); font-weight: 600; font-display: swap; }
+@font-face { font-family: "Outfit"; src: url("/fonts/outfit-latin-700-normal.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+@font-face { font-family: "Outfit"; src: url("/fonts/outfit-latin-800-normal.woff2") format("woff2"); font-weight: 800; font-display: swap; }
 @font-face { font-family: "Sora"; src: url("/fonts/sora.woff2") format("woff2"); font-weight: 100 800; font-display: swap; }
 
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
-/* Lyst (standard). */
-:root,
-[data-theme="light"] {
-  color-scheme: light;
+:root {
+  color-scheme: dark;
 
   /* Clubkey */
-  --ck-surface: #ffffff;
-  --ck-soft: #f2f3f5;
-  --ck-line: #ecedf0;
-  --ck-nav-line: #e7e7ea;
-  --ck-ink: #111111;
-  --ck-muted: #5f6168;
-  --ck-nav-muted: #8a8c93;
-  --ck-accent: #1e7a4c;
-  --ck-on-ink: #ffffff;
-  --ck-sheet-shadow: 0 -10px 30px rgba(0, 0, 0, 0.14);
+  --ck-bg: #0a0f0c;
+  --ck-text: #ffffff;
+  --ck-muted: rgba(255, 255, 255, 0.72);
+  --ck-faint: rgba(255, 255, 255, 0.6);
+  --ck-glass: rgba(255, 255, 255, 0.14);
+  --ck-glass-soft: rgba(255, 255, 255, 0.1);
+  --ck-glass-border: rgba(255, 255, 255, 0.24);
+  --ck-glass-blur: blur(20px) saturate(140%);
+  --ck-divider: rgba(255, 255, 255, 0.1);
+  --ck-white: #ffffff;
+  --ck-on-white: #111111;
+  --ck-on-white-muted: #5b6068;
+  --ck-warn: #ffc857;
+  --ck-headwind: #ff9c8a;
+  --ck-vipps: #ff5b24;
+  --ck-sun: #ffd54a;
+  /* Mørk reserveflate når et bilde mangler. */
+  --ck-fallback: #1a231e;
+  --ck-ball-edge: #c9d1cc;
+  --ck-bucket-handle: rgba(255, 255, 255, 0.5);
+  --ck-on-vipps: #ffffff;
 
-  /* Status */
-  --go: #13804c;
-  --go-soft: #e5f4eb;
-  --caution: #8a6500;
-  --caution-soft: #fbf3d4;
-  --wait: #a85607;
-  --wait-soft: #fdf0e1;
-  --stop: #c62828;
-  --stop-soft: #fde6e6;
-}
+  /* Overlegg over bildene */
+  --ck-home-overlay: linear-gradient(180deg, rgba(0, 0, 0, 0.4) 0%, rgba(0, 0, 0, 0.15) 25%, rgba(0, 0, 0, 0.55) 48%, rgba(0, 0, 0, 0.78) 100%);
+  --ck-page-overlay: linear-gradient(180deg, rgba(10, 15, 12, 0.35) 0px, rgba(10, 15, 12, 0.75) 220px, #0a0f0c 380px);
+  --ck-hero-overlay: linear-gradient(180deg, rgba(0, 0, 0, 0.45) 0%, rgba(0, 0, 0, 0) 30%, rgba(10, 15, 12, 0.55) 70%, #0a0f0c 100%);
+  --ck-tile-overlay: linear-gradient(180deg, rgba(0, 0, 0, 0.05), rgba(0, 0, 0, 0.7));
+  --ck-bottom-fade: linear-gradient(180deg, rgba(10, 15, 12, 0), rgba(10, 15, 12, 0.9));
+  --ck-tabbar: rgba(20, 22, 24, 0.6);
+  --ck-tabbar-border: rgba(255, 255, 255, 0.18);
+  --ck-tabbar-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  --ck-sticky: rgba(10, 15, 12, 0.88);
+  --ck-card-shadow: 0 16px 34px rgba(0, 0, 0, 0.35);
+  --ck-photo-text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45), 0 0 14px rgba(0, 0, 0, 0.35);
 
-/* Mørkt (valgfritt). Samme oppsett, mørke flater. */
-[data-theme="dark"] {
-  color-scheme: dark;
-  --ck-surface: #111214;
-  --ck-soft: #1d1e21;
-  --ck-line: #2a2b2f;
-  --ck-nav-line: #2a2b2f;
-  --ck-ink: #f4f4f6;
-  --ck-muted: #a6a8af;
-  --ck-nav-muted: #8d9097;
-  --ck-accent: #5fd59a;
-  --ck-on-ink: #111111;
-  --ck-sheet-shadow: 0 -10px 30px rgba(0, 0, 0, 0.5);
+  /* SafeGolf og primærknapper */
+  --sg-green: #0e3b2c;
+  --sg-green-deep: #081f17;
+  --sg-green-mid: #1f6b45;
+  --sg-glass: rgba(14, 59, 44, 0.9);
+  --sg-glass-soft: rgba(14, 59, 44, 0.85);
+  --sg-border: #2b5a48;
+  --sg-signal: #3ccb7f;
+  --sg-signal-soft: #7fe2ad;
+  --sg-signal-tint: rgba(60, 203, 127, 0.14);
+  --sg-bucket: rgba(60, 203, 127, 0.18);
+  --sg-text: #f4f6f1;
+  --sg-text-muted: #b5c9bf;
+  --sg-button-shadow: 0 0 0 2px var(--sg-signal), 0 8px 20px rgba(8, 31, 23, 0.35);
+  --sg-package: linear-gradient(135deg, rgba(31, 107, 69, 0.92), rgba(8, 31, 23, 0.95));
+  --sg-member: linear-gradient(135deg, rgba(31, 107, 69, 0.9) 0%, rgba(14, 59, 44, 0.92) 60%, rgba(8, 31, 23, 0.95) 100%);
 
+  /* Gull – bare pakker og klippekort */
+  --gold: linear-gradient(135deg, #e8c878 0%, #c9a24e 100%);
+  --gold-text: #e8c878;
+  --gold-ink: #2a2008;
+  --gold-card: linear-gradient(160deg, rgba(42, 32, 8, 0.92), rgba(15, 14, 8, 0.96));
+  --gold-border: rgba(232, 200, 120, 0.4);
+  --gold-tint: rgba(232, 200, 120, 0.18);
+  --ball: radial-gradient(circle at 35% 30%, #ffffff 0%, #e8ece9 60%, #b9c2bd 100%);
+
+  /* Status (golfbilskjermen), på mørk bunn */
   --go: #4fd08f;
   --go-soft: #12301f;
   --caution: #e8c45a;
@@ -64,70 +94,74 @@
   --wait-soft: #33220f;
   --stop: #ff7b72;
   --stop-soft: #3a1514;
-}
 
-:root {
-  /* Tekst på flyfotoet – lik i begge temaer. */
-  --ck-on-photo: #ffffff;
-  --ck-on-photo-muted: #ececf0;
-  /* Tekst på den hvite «Logg inn»-knappen over fotoet. */
-  --ck-on-photo-ink: #111111;
-  --ck-photo-scrim: linear-gradient(180deg, rgba(0, 0, 0, 0.45) 0%, rgba(0, 0, 0, 0) 22%, rgba(0, 0, 0, 0.55) 55%);
-  /* Ekstra mørkning bak klubbinfo, banestatus og været, så teksten er lesbar også på lyse flyfoto (himmel, sol). */
-  --ck-photo-text-scrim: linear-gradient(180deg, rgba(0, 0, 0, 0) 60px, rgba(0, 0, 0, 0.3) 120px, rgba(0, 0, 0, 0.38) 258px);
-  --ck-photo-rule: rgba(255, 255, 255, 0.28);
-  --ck-photo-text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45), 0 2px 14px rgba(0, 0, 0, 0.35);
-  /* Statuslinja over flyfotoet. */
-  --ck-statusbar: #1b1d1c;
-
-  /* SafeGolf – likt i begge temaer. */
-  --sg-green: #0e3b2c;
-  --sg-green-deep: #081f17;
-  --sg-surface: #103225;
-  --sg-border: #2b5a48;
-  --sg-signal: #3ccb7f;
-  --sg-text: #f4f6f1;
-  --sg-text-muted: #a7bcb2;
-  --sg-pill-text: #7fe2ad;
-  --sg-button-shadow: 0 0 0 2px var(--sg-signal), 0 8px 20px rgba(8, 31, 23, 0.4);
-
-  /* Bakgrunnen bak telefonen på /demo (alltid mørk, uansett tema i appen). */
+  /* Bakgrunnen bak telefonen på /demo. */
   --demo-stage: #0b0c0c;
 
-  /* Klubbens farger settes per klubb (ClubShell). Brukes ikke som flater, men finnes i konfigurasjonen. */
+  /* Klubbens farger settes per klubb (ClubShell). Brukes ikke som flater. */
   --club: #111111;
   --on-club: #ffffff;
-  --club-accent: #1e7a4c;
+  --club-accent: #3ccb7f;
+
+  /* Eldre navn (klubbvelgeren og demopanelet), pekt på de nye tokenene. */
+  --ck-surface: var(--ck-bg);
+  --ck-ink: var(--ck-text);
+  --ck-accent: var(--sg-signal-soft);
 }
 
 @theme inline {
-  /* Clubkey */
-  --color-canvas: var(--ck-surface);
-  --color-surface: var(--ck-surface);
-  --color-soft: var(--ck-soft);
-  --color-line: var(--ck-line);
-  --color-nav-line: var(--ck-nav-line);
-  --color-ink: var(--ck-ink);
-  --color-ink-2: var(--ck-muted);
+  --color-bg: var(--ck-bg);
+  --color-text: var(--ck-text);
   --color-muted: var(--ck-muted);
-  --color-nav-muted: var(--ck-nav-muted);
-  --color-accent: var(--ck-accent);
-  --color-on-ink: var(--ck-on-ink);
-  --color-on-photo: var(--ck-on-photo);
-  --color-on-photo-muted: var(--ck-on-photo-muted);
-  --color-on-photo-ink: var(--ck-on-photo-ink);
+  --color-faint: var(--ck-faint);
+  --color-glass: var(--ck-glass);
+  --color-glass-soft: var(--ck-glass-soft);
+  --color-glass-border: var(--ck-glass-border);
+  --color-divider: var(--ck-divider);
+  --color-white: var(--ck-white);
+  --color-on-white: var(--ck-on-white);
+  --color-on-white-muted: var(--ck-on-white-muted);
+  --color-warn: var(--ck-warn);
+  --color-headwind: var(--ck-headwind);
+  --color-vipps: var(--ck-vipps);
+  --color-on-vipps: var(--ck-on-vipps);
+  --color-fallback: var(--ck-fallback);
+  --color-tabbar: var(--ck-tabbar);
+  --color-tabbar-border: var(--ck-tabbar-border);
+  --color-sticky: var(--ck-sticky);
 
-  /* SafeGolf */
+  /* Eldre navn, så klubbvelgeren og demopanelet følger det mørke uttrykket. */
+  --color-canvas: var(--ck-bg);
+  --color-surface: var(--ck-bg);
+  --color-soft: var(--ck-glass);
+  --color-line: var(--ck-divider);
+  --color-nav-line: var(--ck-divider);
+  --color-ink: var(--ck-text);
+  --color-ink-2: var(--ck-muted);
+  --color-nav-muted: var(--ck-faint);
+  --color-accent: var(--sg-signal-soft);
+  --color-on-ink: var(--ck-on-white);
+  --color-on-photo: var(--ck-white);
+  --color-on-photo-muted: var(--ck-muted);
+  --color-on-photo-ink: var(--ck-on-white);
+
   --color-sg-green: var(--sg-green);
   --color-sg-green-deep: var(--sg-green-deep);
-  --color-sg-surface: var(--sg-surface);
+  --color-sg-glass: var(--sg-glass);
+  --color-sg-glass-soft: var(--sg-glass-soft);
   --color-sg-border: var(--sg-border);
   --color-sg-signal: var(--sg-signal);
+  --color-sg-signal-soft: var(--sg-signal-soft);
+  --color-sg-signal-tint: var(--sg-signal-tint);
   --color-sg-text: var(--sg-text);
   --color-sg-text-muted: var(--sg-text-muted);
-  --color-sg-pill-text: var(--sg-pill-text);
+  --color-sg-pill-text: var(--sg-signal-soft);
 
-  /* Status */
+  --color-gold-text: var(--gold-text);
+  --color-gold-ink: var(--gold-ink);
+  --color-gold-border: var(--gold-border);
+  --color-gold-tint: var(--gold-tint);
+
   --color-go: var(--go);
   --color-go-soft: var(--go-soft);
   --color-caution: var(--caution);
@@ -141,13 +175,19 @@
   --color-on-club: var(--on-club);
   --color-club-accent: var(--club-accent);
 
-  --shadow-sheet: var(--ck-sheet-shadow);
+  --shadow-card: var(--ck-card-shadow);
+  --shadow-tabbar: var(--ck-tabbar-shadow);
   --shadow-sg-button: var(--sg-button-shadow);
+  --shadow-sheet: var(--ck-card-shadow);
+  --shadow-sg-check: 0 0 0 10px rgba(60, 203, 127, 0.15);
+  --shadow-sg-dot: 0 0 8px var(--sg-signal);
+  --shadow-gold-card: 0 14px 30px rgba(0, 0, 0, 0.45);
+  --shadow-ball: 0 1px 2px rgba(0, 0, 0, 0.3);
 }
 
 @theme {
-  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
-  --font-sora: "Sora", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+  --font-sans: "Outfit", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+  --font-sora: "Sora", "Outfit", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
 
   --animate-rise: rise 0.35s ease-out both;
 }
@@ -155,8 +195,8 @@
 @keyframes rise { from { opacity: 0; transform: translateY(8px) } to { opacity: 1; transform: none } }
 
 @utility tabular { font-variant-numeric: tabular-nums; }
-@utility tight { letter-spacing: -0.035em; }
-@utility headline { letter-spacing: -0.04em; }
+@utility tight { letter-spacing: -0.02em; }
+@utility headline { letter-spacing: -0.03em; }
 @utility photo-text { text-shadow: var(--ck-photo-text-shadow); }
 @utility no-scrollbar {
   scrollbar-width: none;
@@ -169,16 +209,30 @@
   text-transform: uppercase;
   color: var(--ck-muted);
 }
+/* Frostet glass: kortene, knappene og radene over bildet. */
+@utility glass {
+  background: var(--ck-glass);
+  border: 1px solid var(--ck-glass-border);
+  backdrop-filter: var(--ck-glass-blur);
+  -webkit-backdrop-filter: var(--ck-glass-blur);
+}
+@utility blur-bar {
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+}
+@utility bg-gold { background: var(--gold); }
+@utility bg-gold-card { background: var(--gold-card); }
+@utility bg-ball { background: var(--ball); }
 
-html { -webkit-text-size-adjust: 100%; background: var(--ck-surface); }
+html { -webkit-text-size-adjust: 100%; background: var(--ck-bg); }
 
 body {
   min-height: 100dvh;
-  background: var(--ck-surface);
-  color: var(--ck-ink);
+  background: var(--ck-bg);
+  color: var(--ck-text);
   font-family: var(--font-sans);
-  font-size: 16px;
-  line-height: 1.45;
+  font-size: 15px;
+  line-height: 1.35;
   font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
   overscroll-behavior-y: none;
@@ -187,7 +241,7 @@ body {
 /* Trykk skal ikke avsløre at dette er en nettside (blå blink, markering). */
 a, button { -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; touch-action: manipulation; }
 button { cursor: pointer; }
-:focus-visible { outline: 3px solid var(--ck-accent); outline-offset: 2px; }
+:focus-visible { outline: 3px solid var(--sg-signal-soft); outline-offset: 2px; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; }

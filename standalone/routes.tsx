@@ -2,26 +2,29 @@
  * Rutene i den statiske demosiden. Speiler app/ (samme komponenter), men uten Next sin ruter.
  */
 import type { ReactNode } from "react";
+import { BookedPage } from "@/components/club/BookedPage";
 import { BookIndex } from "@/components/club/BookIndex";
 import { ClubHome } from "@/components/club/ClubHome";
 import { ClubShell } from "@/components/club/ClubShell";
 import { MePage } from "@/components/club/MePage";
 import { ModulePlaceholder } from "@/components/club/ModulePlaceholder";
+import { RangePage } from "@/components/club/RangePage";
 import { SafeGolfPlaceholder } from "@/components/club/SafeGolfPlaceholder";
+import { ShopPage } from "@/components/club/ShopPage";
+import { SimulatorPage } from "@/components/club/SimulatorPage";
 import { ClubPicker } from "@/components/picker/ClubPicker";
 import { findClub } from "@/config/clubs";
 import type { ModuleId } from "@/lib/domain/types";
 
 const PAGES: Record<string, { module: ModuleId; phase: number }> = {
-  butikk: { module: "butikk", phase: 3 },
-  baller: { module: "ballmaskin", phase: 4 },
+  kafe: { module: "butikk", phase: 3 },
   kurs: { module: "kurs", phase: 5 },
   "meld-fra": { module: "feilmelding", phase: 6 },
 };
 const BOOK_TYPES = ["simulator", "golfbil", "scooter", "protime"] as const;
 
 export function resolveRoute(path: string): ReactNode {
-  const [slug, section, sub] = path.split("/").filter(Boolean);
+  const [slug, section, sub, sub2] = path.split("/").filter(Boolean);
   if (!slug) return <ClubPicker />;
   const club = findClub(slug);
   if (!club) return <ClubPicker />;
@@ -29,7 +32,12 @@ export function resolveRoute(path: string): ReactNode {
   let page: ReactNode = <ClubHome />;
   if (section === "book") {
     const type = BOOK_TYPES.find((t) => t === sub && club.features.modules[t]);
-    page = type ? <ModulePlaceholder module={type} phase={2} /> : <BookIndex />;
+    if (type === "simulator") page = sub2 === "bekreftet" ? <BookedPage /> : <SimulatorPage />;
+    else page = type ? <ModulePlaceholder module={type} phase={2} /> : <BookIndex />;
+  } else if (section === "butikk") {
+    page = <ShopPage />;
+  } else if (section === "baller" && club.features.modules.ballmaskin) {
+    page = <RangePage />;
   } else if (section === "meg") {
     page = <MePage />;
   } else if (section === "safegolf" && club.features.safegolf) {
