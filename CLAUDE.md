@@ -109,6 +109,13 @@ Statusfarger som golfbilskjermen: `go`, `caution`, `wait`, `stop`.
 Statuslinja på telefonen følger flaten øverst (`useStatusBar` → theme-color og demorammen).
 «Demodata» vises på hver skjerm i demomodus, og alt fra `lib/preview/` er demodata uansett modus.
 
+## På PC: appen på en telefon
+Appen er laget for mobilen. På en PC (mus og minst 700 px bred) vises den på en telefon midt på skjermen:
+`components/frame/PhoneOnDesktop.tsx` i rotlayouten tegner `PhoneFrame` med den ekte appen i en iframe, og adressen
+og fanetittelen følger siden i telefonen (oppfrisking, tilbake og delte lenker virker). Regelen står i
+`lib/phoneFrame.ts` (med test) og kjøres også i `<head>`, så siden ikke blinker i full bredde. Telefoner, nettbrett,
+Capacitor-appen, /demo og /api får appen direkte.
+
 ## Demosiden
 `/demo`: appen i en iPhone-ramme (iframe) og et panel: bytt klubb, logg inn/ut, banestatus (golfbilforbud,
 vintergreener, stengt), tema, start på nytt. Lynvarsel (fase 6) og «bestilling klar» (fase 3) er lagt inn som

@@ -1,5 +1,5 @@
 "use client";
-import { forwardRef, useEffect, useState, type ReactNode } from "react";
+import { forwardRef, useEffect, useState, type ReactNode, type RefObject } from "react";
 
 /** iPhone-skjermen i punkter. Appen tegnes i nøyaktig denne bredden (som i SafeGolf-demoen). */
 export const SCREEN_W = 390;
@@ -99,3 +99,45 @@ export const PhoneFrame = forwardRef<HTMLIFrameElement, Props>(function PhoneFra
     </div>
   );
 });
+
+/**
+ * Statuslinja i rammen følger flaten øverst i appen (useStatusBar setter data-statusbar på <html>). Appen i
+ * iframen har samme opphav, så vi kan lese den. Uten iframe (den statiske demosiden) leses vårt eget dokument.
+ */
+export function useFrameStatusBar(frameRef: RefObject<HTMLIFrameElement | null>, inline = false) {
+  const [statusBar, setStatusBar] = useState({ color: "var(--ck-surface)", light: false });
+  const [dark, setDark] = useState(false);
+  useEffect(() => {
+    const id = setInterval(() => {
+      try {
+        const root = inline ? document.documentElement : frameRef.current?.contentDocument?.documentElement;
+        if (!root) return;
+        const isDark = root.dataset.theme === "dark";
+        setDark(isDark);
+        const color = root.dataset.statusbar ?? "var(--ck-surface)";
+        const light = root.dataset.statusbar ? root.dataset.statusbarInk === "light" : isDark;
+        setStatusBar((prev) => (prev.color === color && prev.light === light ? prev : { color, light }));
+      } catch {
+        // Rammen laster akkurat nå.
+      }
+    }, 300);
+    return () => clearInterval(id);
+  }, [frameRef, inline]);
+  return { statusBar, dark };
+}
+
+/** Skalaen som får telefonen til å passe i vinduet uten at man må rulle (aldri større enn 1:1). */
+export function useFrameScale(margin = 64, maxWidth = 560) {
+  const [scale, setScale] = useState(1);
+  useEffect(() => {
+    const measure = () => {
+      const h = window.innerHeight - margin;
+      const w = Math.min(window.innerWidth - 32, maxWidth);
+      setScale(Math.min(1, h / (SCREEN_H + 26), w / (SCREEN_W + 26)));
+    };
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, [margin, maxWidth]);
+  return scale;
+}

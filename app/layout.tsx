@@ -2,6 +2,8 @@ import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { THEME_KEY } from "@/lib/services/mock/localPreferences";
 import { ThemeSync } from "@/components/ui/ThemeSync";
+import { PhoneOnDesktop } from "@/components/frame/PhoneOnDesktop";
+import { phoneFrameScript } from "@/lib/phoneFrame";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -33,10 +35,11 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html lang="nb" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        <script dangerouslySetInnerHTML={{ __html: phoneFrameScript }} />
       </head>
       <body>
         <ThemeSync />
-        {children}
+        <PhoneOnDesktop>{children}</PhoneOnDesktop>
       </body>
     </html>
   );

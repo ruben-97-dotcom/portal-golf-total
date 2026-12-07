@@ -379,6 +379,9 @@ export const nb = {
     privacy: "Personvern",
     comingPhase: "Kommer i fase {phase}",
   },
+  frame: {
+    title: "Clubkey på telefonen",
+  },
   demo: {
     title: "Clubkey",
     lead: "Appen kjører på telefonen ved siden av. Klikk i skjermen med musa, som om du sto på klubben.",

@@ -7,7 +7,7 @@ import { fmt } from "@/lib/i18n";
 import { useT } from "@/lib/i18n/useT";
 import { getServices } from "@/lib/services";
 import type { CourseConditions } from "@/lib/domain/types";
-import { PhoneFrame, SCREEN_H, SCREEN_W } from "./PhoneFrame";
+import { PhoneFrame, useFrameScale, useFrameStatusBar } from "./PhoneFrame";
 
 /** Den statiske demosiden tegner appen direkte i rammen og styrer ruteren selv. */
 export interface InlineApp {
@@ -27,10 +27,9 @@ export function DemoStage({ inline }: { inline?: InlineApp } = {}) {
   const clubs = services.clubs.list();
   const [slug, setSlug] = useState(clubs[0]!.slug);
   const [round, setRound] = useState(0);
-  const [scale, setScale] = useState(1);
-  const [statusBar, setStatusBar] = useState({ color: "var(--ck-surface)", light: false });
-  const [frameDark, setFrameDark] = useState(false);
   const frameRef = useRef<HTMLIFrameElement>(null);
+  const scale = useFrameScale();
+  const { statusBar, dark: frameDark } = useFrameStatusBar(frameRef, !!inline);
   const session = useAuth();
   const course = useCourseConditions(slug);
   const club = services.clubs.get(slug)!;
@@ -38,36 +37,6 @@ export function DemoStage({ inline }: { inline?: InlineApp } = {}) {
   // På en telefon blir en telefon i telefonen smått: åpne appen direkte.
   useEffect(() => {
     if (!inline && window.matchMedia("(max-width: 700px)").matches) window.location.replace(`/${slug}`);
-  }, []);
-
-  // Telefonen skal få plass i høyden uten at man må rulle.
-  useEffect(() => {
-    const measure = () => {
-      const h = window.innerHeight - 64;
-      const w = Math.min(window.innerWidth - 32, 560);
-      setScale(Math.min(1, h / (SCREEN_H + 26), w / (SCREEN_W + 26)));
-    };
-    measure();
-    window.addEventListener("resize", measure);
-    return () => window.removeEventListener("resize", measure);
-  }, []);
-
-  // Statuslinja følger flaten øverst i appen (samme opphav, så vi kan lese den).
-  useEffect(() => {
-    const id = setInterval(() => {
-      try {
-        const root = inline ? document.documentElement : frameRef.current?.contentDocument?.documentElement;
-        if (!root) return;
-        const dark = root.dataset.theme === "dark";
-        setFrameDark(dark);
-        const color = root.dataset.statusbar ?? "var(--ck-surface)";
-        const light = root.dataset.statusbar ? root.dataset.statusbarInk === "light" : dark;
-        setStatusBar((prev) => (prev.color === color && prev.light === light ? prev : { color, light }));
-      } catch {
-        // Rammen laster akkurat nå.
-      }
-    }, 300);
-    return () => clearInterval(id);
   }, []);
 
   if (services.mode !== "demo" || !services.demo) return null;
