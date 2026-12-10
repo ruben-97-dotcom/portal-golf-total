@@ -30,7 +30,7 @@ export function GoldOfferCard({
       <div aria-hidden className="absolute -top-11 right-2.5">
         {card}
       </div>
-      <span className="text-[11px] font-extrabold tracking-[0.14em] text-gold-text uppercase">{kicker}</span>
+      <span className="self-start rounded-full bg-gold-tint px-3 py-1 text-[13px] font-extrabold tracking-[0.08em] text-gold-text uppercase">{kicker}</span>
       <h3 className="m-0 max-w-[185px] text-[24px] leading-[1.1] font-extrabold tracking-[-0.02em] whitespace-pre-line">{title}</h3>
       <ul className="flex flex-col gap-2">
         {perks.map((p) => (

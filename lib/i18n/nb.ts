@@ -364,7 +364,6 @@ export const nb = {
     becomeMember: "Bli medlem",
     badge: "Kun medlemmer",
     memberPrice: "Medlemspris",
-    benefit: "Medlemsfordel",
     locked: "Bare for medlemmer: {name}",
   },
   offers: {

@@ -144,7 +144,7 @@ export function RangePage() {
         <GoldOfferCard
           className="mt-[30px]"
           card={<GoldCardArt club={club} label={t.offers.rangeCard} />}
-          kicker={`${t.membersOnly.benefit} · ${fmt(t.offers.save, { n: discountPercent(offer) })}`}
+          kicker={fmt(t.offers.save, { n: discountPercent(offer) })}
           title={t.offers.rangeTitle}
           perks={t.offers.rangePerks.map((p) => fmt(p, { bucket: formatKr(RANGEKORT_PER_BUCKET) }))}
           price={formatKr(offer.priceNok)}
