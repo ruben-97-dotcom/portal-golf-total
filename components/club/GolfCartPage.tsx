@@ -20,7 +20,6 @@ import { getServices } from "@/lib/services";
 import { Fact, Legend, pad, Segmented } from "./BookingParts";
 import { useClub } from "./ClubContext";
 import { DatePicker } from "./DatePicker";
-import { HomeReminder } from "./HomeReminder";
 import { MODULE_ICON } from "./moduleLinks";
 import { Screen } from "./Screen";
 
@@ -117,7 +116,6 @@ export function GolfCartPage() {
         </div>
 
         {/* Klubbens påminnelse (f.eks. Haugaland: registrer deg i proshopen før du spiller). */}
-        <HomeReminder />
 
         <SectionHeader title={g.pickDay} size={18} aside={dayLabel} className="mt-1" />
         {now === undefined ? <div className="glass h-[330px] rounded-[22px]" aria-busy /> : <DatePicker now={now} value={day} onChange={setDay} />}
