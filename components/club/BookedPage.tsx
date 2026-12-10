@@ -10,7 +10,8 @@ import { useNow } from "@/lib/hooks/useServices";
 import { useStatusBar } from "@/lib/hooks/useStatusBar";
 import { fmt } from "@/lib/i18n";
 import { useT } from "@/lib/i18n/useT";
-import { formatKr } from "@/lib/format";
+import { addDays } from "@/lib/domain/booking";
+import { formatDate, formatKr } from "@/lib/format";
 import { DEMO_SIMULATOR, getDemoBooking, type DemoBooking } from "@/lib/preview/demoData";
 import { useClub } from "./ClubContext";
 import { MODULE_ICON, moduleHref } from "./moduleLinks";
@@ -28,12 +29,12 @@ export function BookedPage() {
   const now = useNow();
   useStatusBar("--ck-bg", "light");
   const [b] = useState<DemoBooking>(
-    () => getDemoBooking() ?? { dayOffset: 0, hour: 19, durationMin: 60, sim: Math.min(2, club.facts.simulators || 1), players: 2, payWithClip: true, priceNok: 300, upsell: false },
+    () => getDemoBooking() ?? { dayOffset: 0, hour: 19, durationMin: 60, sim: Math.min(2, club.facts.simulators || 1), payWithClip: true, priceNok: 300 },
   );
   const s = t.booked;
   const sim = fmt(t.simulator.simName, { n: b.sim });
   const end = b.hour + b.durationMin / 60;
-  const day = b.dayOffset === 0 ? t.common.today : now === undefined ? "" : t.common.weekdays[new Date(now + b.dayOffset * 86_400_000).getDay()]!;
+  const day = now === undefined ? "" : formatDate(addDays(new Date(now), b.dayOffset), now, t.common);
   const opens = b.hour * 60 - DEMO_SIMULATOR.doorOpensMin;
   const clips = Math.ceil(b.durationMin / 60);
 
@@ -87,12 +88,11 @@ export function BookedPage() {
         <div className="flex flex-col items-center gap-1 rounded-[22px] bg-sg-signal p-4 text-sg-green-deep">
           <span className="text-[12px] font-bold tracking-[0.12em] uppercase">{s.code}</span>
           <span className="text-[44px] leading-none font-bold tracking-[0.14em] tabular">{DEMO_SIMULATOR.doorCode}</span>
-          <span className="text-[12px] opacity-80">{fmt(s.validFrom, { time: `${String(Math.floor(opens / 60)).padStart(2, "0")}:${String(opens % 60).padStart(2, "0")}` })}</span>
+          <span className="text-[12px] opacity-80">{fmt(s.validFrom, { time: `${String(Math.floor(opens / 60)).padStart(2, "0")}:${String(opens % 60).padStart(2, "0")}`, day: day.toLocaleLowerCase("nb-NO") })}</span>
         </div>
         <GlassCard className="flex flex-col gap-2.5 p-4 text-[14px]">
           <Row label={s.when} value={`${day} ${pad(b.hour)}–${pad(end)}`} />
           <Row label={s.where} value={fmt(s.whereValue, { sim })} />
-          <Row label={s.players} value={String(b.players)} />
           <Row label={s.paid} value={b.payWithClip ? fmt(s.paidClips, { n: DEMO_SIMULATOR.clipsLeft - clips }) : formatKr(b.priceNok)} />
         </GlassCard>
         <div className="grid grid-cols-2 gap-2.5">
@@ -105,7 +105,7 @@ export function BookedPage() {
             {s.invite}
           </button>
         </div>
-        {club.features.modules.butikk && !b.upsell && (
+        {club.features.modules.butikk && (
           <Link href={moduleHref(club, "butikk").href} className="glass flex items-center gap-3 rounded-[22px] p-2.5">
             <ClubPhoto src={club.images.butikk} icon={MODULE_ICON.butikk} className="h-[52px] w-[52px] flex-none rounded-[14px]" iconSize={22} />
             <span className="flex min-w-0 flex-1 flex-col">

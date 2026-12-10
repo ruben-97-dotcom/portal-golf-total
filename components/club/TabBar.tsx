@@ -19,7 +19,7 @@ const PATH: Record<NavTab, string> = { home: "", book: "/book", shop: "/butikk",
 /** Detaljsidene har den faste linja nederst (StickyActionBar) i stedet for bunnmenyen. */
 export function hidesTabBar(pathname: string, slug: string): boolean {
   const root = `/${slug}`;
-  return pathname === `${root}/baller` || pathname === `${root}/book/simulator`;
+  return [`${root}/baller`, `${root}/book/simulator`, `${root}/book/golfbil`].includes(pathname);
 }
 
 /**

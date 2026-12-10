@@ -37,6 +37,7 @@ lib/preview/       DEMODATA for det designet viser, men appen ikke har ennå (pa
 lib/domain/        Rene typer og forretningslogikk. INGEN React, INGEN tjenester. Alt her har Vitest-tester.
   types.ts         Datamodellen (ClubConfig, CourseConditions, Profile, Seller, ShopItem/OrderLine/Order …)
   clubs.ts         Søk, nærmeste klubb, modulene og bunnmenyens faner (navTabs, navTabsInBar)
+  booking.ts       Kalenderen (i dag ut neste måned, månedsrutenett), starttider og om en økt får plass
   home.ts          Forsiden: bildeflisene (rangeballer, simulator) og kortene i Book-karusellen
   courseStatus.ts  Banestatus → åpen / åpen med begrensninger / stengt, og detaljlinja («Sommergreener · golfbil tillatt»)
   weather.ts       Været fra MET Norway / Yr: tolke svaret, vindretning, symbol, ikke vise gamle tall
@@ -57,7 +58,8 @@ components/ui/     Felles byggeklosser: PhotoBackground, GlassCard, Chip, PillBu
                    SectionHeader, StickyActionBar, GoldOfferCard, BackButton, PhotoTile, GlassRow,
                    ClubPhoto (bilde eller mørk flate med ikon), ActionLink, DemoBadge, icons
 components/brand/  ClubkeyLogo, SafeGolfLogo, SafeGolfLight (trafikklyset i bunnmenyen)
-components/club/   Screen + PageHeader (undersidene), FloatingTabBar (TabBar.tsx), forsiden (ClubHome: HomeHero med
+components/club/   BookingParts (Fact, Legend, Segmented), DatePicker (månedskalender), GolfCartPage + GolfCartBookedPage,
+                   Screen + PageHeader (undersidene), FloatingTabBar (TabBar.tsx), forsiden (ClubHome: HomeHero med
                    WeatherLine og ballflukt, SafeGolfCard, HomeTiles, BookCarousel), BookIndex, SimulatorPage,
                    BookedPage, RangePage, ShopPage, MePage (gjest/innlogget + «Klubben»: banestatus, Meld fra,
                    meldinger, om klubben)
@@ -142,5 +144,7 @@ også i `standalone/routes.tsx`.
 7. SafeGolf-fanen kopiert fra Fairview inn i `modules/safegolf/` (commit-hash i README der).
 8. Klubbadmin og «Meg».
 Modulene som ikke er bygd ennå viser `ComingSoon` med fasenummeret. Simulator (`/book/simulator` og
-`/book/simulator/bekreftet`), Rangeballer (`/baller`) og Butikk (`/butikk`, pakker og klippekort) er forhåndsvisninger
+`/book/simulator/bekreftet`: kalender til og med neste måned, 06–23, hver tid viser ledig simulator og man velger når
+flere er ledige), Golfbil (`/book/golfbil` og `/book/golfbil/bekreftet`: dag, 9/18 hull, ledige biler per starttid,
+golfbilforbud i banestatus stenger dagen i dag, kode til bilen etterpå), Rangeballer (`/baller`) og Butikk (`/butikk`, pakker og klippekort) er forhåndsvisninger
 med demodata fra `lib/preview/`. Kafé og proshop (fase 3) ligger på `/kafe`; Kafé-kortet på forsiden går dit.

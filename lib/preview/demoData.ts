@@ -60,7 +60,10 @@ export const RANGEKORT_PER_BUCKET = DEMO_OFFERS.rangekort.priceNok / 10;
 /* ------------------------------------------------------------------------------------ simulator */
 
 export const DEMO_SIMULATOR = {
-  openHours: "07–23",
+  /** Åpent 06–23: første start 06:00, siste time slutter 23:00. */
+  open: 6,
+  close: 23,
+  openHours: "06–23",
   maxPlayers: 4,
   /** Klipp igjen på klippekortet for den som er logget inn. */
   clipsLeft: 6,
@@ -71,17 +74,66 @@ export const DEMO_SIMULATOR = {
     { min: 90, priceNok: 450 },
     { min: 120, priceNok: 600 },
   ],
-  /** Timene som vises i rutenettet. */
-  hours: [15, 16, 17, 18, 19, 20, 21, 22],
-  /** Ledige timer per simulator (1-basert). Resten er opptatt. Samme mønster hver dag i demoen. */
-  free: { 1: [17, 21, 22], 2: [17, 19, 20, 21, 22] } as Record<number, number[]>,
-  /** Timen som er siste ledige (gul kant), per simulator. */
-  lastFree: { 1: 17, 2: 20 } as Record<number, number>,
   upsellNok: 149,
   doorCode: "4821",
   /** Døra åpner så mange minutter før timen. */
   doorOpensMin: 10,
 } as const;
+
+/**
+ * Ledige timer på simulator `sim` (1-basert) `dayOffset` dager fra i dag. Oppdiktet, men fast: samme dag og
+ * simulator gir alltid det samme mønsteret, kveldene er travlest, og helgene litt travlere.
+ */
+export function demoFreeHours(dayOffset: number, sim: number, weekday: number): number[] {
+  const free: number[] = [];
+  for (let h = DEMO_SIMULATOR.open; h < DEMO_SIMULATOR.close; h++) {
+    const x = (dayOffset * 7 + sim * 13 + h * 5 + ((h * h) % 11) + dayOffset * sim) % 10;
+    const busyFrom = (h >= 17 && h <= 20 ? 3 : 6) - (weekday === 0 || weekday === 6 ? 1 : 0);
+    if (x >= 10 - busyFrom) continue;
+    free.push(h);
+  }
+  return free;
+}
+
+/* ------------------------------------------------------------------------------------ golfbil */
+
+export const DEMO_GOLFBIL = {
+  /** Første og siste starttid (hele timer). Bilen leveres senest ved stenging. */
+  firstStart: 7,
+  lastStart: 17,
+  rounds: [
+    { holes: 9, min: 150, priceNok: 250 },
+    { holes: 18, min: 270, priceNok: 350 },
+  ],
+  /** Koden til bilens tenning/lås, og hvilken bil man får. */
+  code: "2580",
+  cartNo: 4,
+  /** Koden virker så mange minutter før start. */
+  codeOpensMin: 15,
+} as const;
+
+/** Ledige golfbiler ved hver starttid (oppdiktet, men fast): formiddagen og helgene er travlest. */
+export function demoFreeCarts(dayOffset: number, hour: number, fleet: number, weekday: number): number {
+  const weekend = weekday === 0 || weekday === 6;
+  const busy = (dayOffset * 5 + hour * 3 + ((hour * hour) % 7)) % (fleet + 1);
+  const peak = hour >= 9 && hour <= 12 ? 2 : 0;
+  return Math.max(0, fleet - busy - peak - (weekend ? 1 : 0));
+}
+
+export interface DemoCartBooking {
+  dayOffset: number;
+  hour: number;
+  holes: number;
+  durationMin: number;
+  priceNok: number;
+}
+let lastCartBooking: DemoCartBooking | null = null;
+export function setDemoCartBooking(b: DemoCartBooking) {
+  lastCartBooking = b;
+}
+export function getDemoCartBooking(): DemoCartBooking | null {
+  return lastCartBooking;
+}
 
 /* -------------------------------------------------------------------------------- rangeballer */
 
@@ -112,10 +164,8 @@ export interface DemoBooking {
   hour: number;
   durationMin: number;
   sim: number;
-  players: number;
   payWithClip: boolean;
   priceNok: number;
-  upsell: boolean;
 }
 let lastBooking: DemoBooking | null = null;
 export function setDemoBooking(b: DemoBooking) {

@@ -1,0 +1,43 @@
+import { describe, expect, it } from "vitest";
+import { addDays, daysBetween, lastBookableDay, monthGrid, slotFits, startHours } from "./booking";
+
+describe("kalenderen", () => {
+  it("teller kalenderdager, også over månedsskifte og sommertid", () => {
+    expect(daysBetween(new Date(2026, 11, 10, 23, 30), new Date(2026, 11, 11, 0, 5))).toBe(1);
+    expect(daysBetween(new Date(2026, 11, 31), new Date(2027, 0, 1))).toBe(1);
+    expect(daysBetween(new Date(2027, 2, 27), new Date(2027, 2, 29))).toBe(2); // sommertid 28. mars
+    expect(addDays(new Date(2026, 11, 30, 15), 3)).toEqual(new Date(2027, 0, 2));
+  });
+
+  it("kan booke ut neste måned", () => {
+    expect(lastBookableDay(new Date(2026, 11, 10))).toEqual(new Date(2027, 0, 31));
+    expect(lastBookableDay(new Date(2026, 0, 31))).toEqual(new Date(2026, 1, 28));
+  });
+
+  it("viser måneden med mandag først", () => {
+    const dec = monthGrid(2026, 11); // 1. desember 2026 er en tirsdag
+    expect(dec[0]![0]).toBeNull();
+    expect(dec[0]![1]).toEqual(new Date(2026, 11, 1));
+    expect(dec.every((w) => w.length === 7)).toBe(true);
+    expect(dec.flat().filter(Boolean)).toHaveLength(31);
+  });
+});
+
+describe("starttider", () => {
+  it("06–23 gir starttider fra 06 til 22", () => {
+    const h = startHours(6, 23);
+    expect(h[0]).toBe(6);
+    expect(h.at(-1)).toBe(22);
+    expect(h).toHaveLength(17);
+  });
+
+  it("en booking må få plass i ledige timer og før stenging", () => {
+    const free = [6, 7, 9, 21, 22];
+    expect(slotFits(free, 6, 120, 23)).toBe(true);
+    expect(slotFits(free, 7, 120, 23)).toBe(false); // 08 er opptatt
+    expect(slotFits(free, 22, 60, 23)).toBe(true);
+    expect(slotFits(free, 22, 90, 23)).toBe(false); // slutter etter stenging
+    expect(slotFits(free, 9, 30, 23)).toBe(true);
+    expect(slotFits(free, 6, 60, 23, 7)).toBe(false); // timen har begynt
+  });
+});

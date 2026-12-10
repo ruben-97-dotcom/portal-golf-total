@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatCountdown, formatKr, formatDay, formatWhen } from "./format";
+import { formatCountdown, formatDate, formatKr, formatDay, formatWhen } from "./format";
 
 const L = { today: "I dag", yesterday: "I går" };
 
@@ -39,5 +39,15 @@ describe("formatKr", () => {
     expect(formatKr(300)).toBe("300 kr");
     expect(formatKr(2500)).toBe("2 500 kr");
     expect(formatKr(50 / 60, 2)).toBe("0,83 kr");
+  });
+});
+
+describe("formatDate", () => {
+  const labels = { today: "I dag", tomorrow: "I morgen", weekdays: ["Søn", "Man", "Tir", "Ons", "Tor", "Fre", "Lør"], monthsShort: ["jan", "feb", "mar", "apr", "mai", "jun", "jul", "aug", "sep", "okt", "nov", "des"] };
+  const now = new Date(2026, 11, 10, 12).getTime();
+  it("i dag, i morgen og ellers ukedag og dato", () => {
+    expect(formatDate(new Date(2026, 11, 10, 8), now, labels)).toBe("I dag");
+    expect(formatDate(new Date(2026, 11, 11), now, labels)).toBe("I morgen");
+    expect(formatDate(new Date(2027, 0, 8), now, labels)).toBe("Fre 8. jan");
   });
 });

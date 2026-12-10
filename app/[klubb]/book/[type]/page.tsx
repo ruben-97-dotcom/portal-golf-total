@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { ModulePlaceholder } from "@/components/club/ModulePlaceholder";
+import { GolfCartPage } from "@/components/club/GolfCartPage";
 import { SimulatorPage } from "@/components/club/SimulatorPage";
 import { CLUBS } from "@/config/clubs";
 
@@ -12,10 +13,11 @@ export function generateStaticParams() {
   return CLUBS.flatMap((c) => TYPES.filter((t) => c.features.modules[t]).map((type) => ({ klubb: c.slug, type })));
 }
 
-/** Simulatoren er en forhåndsvisning med demodata (fase 2 bygger bookingmotoren); resten kommer i fase 2. */
+/** Simulator og golfbil er forhåndsvisninger med demodata (fase 2 bygger bookingmotoren); resten kommer i fase 2. */
 export default async function BookTypePage({ params }: { params: Promise<{ klubb: string; type: string }> }) {
   const { type } = await params;
   if (!(TYPES as readonly string[]).includes(type)) notFound();
   if (type === "simulator") return <SimulatorPage />;
+  if (type === "golfbil") return <GolfCartPage />;
   return <ModulePlaceholder module={type as BookType} phase={2} />;
 }

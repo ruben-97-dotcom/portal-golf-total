@@ -33,6 +33,17 @@ export function formatDay(t: EpochMs, now: EpochMs, labels: { today: string; tom
   return labels.weekdays[d.getDay()] ?? "";
 }
 
+/** Dato: «I dag», «I morgen», ellers «Fre 8. jan». */
+export function formatDate(
+  d: Date,
+  now: EpochMs,
+  labels: { today: string; tomorrow: string; weekdays: readonly string[]; monthsShort: readonly string[] },
+): string {
+  const rel = formatDay(d.getTime(), now, { ...labels, weekdays: [] });
+  if (rel) return rel;
+  return `${labels.weekdays[d.getDay()]} ${d.getDate()}. ${labels.monthsShort[d.getMonth()]}`;
+}
+
 /** Tid igjen: «om 5 t 15 min», «om 2 t», «om 40 min», «nå». Avrunder opp til hele minutter. */
 export function formatCountdown(
   ms: number,
