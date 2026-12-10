@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { ClubkeyLogo } from "@/components/brand/ClubkeyLogo";
+import { BackButton } from "@/components/ui/BackButton";
 import { ClubLogo } from "@/components/club/ClubLogo";
 import { PillButton } from "@/components/ui/PillButton";
 import { DemoBadge } from "@/components/ui/DemoBadge";
@@ -69,8 +70,12 @@ export function ClubPicker() {
 
   return (
     <main className="mx-auto min-h-dvh max-w-xl bg-surface px-5 pb-12 text-ink" style={{ paddingTop: "calc(1.25rem + env(safe-area-inset-top))" }}>
-      <div className="flex items-center justify-between">
-        <ClubkeyLogo height={28} />
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          {/* Kom man hit med «Bytt klubb», kan man gå tilbake til klubben man var i. */}
+          {choosing && remembered && services.clubs.get(remembered) && <BackButton href={`/${remembered}`} />}
+          <ClubkeyLogo variant="negativ" height={28} />
+        </div>
         <DemoBadge />
       </div>
 
