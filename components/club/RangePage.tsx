@@ -19,6 +19,7 @@ import { DEMO_OFFERS, DEMO_RANGE, discountPercent, RANGEKORT_PER_BUCKET, type Bu
 import { getServices } from "@/lib/services";
 import { useClub } from "./ClubContext";
 import { GoldCardArt } from "./GoldCardArt";
+import { MembersOnlyBadge } from "./MembersOnlyCard";
 import { MODULE_ICON } from "./moduleLinks";
 import { Screen } from "./Screen";
 
@@ -138,22 +139,26 @@ export function RangePage() {
           })}
         </div>
 
-        {/* Rangekortet er et tilbud: bare for medlemmer i klubben. Gjester kjøper bøtter til vanlig pris. */}
-        {member && <SectionHeader title={r.pays} size={17} className="mt-1" />}
-        {member && <GoldOfferCard
+        {/* Rangekortet vises for alle, men bare medlemmer i klubben kan kjøpe det («Medlemspris», «Kun medlemmer»). */}
+        <SectionHeader title={r.pays} size={17} className="mt-1" />
+        <GoldOfferCard
           className="mt-[30px]"
           card={<GoldCardArt club={club} label={t.offers.rangeCard} />}
-          kicker={fmt(t.offers.save, { n: discountPercent(offer) })}
+          kicker={member ? fmt(t.offers.save, { n: discountPercent(offer) }) : `${t.membersOnly.memberPrice} · ${fmt(t.offers.save, { n: discountPercent(offer) })}`}
           title={t.offers.rangeTitle}
           perks={t.offers.rangePerks.map((p) => fmt(p, { bucket: formatKr(RANGEKORT_PER_BUCKET) }))}
           price={formatKr(offer.priceNok)}
           was={formatKr(offer.wasNok)}
           action={
+            !member ? (
+              <MembersOnlyBadge href={`/${club.slug}/butikk`} />
+            ) : (
             <a href={`/${club.slug}/butikk`} className="bg-gold inline-flex min-h-[46px] items-center rounded-full px-5 text-[15px] font-extrabold text-gold-ink">
               {t.offers.buyCard}
             </a>
+            )
           }
-        />}
+        />
       </main>
 
       <StickyActionBar

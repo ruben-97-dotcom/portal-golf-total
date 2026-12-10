@@ -39,7 +39,7 @@ export interface DemoOffer {
 
 export const DEMO_OFFERS: Record<OfferId, DemoOffer> = {
   sim10: { id: "sim10", priceNok: 2500, wasNok: 3000, image: "simulator", kind: "clipcard" },
-  rangekort: { id: "rangekort", priceNok: 400, wasNok: 500, image: "ballmaskin", kind: "clipcard" },
+  rangekort: { id: "rangekort", priceNok: 800, wasNok: 1000, image: "ballmaskin", kind: "clipcard" },
   protime5: { id: "protime5", priceNok: 1990, wasNok: 2250, image: "protime", kind: "clipcard" },
   kveld: { id: "kveld", priceNok: 549, wasNok: 740, image: "simulator", kind: "package" },
 };
@@ -89,8 +89,8 @@ export const DEMO_RANGE = {
   mats: 12,
   machineReady: true,
   buckets: [
-    { id: "half", balls: 30, priceNok: 30 },
-    { id: "full", balls: 60, priceNok: 50 },
+    { id: "half", balls: 30, priceNok: 50 },
+    { id: "full", balls: 60, priceNok: 100 },
   ],
 } as const;
 export type BucketId = (typeof DEMO_RANGE.buckets)[number]["id"];

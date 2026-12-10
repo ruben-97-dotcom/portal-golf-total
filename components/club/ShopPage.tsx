@@ -13,7 +13,7 @@ import { useT } from "@/lib/i18n/useT";
 import { DEMO_OFFERS, DEMO_POPULAR, discountPercent, SIM10_PER_HOUR, type OfferId } from "@/lib/preview/demoData";
 import { useOfferAccess } from "@/lib/hooks/useServices";
 import { useClub } from "./ClubContext";
-import { MembersOnlyCard } from "./MembersOnlyCard";
+import { MembersOnlyBadge, MembersOnlyCard } from "./MembersOnlyCard";
 import { GoldCardArt } from "./GoldCardArt";
 import { MODULE_ICON } from "./moduleLinks";
 import { PageHeader } from "./PageHeader";
@@ -131,13 +131,3 @@ export function ShopPage() {
   );
 }
 
-/** I stedet for «Kjøp» for den som ikke er medlem i klubben. */
-function MembersOnlyBadge() {
-  const t = useT();
-  return (
-    <span className="glass inline-flex min-h-[46px] items-center gap-1.5 rounded-full px-4 text-[13px] font-bold">
-      <IconLock size={14} strokeWidth={2.2} />
-      {t.membersOnly.badge}
-    </span>
-  );
-}

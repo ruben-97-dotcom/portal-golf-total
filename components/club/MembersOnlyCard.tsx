@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useState } from "react";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { IconExternal, IconLock } from "@/components/ui/icons";
@@ -47,5 +48,27 @@ export function MembersOnlyCard({ access, className = "" }: { access: Exclude<Of
         </a>
       )}
     </GlassCard>
+  );
+}
+
+/**
+ * I stedet for «Kjøp» på et tilbud for den som ikke er medlem i klubben. Med `href` går den til butikken, der
+ * kortet øverst forklarer hvorfor og lar dem logge inn.
+ */
+export function MembersOnlyBadge({ href }: { href?: string }) {
+  const t = useT();
+  const cls = "glass inline-flex min-h-[46px] items-center gap-1.5 rounded-full px-4 text-[13px] font-bold";
+  const body = (
+    <>
+      <IconLock size={14} strokeWidth={2.2} />
+      {t.membersOnly.badge}
+    </>
+  );
+  return href ? (
+    <Link href={href} className={cls}>
+      {body}
+    </Link>
+  ) : (
+    <span className={cls}>{body}</span>
   );
 }
