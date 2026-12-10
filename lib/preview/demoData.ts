@@ -233,6 +233,21 @@ export const DEMO_RANGE = {
 } as const;
 export type BucketId = (typeof DEMO_RANGE.buckets)[number]["id"];
 
+/** Det siste kjøpet av baller i demoen: hentesiden leser det. */
+export interface DemoRangePurchase {
+  bucket: BucketId;
+  balls: number;
+  priceNok: number;
+  paidWith: "balance" | "vipps";
+}
+let lastRange: DemoRangePurchase | null = null;
+export function setDemoRangePurchase(p: DemoRangePurchase) {
+  lastRange = p;
+}
+export function getDemoRangePurchase(): DemoRangePurchase | null {
+  return lastRange;
+}
+
 /* -------------------------------------------------------------------------------- medlemskort */
 
 export const DEMO_MEMBER = {

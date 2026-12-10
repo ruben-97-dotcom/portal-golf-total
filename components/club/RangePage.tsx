@@ -1,4 +1,5 @@
 "use client";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { BackButton } from "@/components/ui/BackButton";
 import { Chip } from "@/components/ui/Chip";
@@ -15,7 +16,7 @@ import { useAuth, useToday } from "@/lib/hooks/useServices";
 import { useStatusBar } from "@/lib/hooks/useStatusBar";
 import { fmt } from "@/lib/i18n";
 import { useT } from "@/lib/i18n/useT";
-import { DEMO_OFFERS, DEMO_RANGE, discountPercent, RANGEKORT_PER_BUCKET, type BucketId } from "@/lib/preview/demoData";
+import { DEMO_OFFERS, DEMO_RANGE, discountPercent, RANGEKORT_PER_BUCKET, setDemoRangePurchase, type BucketId } from "@/lib/preview/demoData";
 import { getServices } from "@/lib/services";
 import { useClub } from "./ClubContext";
 import { GoldCardArt } from "./GoldCardArt";
@@ -24,8 +25,8 @@ import { MODULE_ICON } from "./moduleLinks";
 import { Screen } from "./Screen";
 
 /**
- * Rangeballer: saldo på ballkortet, velg halv eller full bøtte, rangekortet i gull, og «Hent bøtte» i den faste
- * linja nederst (ingen bunnmeny). Saldoen kommer fra TodayService (krever innlogging). Er saldoen for lav, eller
+ * Rangeballer: saldo på ballkortet, velg halv eller full bøtte, rangekortet i gull, og «Kjøp» i den faste
+ * linja nederst (så kommer hentesiden, RangeFetchPage) (ingen bunnmeny). Saldoen kommer fra TodayService (krever innlogging). Er saldoen for lav, eller
  * ingen er logget inn, blir knappen «Betal med Vipps».
  * FORHÅNDSVISNING MED DEMODATA: bøtter, priser, «Maskinen er klar» og rangekortet (lib/preview/demoData.ts).
  * Ingenting trekkes eller lagres; ballmaskinen kobles på i fase 4.
@@ -37,7 +38,7 @@ export function RangePage() {
   const today = useToday(club.slug);
   useStatusBar("--ck-bg", "light");
   const [size, setSize] = useState<BucketId>("full");
-  const [fetched, setFetched] = useState(false);
+  const router = useRouter();
   const [busy, setBusy] = useState(false);
   const r = t.range;
 
@@ -116,10 +117,7 @@ export function RangePage() {
                 type="button"
                 role="radio"
                 aria-checked={on}
-                onClick={() => {
-                  setSize(b.id);
-                  setFetched(false);
-                }}
+                onClick={() => setSize(b.id)}
                 className={`relative flex flex-col gap-2 rounded-[22px] p-3 text-left ${on ? "border-[1.5px] border-sg-signal bg-sg-signal-tint" : "glass"}`}
               >
                 <span className={`absolute top-3 right-3 grid h-[22px] w-[22px] place-items-center rounded-full border-2 ${on ? "border-sg-signal" : "border-white/35"}`}>
@@ -163,29 +161,26 @@ export function RangePage() {
 
       <StickyActionBar
         summary={
-          fetched ? (
-            <span className="text-[13px] font-semibold text-sg-signal-soft">{r.coming}</span>
-          ) : (
-            <>
-              <span className="truncate text-[12px] text-muted">{fmt(enough ? r.summary : r.summaryVipps, { size: sizeName })}</span>
-              <span className="inline-flex items-baseline gap-2">
-                <b className="text-[20px] font-bold">{formatKr(bucket.priceNok)}</b>
-                {enough && <span className="text-[12px] text-muted">{fmt(r.left, { price: formatKr((balance ?? 0) - bucket.priceNok) })}</span>}
-              </span>
-            </>
-          )
+          <>
+            <span className="truncate text-[12px] text-muted">{fmt(enough ? r.summary : r.summaryVipps, { size: sizeName })}</span>
+            <span className="inline-flex items-baseline gap-2">
+              <b className="text-[20px] font-bold">{formatKr(bucket.priceNok)}</b>
+              {enough && <span className="text-[12px] text-muted">{fmt(r.left, { price: formatKr((balance ?? 0) - bucket.priceNok) })}</span>}
+            </span>
+          </>
         }
         action={
           <button
             type="button"
-            disabled={fetched || busy || session === undefined}
+            disabled={busy || session === undefined}
             onClick={async () => {
               if (!enough) await signIn();
-              setFetched(true);
+              setDemoRangePurchase({ bucket: bucket.id, balls: bucket.balls, priceNok: bucket.priceNok, paidWith: enough ? "balance" : "vipps" });
+              router.push(`/${club.slug}/baller/hent`);
             }}
-            className={`inline-flex min-h-[54px] flex-none items-center rounded-full px-[22px] text-[16px] font-bold transition active:scale-[0.97] disabled:opacity-60 ${enough || fetched ? "bg-sg-signal text-sg-green-deep" : "bg-vipps text-on-vipps"}`}
+            className={`inline-flex min-h-[54px] flex-none items-center rounded-full px-[22px] text-[16px] font-bold transition active:scale-[0.97] disabled:opacity-60 ${enough ? "bg-sg-signal text-sg-green-deep" : "bg-vipps text-on-vipps"}`}
           >
-            {fetched ? r.done : enough ? r.get : t.common.payVipps}
+            {enough ? fmt(r.buyBalance, { size: sizeName.toLocaleLowerCase("nb-NO") }) : t.common.payVipps}
           </button>
         }
       />

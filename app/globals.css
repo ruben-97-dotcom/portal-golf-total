@@ -190,9 +190,12 @@
   --font-sora: "Sora", "Outfit", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
 
   --animate-rise: rise 0.35s ease-out both;
+  --animate-drop: drop 0.8s ease-in infinite;
 }
 
 @keyframes rise { from { opacity: 0; transform: translateY(8px) } to { opacity: 1; transform: none } }
+/* Baller som faller fra ballmaskinen ned i kurven (hentesiden for rangeballer). */
+@keyframes drop { from { opacity: 0; transform: translateY(-6px) } 20% { opacity: 1 } to { opacity: 0.2; transform: translateY(46px) } }
 
 @utility tabular { font-variant-numeric: tabular-nums; }
 @utility tight { letter-spacing: -0.02em; }

@@ -12,6 +12,7 @@ import { MePage } from "@/components/club/MePage";
 import { ProBookedPage } from "@/components/club/ProBookedPage";
 import { ProtimePage } from "@/components/club/ProtimePage";
 import { ModulePlaceholder } from "@/components/club/ModulePlaceholder";
+import { RangeFetchPage } from "@/components/club/RangeFetchPage";
 import { RangePage } from "@/components/club/RangePage";
 import { SafeGolfPlaceholder } from "@/components/club/SafeGolfPlaceholder";
 import { ShopPage } from "@/components/club/ShopPage";
@@ -44,7 +45,7 @@ export function resolveRoute(path: string): ReactNode {
   } else if (section === "butikk") {
     page = <ShopPage />;
   } else if (section === "baller" && club.features.modules.ballmaskin) {
-    page = <RangePage />;
+    page = sub === "hent" ? <RangeFetchPage /> : <RangePage />;
   } else if (section === "kurs" && club.features.modules.kurs) {
     page = sub === "bekreftet" ? <VtgBookedPage /> : <VtgPage />;
   } else if (section === "meg") {
