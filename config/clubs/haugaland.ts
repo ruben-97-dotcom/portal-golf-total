@@ -13,6 +13,8 @@ export const haugaland: ClubConfig = {
   // Klubbens egne bilder fra samme nettside (public/klubber/KILDER.md). Simulatorbildet på nettsiden er det samme som
   // Nordvegen bruker, så det er utelatt: flisen får reserveflaten til klubben har et eget bilde.
   images: {
+    // Samme simulatorbilde som Nordvegen (demo; klubben har ikke levert eget).
+    simulator: "/klubber/nordvegen/bilder/simulator.jpg",
     hero: "/klubber/haugaland/bilder/hero.jpg",
     golfbil: "/klubber/haugaland/bilder/golfbil.jpg",
     protime: "/klubber/haugaland/bilder/protime.jpg",

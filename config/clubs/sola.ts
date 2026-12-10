@@ -14,8 +14,10 @@ export const sola: ClubConfig = {
   shortName: "Sola GK",
   logo: { src: "/klubber/sola/logo.png", width: 180, height: 180 },
   // Klubbens egne bilder fra solagk.no (public/klubber/KILDER.md). Bilder merket Solastranden er ikke brukt.
-  // Simulator, ballmaskin og traller/scooter mangler.
+  // Ballmaskin og traller/scooter mangler; simulatoren låner Nordvegens bilde.
   images: {
+    // Samme simulatorbilde som Nordvegen (demo; klubben har ikke levert eget).
+    simulator: "/klubber/nordvegen/bilder/simulator.jpg",
     hero: "/klubber/sola/bilder/hero.jpg",
     golfbil: "/klubber/sola/bilder/golfbil.jpg",
     protime: "/klubber/sola/bilder/protime.jpg",

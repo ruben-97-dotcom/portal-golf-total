@@ -15,6 +15,8 @@ export const karmoy: ClubConfig = {
   logo: { src: "/klubber/karmoy/logo.png", width: 512, height: 512 },
   // Klubbens egne bilder fra www.karmoy-golfklubb.no (public/klubber/KILDER.md). Simulator og golfbil mangler.
   images: {
+    // Samme simulatorbilde som Nordvegen (demo; klubben har ikke levert eget).
+    simulator: "/klubber/nordvegen/bilder/simulator.jpg",
     hero: "/klubber/karmoy/bilder/hero.jpg",
     protime: "/klubber/karmoy/bilder/protime.jpg",
     ballmaskin: "/klubber/karmoy/bilder/ballmaskin.jpg",
