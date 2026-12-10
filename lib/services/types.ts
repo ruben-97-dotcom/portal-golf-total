@@ -80,6 +80,8 @@ export interface WeatherService {
 export interface DemoControls {
   /** Nullstiller alt demoen har lagret (innlogging, banestatus, bestillinger …). */
   reset(): void;
+  /** Gjør den innloggede personen til medlem eller gjest i klubben (for å vise hva gjester ser). */
+  setMember(clubSlug: string, member: boolean): void;
 }
 
 export interface Services {

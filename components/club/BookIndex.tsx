@@ -5,7 +5,7 @@ import { IconArrowRight, IconChevronRight } from "@/components/ui/icons";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import type { ModuleId } from "@/lib/domain/types";
 import { formatKr, formatTime } from "@/lib/format";
-import { useToday } from "@/lib/hooks/useServices";
+import { useOfferAccess, useToday } from "@/lib/hooks/useServices";
 import { fmt } from "@/lib/i18n";
 import { useT } from "@/lib/i18n/useT";
 import { DEMO_PRICES, SIM10_PER_HOUR } from "@/lib/preview/demoData";
@@ -44,13 +44,15 @@ export function BookIndex() {
     const k = s?.kurs;
     rows.push({ m: "kurs", title: t.book.kurs, sub: k?.kind === "seatsLeft" ? fmt(r.kurs, { n: k.count }) : r.kursNone, price: DEMO_PRICES.kurs, unit: t.book.perCourse });
   }
+  // Pakker, klippekort og tipset om klipp er bare for medlemmer i klubben.
+  const member = useOfferAccess(club.slug) === "member";
   const packageImages = (["simulator", "ballmaskin", "protime"] as const).filter((k) => club.images[k]);
 
   return (
     <Screen>
       <PageHeader title={t.book.title} sub={t.book.sub} />
       <main className="flex flex-col gap-3 px-4">
-        <Link
+        {member && <Link
           href={`/${club.slug}/butikk`}
           className="relative flex flex-col gap-2.5 overflow-hidden rounded-[26px] border border-white/10 p-4 transition active:scale-[0.99]"
           style={{ background: "var(--sg-package)" }}
@@ -74,7 +76,7 @@ export function BookIndex() {
               <IconArrowRight size={18} strokeWidth={2.4} />
             </span>
           </span>
-        </Link>
+        </Link>}
 
         {rows.length > 0 && (
           <section aria-labelledby="enkelttimer" className="mt-1.5 flex flex-col gap-2.5">
@@ -100,7 +102,7 @@ export function BookIndex() {
           </section>
         )}
 
-        {m.simulator && (
+        {member && m.simulator && (
           <Link href={`/${club.slug}/butikk`} className="flex items-center gap-3 rounded-[18px] border border-sg-signal/40 bg-sg-signal/12 px-3.5 py-2.5 text-[14px]">
             <span className="flex-1">
               {t.book.tip} <b>{fmt(t.book.tipStrong, { price: formatKr(SIM10_PER_HOUR) })}</b>

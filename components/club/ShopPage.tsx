@@ -11,7 +11,9 @@ import { formatKr } from "@/lib/format";
 import { fmt } from "@/lib/i18n";
 import { useT } from "@/lib/i18n/useT";
 import { DEMO_OFFERS, DEMO_POPULAR, discountPercent, SIM10_PER_HOUR, type OfferId } from "@/lib/preview/demoData";
+import { useOfferAccess } from "@/lib/hooks/useServices";
 import { useClub } from "./ClubContext";
+import { MembersOnlyCard } from "./MembersOnlyCard";
 import { GoldCardArt } from "./GoldCardArt";
 import { MODULE_ICON } from "./moduleLinks";
 import { PageHeader } from "./PageHeader";
@@ -19,7 +21,7 @@ import { Screen } from "./Screen";
 
 /**
  * Butikk: pakker og klippekort (ikke kafé og proshop – de ligger bak Kafé-kortet på forsiden). To bildefliser,
- * simulatorens klippekort i gull, og «Populært nå». Handlekurven teller det som er lagt i den.
+ * simulatorens klippekort i gull, og «Populært nå». Handlekurven teller det som er lagt i den. Bare for medlemmer i klubben (MembersOnlyCard ellers).
  * FORHÅNDSVISNING MED DEMODATA: produkter og priser er oppdiktet (lib/preview/demoData.ts), og handlekurven er bare
  * i minnet. Betaling (Vipps) og saldo kommer i fase 3 og 4.
  */
@@ -30,6 +32,9 @@ export function ShopPage() {
   const add = (id: OfferId) => setCart((c) => (c.includes(id) ? c : [...c, id]));
   const sim = DEMO_OFFERS.sim10;
   const maxPackage = Math.max(...Object.values(DEMO_OFFERS).filter((o) => o.kind === "package").map(discountPercent));
+  // Tilbudene er bare for medlemmer i klubben. Gjester og de som ikke er logget inn ser hvorfor, og hva de kan gjøre.
+  const access = useOfferAccess(club.slug);
+  const member = access === "member";
 
   return (
     <Screen image={club.images.simulator}>
@@ -37,7 +42,7 @@ export function ShopPage() {
         title={t.shop.title}
         sub={t.shop.sub}
         right={
-          <GlassIconButton label={cart.length ? fmt(t.shop.cartCount, { n: cart.length }) : t.shop.cart} size={40}>
+          member && <GlassIconButton label={cart.length ? fmt(t.shop.cartCount, { n: cart.length }) : t.shop.cart} size={40}>
             <IconBag size={18} strokeWidth={2} />
             {cart.length > 0 && (
               <span className="absolute -top-1 -right-1 grid h-5 min-w-5 place-items-center rounded-full bg-sg-signal px-1 text-[11px] font-bold text-sg-green-deep">{cart.length}</span>
@@ -45,7 +50,12 @@ export function ShopPage() {
           </GlassIconButton>
         }
       />
-      <main className="flex flex-col gap-3 px-4">
+      {access !== undefined && !member && (
+        <main className="flex flex-col gap-3 px-4">
+          <MembersOnlyCard access={access} />
+        </main>
+      )}
+      {member && <main className="flex flex-col gap-3 px-4">
         <div className="grid grid-cols-2 gap-2.5">
           <PhotoTile href="#pakker" image={club.images.simulator} icon={MODULE_ICON.simulator} title={t.shop.packages} sub={fmt(t.shop.packagesSub, { n: maxPackage })} height={130} subSize={11} />
           <PhotoTile href="#klippekort" image={club.images.ballmaskin} icon={MODULE_ICON.ballmaskin} title={t.shop.clipcards} sub={t.shop.clipcardsSub} height={130} position="center 65%" subSize={11} />
@@ -110,7 +120,7 @@ export function ShopPage() {
             })}
           </ul>
         </section>
-      </main>
+      </main>}
     </Screen>
   );
 }

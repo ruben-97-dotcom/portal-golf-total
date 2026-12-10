@@ -10,6 +10,7 @@ import { IconCheck, IconHeart, IconMinus, IconPlus } from "@/components/ui/icons
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { StickyActionBar } from "@/components/ui/StickyActionBar";
 import { formatKr } from "@/lib/format";
+import { isMember } from "@/lib/domain/membership";
 import { useAuth, useNow } from "@/lib/hooks/useServices";
 import { useStatusBar } from "@/lib/hooks/useStatusBar";
 import { fmt } from "@/lib/i18n";
@@ -50,9 +51,10 @@ export function SimulatorPage() {
 
   const s = t.simulator;
   const duration = DEMO_SIMULATOR.durations[durIdx]!;
-  const signedIn = !!session;
   const clipsNeeded = Math.ceil(duration.min / 60);
-  const payWithClip = signedIn && DEMO_SIMULATOR.clipsLeft >= clipsNeeded;
+  // Klipp (simulatorens klippekort) er et medlemstilbud: gjester betaler vanlig pris.
+  const member = !!session && isMember(session, club.slug);
+  const payWithClip = member && DEMO_SIMULATOR.clipsLeft >= clipsNeeded;
   const total = duration.priceNok + (upsell ? DEMO_SIMULATOR.upsellNok : 0);
   const simName = fmt(s.simName, { n: sim });
   const dayLabel = (offset: number) => (offset === 0 ? t.common.today : now === undefined ? "" : t.common.weekdays[dateAt(now, offset).getDay()]!);
@@ -67,8 +69,9 @@ export function SimulatorPage() {
     if (hour === null) return;
     setBusy(true);
     try {
-      if (!session) await getServices().auth.signInWithVipps(club.slug);
-      setDemoBooking({ dayOffset: day, hour, durationMin: duration.min, sim, players, payWithClip: DEMO_SIMULATOR.clipsLeft >= clipsNeeded, priceNok: total, upsell });
+      const current = session ?? (await getServices().auth.signInWithVipps(club.slug));
+      const clip = isMember(current, club.slug) && DEMO_SIMULATOR.clipsLeft >= clipsNeeded;
+      setDemoBooking({ dayOffset: day, hour, durationMin: duration.min, sim, players, payWithClip: clip, priceNok: total, upsell });
       router.push(`/${club.slug}/book/simulator/bekreftet`);
     } finally {
       setBusy(false);
@@ -107,7 +110,7 @@ export function SimulatorPage() {
           <Fact label={s.bays} value={fmt(s.baysValue, { n: sims })} />
         </div>
 
-        {signedIn && (
+        {member && (
           <div className="flex items-center gap-3 rounded-[20px] border border-sg-signal/45 bg-sg-signal/12 px-3.5 py-3">
             <span className="grid h-9 w-9 flex-none place-items-center rounded-[12px] bg-sg-signal text-sg-green-deep">
               <IconCheck size={16} strokeWidth={2.6} />

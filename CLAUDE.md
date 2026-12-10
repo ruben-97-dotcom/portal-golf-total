@@ -84,6 +84,9 @@ bruk vindusmål som brekker i en WebView (bruk `dvh` og `env(safe-area-inset-*)`
 - Innlogging bare når det trengs: booking og kreditter. Banestatus, kurs, butikk, feilmelding og SafeGolf virker uten.
   Kurs og butikk uten konto får navn og telefon fra Vipps-betalingen.
 - Vipps Login (mock: ett trykk → Ola Nordmann, medlem i klubben man logget inn fra). Én konto per person.
+- **Tilbud er bare for medlemmer i klubben** (`lib/domain/membership.ts`, `useOfferAccess`): pakker, klippekort,
+  rangekort og klipp på simulatoren. Ikke innlogget eller gjest (medlem i en annen klubb) → `MembersOnlyCard` i stedet
+  (logg inn / bli medlem) og vanlig pris. Demopanelet kan gjøre den innloggede til gjest i klubben («Medlemskap»).
 - **ABSOLUTT REGEL: SafeGolf-posisjonen fra mobilen er anonym.** Tilfeldig nøkkel per runde, aldri bruker-ID, ingen tabell
   kobler nøkkel til konto, slettes når runden er ferdig (senest samme dag). Kontoen og posisjonen møtes aldri i koden.
   Følg turgåermodusen i Fairview. Det skal finnes en Vitest-test som sikrer at posisjonskallet ikke har bruker-ID (fase 7).

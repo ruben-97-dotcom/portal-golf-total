@@ -26,6 +26,13 @@ export class MockAuthService implements AuthService {
     this.store.set("auth", session);
     return session;
   }
+  /** Demo: medlem eller gjest i klubben. Gjør ingenting når ingen er logget inn. */
+  setMembership(clubSlug: string, member: boolean) {
+    const prev = this.snapshot();
+    if (!prev) return;
+    const rest = prev.profile.memberships.filter((m) => m !== clubSlug);
+    this.store.set("auth", { ...prev, profile: { ...prev.profile, memberships: member ? [...rest, clubSlug] : rest } });
+  }
   async signOut() {
     this.store.set("auth", null);
   }

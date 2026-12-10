@@ -287,6 +287,12 @@ export const nb = {
     coming: "Ballene kommer – sett bøtta under maskinen",
     done: "Hentet",
   },
+  membersOnly: {
+    title: "Tilbud for medlemmer",
+    signedOut: "Pakker, klippekort og rangekort er for medlemmer i {club}. Er du medlem? Logg inn for å se tilbudene.",
+    guest: "Pakker, klippekort og rangekort er bare for medlemmer i {club}. Som gjest betaler du vanlig pris.",
+    becomeMember: "Bli medlem",
+  },
   offers: {
     save: "Spar {n} %",
     buy: "Kjøp",
@@ -396,6 +402,8 @@ export const nb = {
     signedOut: "Ikke logget inn",
     signIn: "Logg inn (Vipps)",
     signOut: "Logg ut",
+    membership: "Medlemskap",
+    member: "Medlem i {club} (av = gjest, ingen tilbud)",
     course: "Banestatus",
     cartBan: "Golfbilforbud",
     winterGreens: "Vintergreener",

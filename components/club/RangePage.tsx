@@ -10,6 +10,7 @@ import { PillButton } from "@/components/ui/PillButton";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { StickyActionBar } from "@/components/ui/StickyActionBar";
 import { formatKr } from "@/lib/format";
+import { isMember } from "@/lib/domain/membership";
 import { useAuth, useToday } from "@/lib/hooks/useServices";
 import { useStatusBar } from "@/lib/hooks/useStatusBar";
 import { fmt } from "@/lib/i18n";
@@ -46,6 +47,7 @@ export function RangePage() {
   const fullPrice = DEMO_RANGE.buckets.find((b) => b.id === "full")!.priceNok;
   const sizeName = size === "half" ? r.half : r.full;
   const offer = DEMO_OFFERS.rangekort;
+  const member = !!session && isMember(session, club.slug);
 
   async function signIn() {
     setBusy(true);
@@ -136,8 +138,9 @@ export function RangePage() {
           })}
         </div>
 
-        <SectionHeader title={r.pays} size={17} className="mt-1" />
-        <GoldOfferCard
+        {/* Rangekortet er et tilbud: bare for medlemmer i klubben. Gjester kjøper bøtter til vanlig pris. */}
+        {member && <SectionHeader title={r.pays} size={17} className="mt-1" />}
+        {member && <GoldOfferCard
           className="mt-[30px]"
           card={<GoldCardArt club={club} label={t.offers.rangeCard} />}
           kicker={fmt(t.offers.save, { n: discountPercent(offer) })}
@@ -150,7 +153,7 @@ export function RangePage() {
               {t.offers.buyCard}
             </a>
           }
-        />
+        />}
       </main>
 
       <StickyActionBar

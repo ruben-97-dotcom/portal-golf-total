@@ -45,17 +45,18 @@ function createServices(): Services {
   }
 
   const store = new SharedStore();
+  const auth = new MockAuthService(store, clock);
   return {
     mode: "demo",
     clock,
     clubs,
     preferences,
-    auth: new MockAuthService(store, clock),
+    auth,
     courseStatus: new MockCourseStatusService(store, clock),
     messages: new MockClubMessageService(clock),
     today: new MockTodayService(clock, clubs),
     weather,
-    demo: { reset: () => store.clear() },
+    demo: { reset: () => store.clear(), setMember: (slug, member) => auth.setMembership(slug, member) },
   };
 }
 

@@ -7,6 +7,7 @@
  */
 import { useEffect, useState, useSyncExternalStore } from "react";
 import type { AuthSession, ClubMessage, CourseConditions, EpochMs, LatLng, TodaySummary } from "@/lib/domain/types";
+import { offerAccess, type OfferAccess } from "@/lib/domain/membership";
 import type { Weather } from "@/lib/domain/weather";
 import { getServices } from "@/lib/services";
 import type { ThemeChoice } from "@/lib/services/types";
@@ -21,6 +22,12 @@ export function useHydrated(): boolean {
 export function useAuth(): AuthSession | null | undefined {
   const { auth } = getServices();
   return useSyncExternalStore(auth.subscribe.bind(auth), () => auth.snapshot(), undef);
+}
+
+/** Om man får se tilbudene i klubben (bare medlemmer). `undefined` før hydrering. */
+export function useOfferAccess(clubSlug: string): OfferAccess | undefined {
+  const session = useAuth();
+  return session === undefined ? undefined : offerAccess(session, clubSlug);
 }
 
 export function useCourseConditions(clubSlug: string): CourseConditions | undefined {

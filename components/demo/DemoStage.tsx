@@ -105,6 +105,14 @@ export function DemoStage({ inline }: { inline?: InlineApp } = {}) {
           </div>
         </Group>
 
+        {session && (
+          <Group title={t.demo.membership}>
+            <Toggle on={session.profile.memberships.includes(slug)} onClick={() => services.demo?.setMember(slug, !session.profile.memberships.includes(slug))}>
+              {fmt(t.demo.member, { club: club.shortName })}
+            </Toggle>
+          </Group>
+        )}
+
         <Group title={`${t.demo.course} · ${club.shortName}`}>
           <div className="flex flex-wrap gap-2">
             <Toggle on={!!course?.cartBan} onClick={() => setCourse({ cartBan: !course?.cartBan })}>{t.demo.cartBan}</Toggle>
