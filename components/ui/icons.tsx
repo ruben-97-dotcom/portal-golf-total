@@ -85,9 +85,8 @@ export const IconPin = ({ size, ...p }: P) => (
 export const IconChevronRight = ({ size, ...p }: P) => (
   <svg {...base(size)} {...p}><path d="M9 6l6 6-6 6" /></svg>
 );
-/** Bytt: to piler hver sin vei (bytt klubb). */
-export const IconSwap = ({ size, ...p }: P) => (
-  <svg {...base(size)} {...p}><path d="M7 4L3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7" /></svg>
+export const IconChevronDown = ({ size, ...p }: P) => (
+  <svg {...base(size)} {...p}><path d="M6 9l6 6 6-6" /></svg>
 );
 export const IconChevronLeft = ({ size, ...p }: P) => (
   <svg {...base(size)} {...p}><path d="M15 6l-6 6 6 6" /></svg>

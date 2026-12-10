@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { ClubkeyLogo } from "@/components/brand/ClubkeyLogo";
 import { DemoBadge } from "@/components/ui/DemoBadge";
-import { IconSwap } from "@/components/ui/icons";
+import { IconChevronDown } from "@/components/ui/icons";
 import { courseDetails, formatHoleList, summarizeCourse } from "@/lib/domain/courseStatus";
 import { useCourseConditions } from "@/lib/hooks/useServices";
 import { useStatusBar } from "@/lib/hooks/useStatusBar";
@@ -18,7 +18,7 @@ import { WeatherLine } from "./WeatherLine";
 /**
  * Toppen på forsiden, over flyfotoet: Clubkey og «Logg inn» (eller initialene), klubben, og banestatus som
  * overskrift – «Banen er **åpen**», aldri en hilsen. Under: detaljene fra banestatus, været fra Yr og
- * «Driveren i dag», og klubbens påminnelse om den har en. Til slutt SafeGolf-boksen (bare SafeGolf-klubber). Klubbraden bytter klubb (med en «Bytt klubb»-pille, så det er tydelig).
+ * «Driveren i dag», og klubbens påminnelse om den har en. Til slutt SafeGolf-boksen (bare SafeGolf-klubber). Klubbraden bytter klubb (med en liten pil ned ved navnet, som en nedtrekksliste).
  */
 export function HomeHero() {
   const club = useClub();
@@ -43,13 +43,12 @@ export function HomeHero() {
       </div>
 
       <div className="mt-1.5 flex flex-col gap-2">
-        {/* Hele raden bytter klubb; «Bytt klubb»-pillen viser at den kan trykkes på. */}
-        <Link href="/?velg=1" aria-label={fmt(t.home.switchLabel, { club: club.name })} className="group -my-[7px] flex min-h-11 items-center gap-2.5">
+        {/* Hele raden bytter klubb; den lille pila ved navnet viser at det er en nedtrekksliste. */}
+        <Link href="/?velg=1" aria-label={fmt(t.home.switchLabel, { club: club.name })} className="group -my-[7px] flex min-h-11 items-center gap-2.5 self-start">
           <ClubLogo club={club} size={30} />
           <span className="photo-text min-w-0 truncate text-[15px] font-semibold">{club.name}</span>
-          <span aria-hidden className="glass ml-auto inline-flex h-[30px] shrink-0 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold transition group-active:scale-95">
-            <IconSwap size={14} strokeWidth={2.2} />
-            {t.club.switch}
+          <span aria-hidden className="glass -ml-1 grid h-[22px] w-[22px] shrink-0 place-items-center rounded-full transition group-active:scale-90">
+            <IconChevronDown size={14} strokeWidth={2.6} />
           </span>
         </Link>
         <h1 className="photo-text m-0 text-[36px] leading-none font-light whitespace-nowrap headline" role="status">
