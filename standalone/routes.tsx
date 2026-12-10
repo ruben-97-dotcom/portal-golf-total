@@ -16,13 +16,14 @@ import { RangePage } from "@/components/club/RangePage";
 import { SafeGolfPlaceholder } from "@/components/club/SafeGolfPlaceholder";
 import { ShopPage } from "@/components/club/ShopPage";
 import { SimulatorPage } from "@/components/club/SimulatorPage";
+import { VtgBookedPage } from "@/components/club/VtgBookedPage";
+import { VtgPage } from "@/components/club/VtgPage";
 import { ClubPicker } from "@/components/picker/ClubPicker";
 import { findClub } from "@/config/clubs";
 import type { ModuleId } from "@/lib/domain/types";
 
 const PAGES: Record<string, { module: ModuleId; phase: number }> = {
   kafe: { module: "butikk", phase: 3 },
-  kurs: { module: "kurs", phase: 5 },
   "meld-fra": { module: "feilmelding", phase: 6 },
 };
 const BOOK_TYPES = ["simulator", "golfbil", "scooter", "protime"] as const;
@@ -44,6 +45,8 @@ export function resolveRoute(path: string): ReactNode {
     page = <ShopPage />;
   } else if (section === "baller" && club.features.modules.ballmaskin) {
     page = <RangePage />;
+  } else if (section === "kurs" && club.features.modules.kurs) {
+    page = sub === "bekreftet" ? <VtgBookedPage /> : <VtgPage />;
   } else if (section === "meg") {
     page = <MePage />;
   } else if (section === "safegolf" && club.features.safegolf) {

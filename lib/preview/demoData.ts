@@ -131,6 +131,37 @@ export function getDemoProBooking(): DemoProBooking | null {
   return lastProBooking;
 }
 
+/* ------------------------------------------------------------------------------------ VTG-kurs */
+
+/** VTG-kurset for klubber som ikke har lagt det inn (alt er oppdiktet). */
+export const DEMO_VTG: import("@/lib/domain/types").ClubVtg = {
+  prices: [{ label: "VTG-kurs", priceNok: 2500 }],
+  schedule: { sessions: 2, spacingDays: 1, weekday: 6, startMin: 600, durMin: 120 },
+  capacity: 8,
+  place: "Rangen ved klubbhuset",
+  includes: ["Grunnleggende teknikk", "Regler og sikkerhet på banen", "Utstyr og rangeballer", "E-læring før kurset"],
+};
+
+/** Ledige plasser på kurs nummer `idx` (oppdiktet, men fast): noen er nesten fulle, ett er fullt. */
+export function demoSeatsLeft(idx: number, capacity: number): number {
+  return Math.min(capacity, [3, 6, 0, capacity, 1, 5][idx % 6]!);
+}
+
+/** Den siste påmeldingen i demoen (bekreftelsessiden leser den). */
+export interface DemoCourseSignup {
+  sessions: number[];
+  durMin: number;
+  label: string;
+  priceNok: number;
+}
+let lastSignup: DemoCourseSignup | null = null;
+export function setDemoCourseSignup(s: DemoCourseSignup) {
+  lastSignup = s;
+}
+export function getDemoCourseSignup(): DemoCourseSignup | null {
+  return lastSignup;
+}
+
 /* ------------------------------------------------------------------------------------ golfbil */
 
 export const DEMO_GOLFBIL = {

@@ -59,4 +59,17 @@ export const sola: ClubConfig = {
     { min: 25, priceNok: 500 },
     { min: 50, priceNok: 900 },
   ],
+  // VTG: solagk.no/kurs-og-treninger/veien-til-golf-nybegynnerkurs. Datoene er demodata.
+  vtg: {
+    prices: [{ label: "VTG-kurs", priceNok: 1500, note: "For deg som ikke har vært medlem i en golfklubb" }],
+    schedule: { sessions: 3, spacingDays: 7, weekday: 1, startMin: 1080, durMin: 120 },
+    capacity: 10,
+    place: "Solastranden",
+    includes: [
+      "6 timer med instruktør",
+      "Fadderrunde på banen",
+      "Teorikurs og diplom",
+      "Invitasjon til «Spill og grill»",
+    ],
+  },
 };

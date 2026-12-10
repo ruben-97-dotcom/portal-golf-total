@@ -96,6 +96,19 @@ export interface ProLesson {
   priceNok: number;
 }
 
+/** VTG-kurset (Veien til Golf) slik klubben beskriver det på nettsiden. */
+export interface ClubVtg {
+  /** Priskategoriene, f.eks. «VTG-kurs, inkl. medlemskap» 3495. */
+  prices: { label: string; priceNok: number; note?: string }[];
+  schedule: import("./courses").CourseSchedule;
+  /** Plasser per kurs. */
+  capacity: number;
+  /** Hvor kurset holdes. */
+  place: string;
+  /** Hva som er med, fra nettsiden. */
+  includes: string[];
+}
+
 export interface ClubConfig {
   slug: string;
   name: string;
@@ -124,6 +137,8 @@ export interface ClubConfig {
   pros?: ClubPro[];
   /** Protimene (lengde og pris). */
   proLessons?: ProLesson[];
+  /** VTG-kurset, eller ingen (da brukes demodata). */
+  vtg?: ClubVtg;
 }
 
 /* ------------------------------------------------------------- banestatus */

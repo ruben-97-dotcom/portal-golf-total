@@ -247,7 +247,8 @@ export function ProtimePage() {
 }
 
 /** Proen med portrett (eller initialer), navn og tittel. Valgt kort får grønn ring og hake. */
-export function ProCard({ pro, on, onPick, aria }: { pro: ClubPro; on: boolean; onPick?: () => void; aria: string }) {
+/** `compact`: bare portrettet (navnet står ved siden av). */
+export function ProCard({ pro, on, onPick, aria, compact = false }: { pro: ClubPro; on: boolean; onPick?: () => void; aria: string; compact?: boolean }) {
   const initials = pro.name
     .split(" ")
     .map((w) => w[0])
@@ -257,7 +258,7 @@ export function ProCard({ pro, on, onPick, aria }: { pro: ClubPro; on: boolean; 
   return (
     <Tag
       {...(onPick ? { type: "button" as const, role: "radio", "aria-checked": on, onClick: onPick, "aria-label": aria } : {})}
-      className={`glass relative flex flex-col gap-2 rounded-[20px] p-2 text-left ${on ? "ring-2 ring-sg-signal" : ""}`}
+      className={`relative flex flex-col gap-2 rounded-[20px] text-left ${compact ? "" : "glass p-2"} ${on ? "ring-2 ring-sg-signal" : ""}`}
     >
       <span className="relative block aspect-square overflow-hidden rounded-[14px] bg-white/8">
         {pro.image ? (
@@ -271,10 +272,12 @@ export function ProCard({ pro, on, onPick, aria }: { pro: ClubPro; on: boolean; 
           </span>
         )}
       </span>
-      <span className="flex flex-col px-1 pb-1">
-        <b className="text-[15px] leading-tight font-semibold">{pro.name}</b>
-        <span className="text-[12px] text-white/75">{pro.role}</span>
-      </span>
+      {!compact && (
+        <span className="flex flex-col px-1 pb-1">
+          <b className="text-[15px] leading-tight font-semibold">{pro.name}</b>
+          <span className="text-[12px] text-white/75">{pro.role}</span>
+        </span>
+      )}
     </Tag>
   );
 }

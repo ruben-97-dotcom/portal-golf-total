@@ -59,4 +59,21 @@ export const haugaland: ClubConfig = {
     { min: 30, priceNok: 500 },
     { min: 60, priceNok: 950 },
   ],
+  // VTG: prislista og kurssiden (/pga-pro/kurs) på nettsiden. Datoene er demodata.
+  vtg: {
+    prices: [
+      { label: "Voksen", priceNok: 3495, note: "Inkl. medlemskap" },
+      { label: "Ungdom (20–23) / student", priceNok: 1995 },
+      { label: "Junior (13–19)", priceNok: 1495 },
+    ],
+    schedule: { sessions: 2, spacingDays: 1, weekday: 6, startMin: 600, durMin: 120 },
+    capacity: 8,
+    place: "Rangen ved klubbhuset",
+    includes: [
+      "Grunnleggende teknikk: driver, jern, putting og nærspill",
+      "Regler, sikkerhet og opptreden på banen",
+      "Kursmateriell, utstyr og rangeballer",
+      "E-læring på golfforbundet.no før kurset",
+    ],
+  },
 };
