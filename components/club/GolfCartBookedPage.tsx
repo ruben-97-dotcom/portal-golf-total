@@ -10,7 +10,7 @@ import { useNow } from "@/lib/hooks/useServices";
 import { useStatusBar } from "@/lib/hooks/useStatusBar";
 import { fmt } from "@/lib/i18n";
 import { useT } from "@/lib/i18n/useT";
-import { DEMO_GOLFBIL, getDemoCartBooking, type DemoCartBooking } from "@/lib/preview/demoData";
+import { DEMO_GOLFBIL, DEMO_SCOOTER, getDemoCartBooking, type DemoCartBooking, type VehicleKind } from "@/lib/preview/demoData";
 import { pad } from "./BookingParts";
 import { useClub } from "./ClubContext";
 import { HomeReminder } from "./HomeReminder";
@@ -22,15 +22,16 @@ const clock = (min: number) => `${String(Math.floor(min / 60)).padStart(2, "0")}
  * Golfbilen er booket: grønn hake, koden til bilen stort, hvilken bil, når den skal leveres, og klubbens påminnelse.
  * FORHÅNDSVISNING MED DEMODATA: koden og bookingen er oppdiktet (lib/preview/demoData.ts), ingenting er lagret.
  */
-export function GolfCartBookedPage() {
+export function GolfCartBookedPage({ kind = "golfbil" }: { kind?: VehicleKind }) {
   const club = useClub();
   const t = useT();
-  const s = t.cartBooked;
+  const s = kind === "scooter" ? { ...t.cartBooked, ...t.scooterBooked } : t.cartBooked;
+  const V = kind === "scooter" ? DEMO_SCOOTER : DEMO_GOLFBIL;
   const now = useNow();
   useStatusBar("--ck-bg", "light");
-  const [b] = useState<DemoCartBooking>(() => getDemoCartBooking() ?? { dayOffset: 0, hour: 10, holes: 18, durationMin: 270, cartNok: 350, extras: [], priceNok: 350 });
+  const [b] = useState<DemoCartBooking>(() => (getDemoCartBooking()?.kind === kind ? getDemoCartBooking() : null) ?? { kind, dayOffset: 0, hour: 10, holes: 18, durationMin: 270, cartNok: 350, extras: [], priceNok: 350 });
   const day = now === undefined ? "" : formatDate(addDays(new Date(now), b.dayOffset), now, t.common);
-  const opens = b.hour * 60 - DEMO_GOLFBIL.codeOpensMin;
+  const opens = b.hour * 60 - V.codeOpensMin;
   const back = b.hour * 60 + b.durationMin;
   const holes = fmt(t.golfbil.holes, { n: b.holes });
 
@@ -45,28 +46,28 @@ export function GolfCartBookedPage() {
       "VERSION:2.0",
       "PRODID:-//Clubkey//NO",
       "BEGIN:VEVENT",
-      `UID:golfbil-${stamp(start)}-${club.slug}@clubkey.no`,
+      `UID:${kind}-${stamp(start)}-${club.slug}@clubkey.no`,
       `DTSTAMP:${stamp(new Date(now))}`,
       `DTSTART:${stamp(start)}`,
       `DTEND:${stamp(stop)}`,
-      `SUMMARY:${t.golfbil.title} · ${holes} · ${club.name}`,
+      `SUMMARY:${kind === "scooter" ? t.scooter.title : t.golfbil.title} · ${holes} · ${club.name}`,
       "END:VEVENT",
       "END:VCALENDAR",
     ].join("\r\n");
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([ics], { type: "text/calendar" }));
-    a.download = "golfbil.ics";
+    a.download = `${kind}.ics`;
     a.click();
   }
 
   async function share() {
-    const text = `${t.golfbil.title} · ${day} ${pad(b.hour)} · ${holes} · ${club.name}`;
+    const text = `${kind === "scooter" ? t.scooter.title : t.golfbil.title} · ${day} ${pad(b.hour)} · ${holes} · ${club.name}`;
     if (navigator.share) await navigator.share({ title: club.name, text }).catch(() => {});
     else await navigator.clipboard?.writeText(text).catch(() => {});
   }
 
   return (
-    <Screen image={club.images.golfbil}>
+    <Screen image={club.images[kind]}>
       <div className="flex items-center justify-between px-4" style={{ paddingTop: "calc(16px + env(safe-area-inset-top))" }}>
         <BackButton href={`/${club.slug}/book`} label={t.common.close} />
         <DemoBadge tone="onPhoto" />
@@ -81,13 +82,13 @@ export function GolfCartBookedPage() {
         </div>
         <div className="flex flex-col items-center gap-1 rounded-[22px] bg-sg-signal p-4 text-sg-green-deep">
           <span className="text-[12px] font-bold tracking-[0.12em] uppercase">{s.code}</span>
-          <span className="text-[44px] leading-none font-bold tracking-[0.14em] tabular">{DEMO_GOLFBIL.code}</span>
+          <span className="text-[44px] leading-none font-bold tracking-[0.14em] tabular">{V.code}</span>
           <span className="text-[12px] opacity-80">{fmt(s.validFrom, { time: clock(opens), day: day.toLocaleLowerCase("nb-NO") })}</span>
         </div>
         <HomeReminder />
         <GlassCard className="flex flex-col gap-2.5 p-4 text-[14px]">
           <Row label={s.when} value={`${day} ${pad(b.hour)}`} />
-          <Row label={s.cart} value={fmt(s.cartValue, { n: DEMO_GOLFBIL.cartNo })} />
+          <Row label={s.cart} value={fmt(s.cartValue, { n: V.cartNo })} />
           <Row label={s.round} value={holes} />
           <Row label={s.returnBy} value={clock(back)} />
           <Row label={s.paid} value={formatKr(b.priceNok)} />

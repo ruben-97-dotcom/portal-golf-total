@@ -40,6 +40,7 @@ export function resolveRoute(path: string): ReactNode {
     const type = BOOK_TYPES.find((t) => t === sub && club.features.modules[t]);
     if (type === "simulator") page = sub2 === "bekreftet" ? <BookedPage /> : <SimulatorPage />;
     else if (type === "golfbil") page = sub2 === "bekreftet" ? <GolfCartBookedPage /> : <GolfCartPage />;
+    else if (type === "scooter") page = sub2 === "bekreftet" ? <GolfCartBookedPage kind="scooter" /> : <GolfCartPage kind="scooter" />;
     else if (type === "protime") page = sub2 === "bekreftet" ? <ProBookedPage /> : <ProtimePage />;
     else page = type ? <ModulePlaceholder module={type} phase={2} /> : <BookIndex />;
   } else if (section === "butikk") {

@@ -397,6 +397,28 @@ export const nb = {
     paid: "Betalt",
     calendar: "Legg i kalender",
   },
+  scooter: {
+    title: "Scooter",
+    chips: { electric: "Elektrisk", seats: "1 plass", carts: "{n} scootere" },
+    fleet: "Scootere",
+    slotAria: "{time}, {n} ledige scootere",
+    fullAria: "{time}, ingen ledige scootere",
+    banTitle: "Kjøreforbud i dag",
+    banText: "Banen tåler ikke scootere eller golfbiler i dag. Velg en annen dag.",
+    noneFree: "Ingen ledige scootere denne dagen. Velg en annen dag.",
+    steps: [
+      { title: "Book og betal i appen", sub: "Du får koden til scooteren med en gang" },
+      { title: "Hent scooteren ved klubbhuset", sub: "Koden virker {min} min før starttiden" },
+      { title: "Sett den på lading etter runden", sub: "Parker i garasjen og plugg i laderen" },
+    ],
+    terms: "Gratis avbestilling inntil 2 timer før. Ved kjøreforbud får du pengene tilbake automatisk.",
+  },
+  scooterBooked: {
+    title: "Scooteren er booket!",
+    code: "Kode til scooteren",
+    cart: "Scooter",
+    cartValue: "Scooter {n}",
+  },
   cartBooked: {
     title: "Golfbilen er booket!",
     receipt: "Kvittering er sendt på e-post",

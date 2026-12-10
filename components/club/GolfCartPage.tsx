@@ -16,7 +16,7 @@ import { useAuth, useCourseConditions, useNow } from "@/lib/hooks/useServices";
 import { useStatusBar } from "@/lib/hooks/useStatusBar";
 import { fmt } from "@/lib/i18n";
 import { useT } from "@/lib/i18n/useT";
-import { DEMO_GOLFBIL, DEMO_REFRESHMENTS, demoFreeCarts, setDemoCartBooking } from "@/lib/preview/demoData";
+import { DEMO_GOLFBIL, DEMO_REFRESHMENTS, DEMO_SCOOTER, demoFreeCarts, setDemoCartBooking, type VehicleKind } from "@/lib/preview/demoData";
 import { getServices } from "@/lib/services";
 import { Fact, Legend, pad, Segmented } from "./BookingParts";
 import { useClub } from "./ClubContext";
@@ -40,23 +40,25 @@ const hm = (min: number) => `${Math.floor(min / 60)} t${min % 60 ? ` ${min % 60}
  * FORHÅNDSVISNING MED DEMODATA (lib/preview/demoData.ts): ledige biler, priser og koden er oppdiktet, og bookingen
  * lagres ikke. Den ekte bookingmotoren kommer i fase 2. Å booke krever innlogging (Vipps).
  */
-export function GolfCartPage() {
+export function GolfCartPage({ kind = "golfbil" }: { kind?: VehicleKind }) {
   const club = useClub();
   const t = useT();
-  const g = t.golfbil;
+  // Scooteren bruker golfbilens tekster med egne ord der det skiller.
+  const g = kind === "scooter" ? { ...t.golfbil, ...t.scooter } : t.golfbil;
+  const V = kind === "scooter" ? DEMO_SCOOTER : DEMO_GOLFBIL;
   const router = useRouter();
   const session = useAuth();
   const now = useNow();
   const course = useCourseConditions(club.slug);
   useStatusBar("--ck-bg", "light");
 
-  const fleet = Math.max(1, club.facts.carts);
+  const fleet = Math.max(1, kind === "scooter" ? club.facts.scooters : club.facts.carts);
   const [day, setDay] = useState(0);
   const [roundIdx, setRoundIdx] = useState(1);
   const [hour, setHour] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [basket, setBasket] = useState<Basket>({});
-  const round = DEMO_GOLFBIL.rounds[roundIdx]!;
+  const round = V.rounds[roundIdx]!;
   const extrasNok = basketTotal(basket, DEMO_REFRESHMENTS);
   const extrasCount = basketCount(basket);
 
@@ -65,8 +67,8 @@ export function GolfCartPage() {
   // I dag: golfbilforbud eller stengt bane stenger dagen, og timer som har begynt kan ikke bookes.
   const blockedToday = day === 0 && course !== undefined && (course.cartBan || !course.open);
   const notBefore = now !== undefined && day === 0 ? new Date(now).getHours() + 1 : -Infinity;
-  const hours = Array.from({ length: DEMO_GOLFBIL.lastStart - DEMO_GOLFBIL.firstStart + 1 }, (_, i) => DEMO_GOLFBIL.firstStart + i);
-  const freeAt = (h: number) => (date === null || blockedToday || h < notBefore ? 0 : demoFreeCarts(day, h, fleet, date.getDay()));
+  const hours = Array.from({ length: V.lastStart - V.firstStart + 1 }, (_, i) => V.firstStart + i);
+  const freeAt = (h: number) => (date === null || blockedToday || h < notBefore ? 0 : demoFreeCarts(day + (kind === "scooter" ? 3 : 0), h, fleet, date.getDay()));
   const bookable = hours.filter((h) => freeAt(h) > 0);
   const selHour = hour !== null && bookable.includes(hour) ? hour : null;
 
@@ -88,6 +90,7 @@ export function GolfCartPage() {
     try {
       if (!session) await getServices().auth.signInWithVipps(club.slug);
       setDemoCartBooking({
+        kind,
         dayOffset: day,
         hour: selHour,
         holes: round.holes,
@@ -96,7 +99,7 @@ export function GolfCartPage() {
         extras: basketLines(basket, DEMO_REFRESHMENTS).map((l) => ({ name: l.item.name, qty: l.qty, sumNok: l.sumNok })),
         priceNok: round.priceNok + extrasNok,
       });
-      router.push(`/${club.slug}/book/golfbil/bekreftet`);
+      router.push(`/${club.slug}/book/${kind}/bekreftet`);
     } finally {
       setBusy(false);
     }
@@ -105,7 +108,7 @@ export function GolfCartPage() {
   return (
     <Screen bottom="sticky" background={false}>
       <div className="relative h-[320px]">
-        <ClubPhoto src={club.images.golfbil} icon={MODULE_ICON.golfbil} className="absolute inset-0 h-full w-full" iconSize={48} />
+        <ClubPhoto src={club.images[kind]} icon={MODULE_ICON[kind]} className="absolute inset-0 h-full w-full" iconSize={48} />
         <div aria-hidden className="absolute inset-0" style={{ background: "var(--ck-hero-overlay)" }} />
         <div className="absolute inset-x-4 flex items-center justify-between" style={{ top: "calc(16px + env(safe-area-inset-top))" }}>
           <BackButton href={`/${club.slug}/book`} />
@@ -123,7 +126,7 @@ export function GolfCartPage() {
 
       <main className="mt-3 flex flex-col gap-3 px-4">
         <div className="grid grid-cols-3 gap-2">
-          <Fact label={g.from} value={formatKr(DEMO_GOLFBIL.rounds[0]!.priceNok)} />
+          <Fact label={g.from} value={formatKr(V.rounds[0]!.priceNok)} />
           <Fact label={g.round} value={`9 / 18`} />
           <Fact label={g.fleet} value={fmt(g.fleetValue, { n: fleet })} />
         </div>
@@ -138,7 +141,7 @@ export function GolfCartPage() {
           label={g.pickRound}
           value={roundIdx}
           onChange={setRoundIdx}
-          options={DEMO_GOLFBIL.rounds.map((r) => ({ title: fmt(g.holes, { n: r.holes }), sub: fmt(g.roundSub, { time: hm(r.min), price: formatKr(r.priceNok) }) }))}
+          options={V.rounds.map((r) => ({ title: fmt(g.holes, { n: r.holes }), sub: fmt(g.roundSub, { time: hm(r.min), price: formatKr(r.priceNok) }) }))}
         />
 
         <SectionHeader title={g.slots} size={18} aside={g.slotsSub} className="mt-1" />
@@ -200,7 +203,7 @@ export function GolfCartPage() {
           <Legend className="bg-white/10">{g.legendFull}</Legend>
         </div>
 
-        <RefreshmentPicker items={DEMO_REFRESHMENTS} basket={basket} onChange={setBasket} />
+        {kind === "golfbil" && <RefreshmentPicker items={DEMO_REFRESHMENTS} basket={basket} onChange={setBasket} />}
 
         <SectionHeader title={g.included} size={18} className="mt-1" />
         <GlassCard as="section" className="flex flex-col gap-3 p-3.5">
@@ -209,7 +212,7 @@ export function GolfCartPage() {
               <span className="grid h-7 w-7 flex-none place-items-center rounded-full bg-sg-signal/18 text-[13px] font-bold text-sg-signal-soft">{i + 1}</span>
               <span className="flex flex-col">
                 <b className="text-[15px] font-semibold">{step.title}</b>
-                <span className="text-[12px] text-white/80">{fmt(step.sub, { min: DEMO_GOLFBIL.codeOpensMin })}</span>
+                <span className="text-[12px] text-white/80">{fmt(step.sub, { min: V.codeOpensMin })}</span>
               </span>
             </div>
           ))}

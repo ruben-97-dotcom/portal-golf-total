@@ -14,12 +14,13 @@ export function generateStaticParams() {
   return CLUBS.flatMap((c) => TYPES.filter((t) => c.features.modules[t]).map((type) => ({ klubb: c.slug, type })));
 }
 
-/** Simulator og golfbil er forhåndsvisninger med demodata (fase 2 bygger bookingmotoren); resten kommer i fase 2. */
+/** Simulator, golfbil, scooter og protime er forhåndsvisninger med demodata (fase 2 bygger bookingmotoren). */
 export default async function BookTypePage({ params }: { params: Promise<{ klubb: string; type: string }> }) {
   const { type } = await params;
   if (!(TYPES as readonly string[]).includes(type)) notFound();
   if (type === "simulator") return <SimulatorPage />;
   if (type === "golfbil") return <GolfCartPage />;
+  if (type === "scooter") return <GolfCartPage kind="scooter" />;
   if (type === "protime") return <ProtimePage />;
   return <ModulePlaceholder module={type as BookType} phase={2} />;
 }

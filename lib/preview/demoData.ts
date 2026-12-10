@@ -179,6 +179,22 @@ export const DEMO_GOLFBIL = {
   codeOpensMin: 15,
 } as const;
 
+/** Scooter (Finn-scooter for én): samme oppsett som golfbilen, egne priser og egen kode. */
+export const DEMO_SCOOTER = {
+  firstStart: 7,
+  lastStart: 17,
+  rounds: [
+    { holes: 9, min: 150, priceNok: 150 },
+    { holes: 18, min: 270, priceNok: 250 },
+  ],
+  code: "1357",
+  cartNo: 2,
+  codeOpensMin: 15,
+} as const;
+
+/** Golfbil eller scooter. */
+export type VehicleKind = "golfbil" | "scooter";
+
 /** Ledige golfbiler ved hver starttid (oppdiktet, men fast): formiddagen og helgene er travlest. */
 export function demoFreeCarts(dayOffset: number, hour: number, fleet: number, weekday: number): number {
   const weekend = weekday === 0 || weekday === 6;
@@ -202,6 +218,7 @@ export const DEMO_REFRESHMENTS = [
 ] as const;
 
 export interface DemoCartBooking {
+  kind: VehicleKind;
   dayOffset: number;
   hour: number;
   holes: number;
