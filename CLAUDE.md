@@ -38,7 +38,9 @@ lib/domain/        Rene typer og forretningslogikk. INGEN React, INGEN tjenester
   types.ts         Datamodellen (ClubConfig, CourseConditions, Profile, Seller, ShopItem/OrderLine/Order …)
   clubs.ts         Søk, nærmeste klubb, modulene og bunnmenyens faner (navTabs, navTabsInBar)
   basket.ts        Handlekurven (antall per vare, sum): mat og drikke i golfbilen
-  booking.ts       Kalenderen (i dag ut neste måned, månedsrutenett), starttider og om en økt får plass
+  booking.ts       Kalenderen (i dag ut neste måned, månedsrutenett), starttider og om en økt får plass, protimer
+                   (lessonStarts/lessonFits), og fristen for mat og drikke i golfbilen (canAddExtras: 24 t før start)
+  courses.ts       VTG-kurs: neste kurs i sesongen (april–september) ut fra klubbens `vtg.schedule`
   home.ts          Forsiden: bildeflisene (rangeballer, simulator) og kortene i Book-karusellen
   courseStatus.ts  Banestatus → åpen / åpen med begrensninger / stengt, og detaljlinja («Sommergreener · golfbil tillatt»)
   weather.ts       Været fra MET Norway / Yr: tolke svaret, vindretning, symbol, ikke vise gamle tall
@@ -62,7 +64,9 @@ components/brand/  ClubkeyLogo, SafeGolfLogo, SafeGolfLight (trafikklyset i bunn
 components/club/   BookingParts (Fact, Legend, Segmented), DatePicker (månedskalender), GolfCartPage + GolfCartBookedPage,
                    Screen + PageHeader (undersidene), FloatingTabBar (TabBar.tsx), forsiden (ClubHome: HomeHero med
                    WeatherLine og ballflukt, SafeGolfCard, HomeTiles, BookCarousel), BookIndex, SimulatorPage,
-                   BookedPage, RangePage, ShopPage, MePage (gjest/innlogget + «Klubben»: banestatus, Meld fra,
+                   BookedPage, RangePage + RangeFetchPage, ProtimePage + ProBookedPage, VtgPage + VtgBookedPage,
+                   ShopPage (saldo for alle, klippekort og pakker i lister, filter), MyBookingsPage (Meg → Bookinger og
+                   mat og drikke til golfbilen), MePage (gjest/innlogget + «Klubben»: banestatus, Meld fra,
                    meldinger, om klubben)
 components/demo/   /demo: iPhone-ramme + panel
 supabase/migrations/ Datamodellen med RLS (demoen bruker den ikke)
@@ -145,9 +149,18 @@ også i `standalone/routes.tsx`.
 6. Banestatus fra admin, push/banner, lynvarsel (SafeGolf), feilmelding til greenkeeper.
 7. SafeGolf-fanen kopiert fra Fairview inn i `modules/safegolf/` (commit-hash i README der).
 8. Klubbadmin og «Meg».
-Modulene som ikke er bygd ennå viser `ComingSoon` med fasenummeret. Simulator (`/book/simulator` og
-`/book/simulator/bekreftet`: kalender til og med neste måned, 06–23, hver tid viser ledig simulator og man velger når
-flere er ledige), Golfbil (`/book/golfbil` og `/book/golfbil/bekreftet`: dag, 9/18 hull, ledige biler per starttid,
-golfbilforbud i banestatus stenger dagen i dag, mat og drikke som står klar i bilen (`RefreshmentPicker`, bilder i
-`public/varer/` fra Open Food Facts, se KILDER.md der), kode til bilen etterpå), Rangeballer (`/baller`) og Butikk (`/butikk`, pakker og klippekort) er forhåndsvisninger
-med demodata fra `lib/preview/`. Kafé og proshop (fase 3) ligger på `/kafe`; Kafé-kortet på forsiden går dit.
+Modulene som ikke er bygd ennå viser `ComingSoon` med fasenummeret. Disse er forhåndsvisninger med demodata fra
+`lib/preview/` (ingenting lagres):
+- Simulator (`/book/simulator`, `/bekreftet`): kalender til og med neste måned, 06–23, velg simulator når flere er ledige.
+- Golfbil og scooter (`/book/golfbil`, `/book/scooter`, `/bekreftet`; samme GolfCartPage med `kind`): dag, 9/18 hull,
+  ledige per starttid, golfbilforbud stenger i dag, kode etterpå. Golfbilen har mat og drikke som står klar i bilen
+  (`RefreshmentPicker`, bilder i `public/varer/` fra Open Food Facts, se KILDER.md der).
+- Protime (`/book/protime`, `/bekreftet`): velg pro (klubbens `pros`, portretter i `public/klubber/<klubb>/proer/`),
+  lengde og pris fra `proLessons`.
+- VTG-kurs (`/kurs`, `/kurs/bekreftet`): kursene i sesongen fra klubbens `vtg` (priser, timeplan, plasser), betal med Vipps.
+- Rangeballer (`/baller` → `/baller/hent`): kjøp først, så «Sett kurven under maskinen» og «Hent baller».
+- Butikk (`/butikk`, `?vis=range` for bare rangeballer): saldo til ballmaskinen som ALLE kan fylle på, og klippekort
+  og pakker som bare medlemmer kan kjøpe. «Fyll på» under Meg går til `?vis=range`.
+- Meg → Bookinger (`/meg/bookinger`): kommende bookinger; golfbilen har «Legg til mat og drikke»
+  (`/meg/bookinger/mat?id=`) til 24 timer før start, etter det står det at det er for sent.
+Kafé og proshop (fase 3) ligger på `/kafe`; Kafé-kortet på forsiden går dit.

@@ -9,6 +9,7 @@ import { ClubShell } from "@/components/club/ClubShell";
 import { GolfCartBookedPage } from "@/components/club/GolfCartBookedPage";
 import { GolfCartPage } from "@/components/club/GolfCartPage";
 import { MePage } from "@/components/club/MePage";
+import { BookingExtrasPage, MyBookingsPage } from "@/components/club/MyBookingsPage";
 import { ProBookedPage } from "@/components/club/ProBookedPage";
 import { ProtimePage } from "@/components/club/ProtimePage";
 import { ModulePlaceholder } from "@/components/club/ModulePlaceholder";
@@ -50,7 +51,7 @@ export function resolveRoute(path: string): ReactNode {
   } else if (section === "kurs" && club.features.modules.kurs) {
     page = sub === "bekreftet" ? <VtgBookedPage /> : <VtgPage />;
   } else if (section === "meg") {
-    page = <MePage />;
+    page = sub === "bookinger" ? (sub2 === "mat" ? <BookingExtrasPage /> : <MyBookingsPage />) : <MePage />;
   } else if (section === "safegolf" && club.features.safegolf) {
     page = <SafeGolfPlaceholder />;
   } else if (section && PAGES[section] && club.features.modules[PAGES[section].module]) {

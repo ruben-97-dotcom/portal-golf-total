@@ -1,133 +1,252 @@
 "use client";
+import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { GlassIconButton } from "@/components/ui/BackButton";
 import { Chip } from "@/components/ui/Chip";
 import { ClubPhoto } from "@/components/ui/ClubPhoto";
-import { GoldOfferCard } from "@/components/ui/GoldOfferCard";
-import { IconBag, IconCheck, IconLock, IconPlus } from "@/components/ui/icons";
-import { PhotoTile } from "@/components/ui/PhotoTile";
+import { GlassCard } from "@/components/ui/GlassCard";
+import { IconBag, IconBalls, IconCheck, IconLock, IconPlus } from "@/components/ui/icons";
+import { PillButton } from "@/components/ui/PillButton";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { formatKr } from "@/lib/format";
+import { useAuth, useOfferAccess, useToday } from "@/lib/hooks/useServices";
 import { fmt } from "@/lib/i18n";
 import { useT } from "@/lib/i18n/useT";
-import { DEMO_OFFERS, DEMO_POPULAR, discountPercent, SIM10_PER_HOUR, type OfferId } from "@/lib/preview/demoData";
-import { useOfferAccess } from "@/lib/hooks/useServices";
+import { addDemoTopUp, DEMO_OFFERS, DEMO_TOPUP_AMOUNTS, discountPercent, getDemoTopUp, type DemoOffer, type OfferCategory, type OfferId } from "@/lib/preview/demoData";
+import { getServices } from "@/lib/services";
 import { useClub } from "./ClubContext";
-import { MembersOnlyBadge, MembersOnlyCard } from "./MembersOnlyCard";
-import { GoldCardArt } from "./GoldCardArt";
+import { MembersOnlyCard } from "./MembersOnlyCard";
 import { MODULE_ICON } from "./moduleLinks";
 import { PageHeader } from "./PageHeader";
 import { Screen } from "./Screen";
 
+type Filter = "all" | OfferCategory;
+const CATEGORY_MODULE = { range: "ballmaskin", simulator: "simulator", protime: "protime" } as const;
+
 /**
- * Butikk: pakker og klippekort (ikke kafé og proshop – de ligger bak Kafé-kortet på forsiden). To bildefliser,
- * simulatorens klippekort i gull, og «Populært nå». Handlekurven teller det som er lagt i den. Alle ser prisene, men bare medlemmer i klubben kan kjøpe (ellers MembersOnlyCard øverst og hengelås).
- * FORHÅNDSVISNING MED DEMODATA: produkter og priser er oppdiktet (lib/preview/demoData.ts), og handlekurven er bare
- * i minnet. Betaling (Vipps) og saldo kommer i fase 3 og 4.
+ * Butikk: saldo til ballmaskinen, klippekort og pakker – i lister, med et filter øverst (Alt · Range · Simulator ·
+ * Protime). `?vis=range` åpner med bare det som gjelder rangeballer («Fyll på» under Meg går dit).
+ *  - Saldoen kan ALLE fylle på (også gjester og de som ikke er medlemmer); man må bare være logget inn med Vipps.
+ *  - Klippekort og pakker er medlemsfordeler: alle ser prisene, men bare medlemmer i klubben kan kjøpe
+ *    (ellers MembersOnlyCard og hengelås).
+ * FORHÅNDSVISNING MED DEMODATA (lib/preview/demoData.ts): produkter, priser og saldo er oppdiktet, og kjøpene er
+ * bare i minnet. Betaling (Vipps) og saldo kommer i fase 3 og 4.
  */
 export function ShopPage() {
   const club = useClub();
   const t = useT();
-  const [cart, setCart] = useState<OfferId[]>([]);
-  const add = (id: OfferId) => setCart((c) => (c.includes(id) ? c : [...c, id]));
-  const sim = DEMO_OFFERS.sim10;
-  const maxPackage = Math.max(...Object.values(DEMO_OFFERS).filter((o) => o.kind === "package").map(discountPercent));
-  // Tilbudene er bare for medlemmer i klubben. Gjester og de som ikke er logget inn ser hvorfor, og hva de kan gjøre.
+  const s = t.shop;
+  const params = useSearchParams();
   const access = useOfferAccess(club.slug);
   const member = access === "member";
+
+  const categories = (Object.keys(CATEGORY_MODULE) as OfferCategory[]).filter((c) => club.features.modules[CATEGORY_MODULE[c]]);
+  const wanted = params.get("vis");
+  const [filter, setFilter] = useState<Filter>(categories.find((c) => c === wanted) ?? "all");
+  const [cart, setCart] = useState<OfferId[]>([]);
+  const [bought, setBought] = useState(false);
+  const toggle = (id: OfferId) => {
+    setBought(false);
+    setCart((c) => (c.includes(id) ? c.filter((x) => x !== id) : [...c, id]));
+  };
+
+  const offers = Object.values(DEMO_OFFERS).filter((o) => categories.includes(o.category) && (filter === "all" || o.category === filter));
+  const clipcards = offers.filter((o) => o.kind === "clipcard");
+  const packages = offers.filter((o) => o.kind === "package");
+  const cartNok = cart.reduce((sum, id) => sum + DEMO_OFFERS[id].priceNok, 0);
+  const showTopUp = club.features.modules.ballmaskin && (filter === "all" || filter === "range");
+
+  const list = (title: string, items: DemoOffer[]) =>
+    items.length > 0 && (
+      <section className="flex flex-col gap-2">
+        <SectionHeader title={title} size={18} aside={member ? s.memberPrice : t.membersOnly.badge} className="mt-1" />
+        <GlassCard as="ul" className="flex flex-col px-3">
+          {items.map((o, i) => (
+            <OfferRow key={o.id} offer={o} member={member} inCart={cart.includes(o.id)} onToggle={() => toggle(o.id)} last={i === items.length - 1} />
+          ))}
+        </GlassCard>
+      </section>
+    );
 
   return (
     <Screen image={club.images.simulator}>
       <PageHeader
-        title={t.shop.title}
-        sub={t.shop.sub}
+        title={s.title}
+        sub={s.sub}
         right={
-          member && <GlassIconButton label={cart.length ? fmt(t.shop.cartCount, { n: cart.length }) : t.shop.cart} size={40}>
-            <IconBag size={18} strokeWidth={2} />
-            {cart.length > 0 && (
-              <span className="absolute -top-1 -right-1 grid h-5 min-w-5 place-items-center rounded-full bg-sg-signal px-1 text-[11px] font-bold text-sg-green-deep">{cart.length}</span>
-            )}
-          </GlassIconButton>
+          member && (
+            <GlassIconButton label={cart.length ? fmt(s.cartCount, { n: cart.length }) : s.cart} size={40}>
+              <IconBag size={18} strokeWidth={2} />
+              {cart.length > 0 && (
+                <span className="absolute -top-1 -right-1 grid h-5 min-w-5 place-items-center rounded-full bg-sg-signal px-1 text-[11px] font-bold text-sg-green-deep">{cart.length}</span>
+              )}
+            </GlassIconButton>
+          )
         }
       />
-      {access !== undefined && <main className="flex flex-col gap-3 px-4">
-        {!member && <MembersOnlyCard access={access} />}
-        <div className="grid grid-cols-2 gap-2.5">
-          <PhotoTile href="#pakker" image={club.images.simulator} icon={MODULE_ICON.simulator} title={t.shop.packages} sub={fmt(t.shop.packagesSub, { n: maxPackage })} height={130} subSize={11} />
-          <PhotoTile href="#klippekort" image={club.images.ballmaskin} icon={MODULE_ICON.ballmaskin} title={t.shop.clipcards} sub={t.shop.clipcardsSub} height={130} position="center 65%" subSize={11} />
-        </div>
+      {access !== undefined && (
+        <main className="flex flex-col gap-3 px-4">
+          {categories.length > 1 && (
+            <div role="group" aria-label={s.filterLabel} className="no-scrollbar -mr-4 flex gap-2 overflow-x-auto pr-4">
+              {(["all", ...categories] as Filter[]).map((f) => (
+                <button
+                  key={f}
+                  type="button"
+                  aria-pressed={filter === f}
+                  onClick={() => setFilter(f)}
+                  className={`inline-flex min-h-11 flex-none items-center rounded-full px-4 text-[14px] font-semibold transition ${filter === f ? "bg-white text-on-white" : "glass text-white"}`}
+                >
+                  {s.filters[f]}
+                </button>
+              ))}
+            </div>
+          )}
 
-        <div id="klippekort" className="scroll-mt-4">
-          <GoldOfferCard
-            className="mt-11"
-            card={<GoldCardArt club={club} label={t.offers.clipCardLabel} />}
-            kicker={member ? t.offers.clipCard : t.membersOnly.memberPrice}
-            title={t.offers.simTitle}
-            perks={t.offers.simPerks.map((p) => fmt(p, { hour: formatKr(SIM10_PER_HOUR) }))}
-            price={formatKr(sim.priceNok)}
-            was={formatKr(sim.wasNok)}
-            action={
-              !member ? (
-                <MembersOnlyBadge />
-              ) : (
-              <button type="button" onClick={() => add("sim10")} className="bg-gold inline-flex min-h-[46px] items-center gap-1.5 rounded-full px-5 text-[15px] font-extrabold text-gold-ink">
-                {cart.includes("sim10") && <IconCheck size={15} strokeWidth={2.8} />}
-                {t.offers.buy}
-              </button>
-              )
-            }
-          />
-        </div>
+          {bought && (
+            <GlassCard role="status" className="flex items-center gap-3 p-3.5">
+              <span className="grid h-8 w-8 flex-none place-items-center rounded-full bg-sg-signal text-sg-green-deep">
+                <IconCheck size={16} strokeWidth={2.8} />
+              </span>
+              <span className="text-[14px] font-semibold">{s.bought}</span>
+            </GlassCard>
+          )}
 
-        <section id="pakker" aria-labelledby="populaert" className="mt-1.5 flex scroll-mt-4 flex-col gap-3">
-          <SectionHeader id="populaert" title={t.shop.popular} aside={member ? t.common.seeAll : t.membersOnly.badge} />
-          <ul className="no-scrollbar -mr-4 flex gap-2.5 overflow-x-auto pr-4">
-            {DEMO_POPULAR.map((id) => {
-              const o = DEMO_OFFERS[id];
-              const item = t.offers.items[id];
-              const inCart = cart.includes(id);
-              return (
-                <li key={id} className="glass flex w-[150px] flex-none flex-col gap-2 rounded-[22px] p-1.5">
-                  <span className="relative block">
-                    <ClubPhoto src={club.images[o.image]} icon={MODULE_ICON[o.image === "ballmaskin" ? "ballmaskin" : o.image]} className="block h-24 w-full rounded-[16px]" />
-                    <span className="absolute top-1.5 left-1.5">
-                      <Chip tone="gold" className="!normal-case">{fmt(t.offers.discount, { n: discountPercent(o) })}</Chip>
-                    </span>
-                  </span>
-                  <span className="flex flex-col gap-0.5 px-1.5">
-                    <span className="text-[14px] leading-tight font-semibold">{item.name}</span>
-                    <span className="text-[11px] text-muted">{item.sub}</span>
-                  </span>
-                  <span className="flex items-center justify-between pr-1 pb-1 pl-1.5">
-                    <span className="flex flex-col">
-                      <b className="text-[15px] font-bold">{formatKr(o.priceNok)}</b>
-                      <s className="text-[13px] opacity-55">{formatKr(o.wasNok)}</s>
-                    </span>
-                    {member ? (
-                    <button
-                      type="button"
-                      aria-label={`${t.offers.add}: ${item.name}`}
-                      aria-pressed={inCart}
-                      onClick={() => add(id)}
-                      className="-m-1.5 grid h-11 w-11 place-items-center"
-                    >
-                      <span className={`grid h-[30px] w-[30px] place-items-center rounded-full ${inCart ? "bg-sg-signal text-sg-green-deep" : "bg-white text-on-white"}`}>
-                        {inCart ? <IconCheck size={14} strokeWidth={2.8} /> : <IconPlus size={15} />}
-                      </span>
-                    </button>
-                    ) : (
-                      <span role="img" aria-label={fmt(t.membersOnly.locked, { name: item.name })} className="grid h-[30px] w-[30px] place-items-center rounded-full bg-white/12">
-                        <IconLock size={14} strokeWidth={2.2} />
-                      </span>
-                    )}
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-      </main>}
+          {showTopUp && <TopUpCard />}
+          {!member && (clipcards.length > 0 || packages.length > 0) && <MembersOnlyCard access={access} />}
+          {list(s.clipcards, clipcards)}
+          {list(s.packages, packages)}
+          {offers.length === 0 && !showTopUp && <p className="text-[14px] text-muted">{s.empty}</p>}
+          {cart.length > 0 && <div aria-hidden className="h-[100px]" />}
+        </main>
+      )}
+
+      {member && cart.length > 0 && (
+        <div className="fixed inset-x-[14px] z-30 mx-auto max-w-[560px]" style={{ bottom: `calc(${club.features.safegolf ? 120 : 94}px + env(safe-area-inset-bottom) * 0.5)` }}>
+          <div className="flex items-center gap-3 rounded-[26px] border border-tabbar-border bg-tabbar py-2 pr-2 pl-4 shadow-tabbar blur-bar">
+            <span className="flex min-w-0 flex-1 flex-col">
+              <span className="truncate text-[12px] text-white/80">{fmt(s.cartLine, { n: cart.length, items: cart.length === 1 ? t.myBookings.item : t.myBookings.items })}</span>
+              <b className="text-[18px] font-bold tabular">{formatKr(cartNok)}</b>
+            </span>
+            <PillButton
+              variant="vipps"
+              onClick={() => {
+                setCart([]);
+                setBought(true);
+              }}
+            >
+              {s.pay}
+            </PillButton>
+          </div>
+        </div>
+      )}
     </Screen>
   );
 }
 
+/** Én rad i lista: bilde, navn og hva det er, rabatten, pris med førpris, og legg i kurven (eller hengelås). */
+function OfferRow({ offer: o, member, inCart, onToggle, last }: { offer: DemoOffer; member: boolean; inCart: boolean; onToggle: () => void; last: boolean }) {
+  const club = useClub();
+  const t = useT();
+  const item = t.offers.items[o.id];
+  return (
+    <li className={`flex items-center gap-3 py-3 ${last ? "" : "border-b border-divider"}`}>
+      <ClubPhoto src={club.images[o.image]} icon={MODULE_ICON[o.image]} className="block h-14 w-14 flex-none rounded-[14px]" />
+      <span className="flex min-w-0 flex-1 flex-col gap-1">
+        <b className="text-[15px] leading-tight font-semibold">{item.name}</b>
+        <span className="text-[12px] leading-snug text-muted">{item.sub}</span>
+        <span className="flex items-center gap-2">
+          <b className="text-[15px] font-bold tabular">{formatKr(o.priceNok)}</b>
+          <s className="text-[12px] text-muted tabular">{formatKr(o.wasNok)}</s>
+          <Chip tone="gold" className="!normal-case">{fmt(t.offers.discount, { n: discountPercent(o) })}</Chip>
+        </span>
+      </span>
+      {member ? (
+        <button type="button" aria-label={`${t.offers.add}: ${item.name}`} aria-pressed={inCart} onClick={onToggle} className="-mr-1 grid h-11 w-11 flex-none place-items-center">
+          <span className={`grid h-9 w-9 place-items-center rounded-full ${inCart ? "bg-sg-signal text-sg-green-deep" : "bg-gold text-gold-ink"}`}>
+            {inCart ? <IconCheck size={16} strokeWidth={2.8} /> : <IconPlus size={17} />}
+          </span>
+        </button>
+      ) : (
+        <span role="img" aria-label={fmt(t.membersOnly.locked, { name: item.name })} className="grid h-9 w-9 flex-none place-items-center rounded-full bg-white/12">
+          <IconLock size={15} strokeWidth={2.2} />
+        </span>
+      )}
+    </li>
+  );
+}
+
+/**
+ * Saldo til ballmaskinen: alle kan fylle på, medlem eller ikke. Velg beløp og betal med Vipps; uten innlogging
+ * logger knappen inn med Vipps først (saldoen hører til kontoen).
+ */
+function TopUpCard() {
+  const club = useClub();
+  const t = useT();
+  const u = t.shop.topUp;
+  const session = useAuth();
+  const today = useToday(club.slug);
+  const [amount, setAmount] = useState<number>(DEMO_TOPUP_AMOUNTS[1]);
+  const [added, setAdded] = useState(getDemoTopUp());
+  const [done, setDone] = useState<number | null>(null);
+  const [busy, setBusy] = useState(false);
+  const bal = today?.modules.ballmaskin;
+
+  const pay = async () => {
+    setBusy(true);
+    try {
+      if (!session) await getServices().auth.signInWithVipps(club.slug);
+      addDemoTopUp(amount);
+      setAdded(getDemoTopUp());
+      setDone(amount);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <GlassCard as="section" aria-labelledby="fyll-paa" className="flex flex-col gap-3 p-4">
+      <span className="flex items-start gap-3">
+        <span aria-hidden className="grid h-10 w-10 flex-none place-items-center rounded-full bg-sg-signal/18 text-sg-signal-soft">
+          <IconBalls size={20} />
+        </span>
+        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <b id="fyll-paa" className="text-[17px] font-semibold">{u.title}</b>
+          <span className="text-[13px] leading-snug text-muted">{u.text}</span>
+        </span>
+        {session && bal?.kind === "balance" && (
+          <span className="flex flex-none flex-col items-end">
+            <span className="text-[11px] text-muted">{u.balance}</span>
+            <b className="text-[22px] leading-none font-semibold tabular">{formatKr(bal.nok + added)}</b>
+          </span>
+        )}
+      </span>
+      <div role="radiogroup" aria-label={u.amount} className="grid grid-cols-3 gap-2">
+        {DEMO_TOPUP_AMOUNTS.map((a) => (
+          <button
+            key={a}
+            type="button"
+            role="radio"
+            aria-checked={amount === a}
+            onClick={() => {
+              setAmount(a);
+              setDone(null);
+            }}
+            className={`min-h-11 rounded-full text-[15px] font-bold tabular transition ${amount === a ? "bg-white text-on-white" : "bg-white/10 text-white"}`}
+          >
+            {formatKr(a)}
+          </button>
+        ))}
+      </div>
+      {done !== null ? (
+        <span role="status" className="flex min-h-11 items-center gap-2 text-[14px] font-semibold text-sg-signal-soft">
+          <IconCheck size={16} strokeWidth={2.8} />
+          {fmt(u.done, { amount: formatKr(done) })}
+        </span>
+      ) : (
+        <PillButton variant="vipps" onClick={pay} disabled={busy || session === undefined} className="w-full">
+          {session ? fmt(u.pay, { amount: formatKr(amount) }) : u.signIn}
+        </PillButton>
+      )}
+    </GlassCard>
+  );
+}

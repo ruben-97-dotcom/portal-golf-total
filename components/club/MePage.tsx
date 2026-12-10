@@ -28,12 +28,13 @@ import { formatDay, formatKr, formatTime } from "@/lib/format";
 import { useAuth, useDriverLength, useNow, useToday } from "@/lib/hooks/useServices";
 import { fmt } from "@/lib/i18n";
 import { useT } from "@/lib/i18n/useT";
-import { DEMO_MEMBER } from "@/lib/preview/demoData";
+import { DEMO_MEMBER, getDemoTopUp } from "@/lib/preview/demoData";
 import { getServices } from "@/lib/services";
 import { useClub } from "./ClubContext";
 import { ClubLogo } from "./ClubLogo";
 import { CourseStatusCard } from "./CourseStatusCard";
 import { MessageList } from "./MessageList";
+import { useMyBookings } from "./MyBookingsPage";
 import { MODULE_ICON, moduleHref } from "./moduleLinks";
 import { PageHeader } from "./PageHeader";
 import { Screen } from "./Screen";
@@ -129,12 +130,13 @@ function Member() {
   const [editDriver, setEditDriver] = useState(false);
   const [soon, setSoon] = useState<string | null>(null);
   const services = getServices();
+  const myBookings = useMyBookings();
   if (!session) return null;
   const p = session.profile;
 
   const bal = today?.modules.ballmaskin;
-  const next = today?.nextBooking;
-  const bookingCount = next ? 1 + DEMO_MEMBER.moreBookings : 0;
+  const next = myBookings?.list[0];
+  const bookingCount = myBookings?.list.length ?? 0;
   const homeSlug = p.memberships[0] ?? club.slug;
   const homeClub = services.clubs.get(homeSlug);
   const year = now === undefined ? "" : new Date(now).getFullYear();
@@ -178,13 +180,13 @@ function Member() {
 
       <div className="grid grid-cols-2 gap-2.5">
         {club.features.modules.ballmaskin && (
-          <Link href={moduleHref(club, "ballmaskin").href} className="glass flex flex-col gap-2 rounded-[22px] p-3">
+          <Link href={`/${club.slug}/butikk?vis=range`} className="glass flex flex-col gap-2 rounded-[22px] p-3">
             <span className="text-[12px] text-muted">{t.me.machine}</span>
-            <span className="text-[26px] leading-none font-semibold tight">{bal?.kind === "balance" ? formatKr(bal.nok) : "–"}</span>
+            <span className="text-[26px] leading-none font-semibold tight">{bal?.kind === "balance" ? formatKr(bal.nok + getDemoTopUp()) : "–"}</span>
             <span className="inline-flex min-h-8 self-start items-center rounded-full bg-white px-4 text-[13px] font-bold text-on-white">{t.range.topUp}</span>
           </Link>
         )}
-        <Link href={`/${club.slug}/book`} className="glass flex flex-col gap-2 rounded-[22px] p-3">
+        <Link href={`/${club.slug}/meg/bookinger`} className="glass flex flex-col gap-2 rounded-[22px] p-3">
           <span className="text-[12px] text-muted">{t.me.upcoming}</span>
           <span className="text-[26px] leading-none font-semibold tight">{bookingCount ? fmt(t.me.bookings, { n: bookingCount }) : t.me.noBookings}</span>
           {next && now !== undefined && (

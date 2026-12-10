@@ -24,9 +24,11 @@ export const DEMO_PRICES = {
 
 /* -------------------------------------------------------------------------- pakker og klippekort */
 
-export type OfferId = "sim10" | "rangekort" | "protime5" | "kveld";
+export type OfferId = "sim10" | "rangekort" | "protime5" | "kveld" | "sesongrange" | "dagtid" | "trening" | "venner";
 /** Bildet kortet bruker, fra klubbens `images`. */
 export type OfferImage = "simulator" | "ballmaskin" | "protime";
+/** Hvilken del av klubben tilbudet gjelder (filteret i butikken). */
+export type OfferCategory = "range" | "simulator" | "protime";
 
 export interface DemoOffer {
   id: OfferId;
@@ -35,17 +37,32 @@ export interface DemoOffer {
   wasNok: number;
   image: OfferImage;
   kind: "clipcard" | "package";
+  category: OfferCategory;
 }
 
 export const DEMO_OFFERS: Record<OfferId, DemoOffer> = {
-  sim10: { id: "sim10", priceNok: 2500, wasNok: 3000, image: "simulator", kind: "clipcard" },
-  rangekort: { id: "rangekort", priceNok: 800, wasNok: 1000, image: "ballmaskin", kind: "clipcard" },
-  protime5: { id: "protime5", priceNok: 1990, wasNok: 2250, image: "protime", kind: "clipcard" },
-  kveld: { id: "kveld", priceNok: 549, wasNok: 740, image: "simulator", kind: "package" },
+  sim10: { id: "sim10", priceNok: 2500, wasNok: 3000, image: "simulator", kind: "clipcard", category: "simulator" },
+  dagtid: { id: "dagtid", priceNok: 1990, wasNok: 3000, image: "simulator", kind: "clipcard", category: "simulator" },
+  rangekort: { id: "rangekort", priceNok: 800, wasNok: 1000, image: "ballmaskin", kind: "clipcard", category: "range" },
+  protime5: { id: "protime5", priceNok: 1990, wasNok: 2250, image: "protime", kind: "clipcard", category: "protime" },
+  sesongrange: { id: "sesongrange", priceNok: 2490, wasNok: 3200, image: "ballmaskin", kind: "package", category: "range" },
+  trening: { id: "trening", priceNok: 590, wasNok: 700, image: "protime", kind: "package", category: "protime" },
+  kveld: { id: "kveld", priceNok: 549, wasNok: 740, image: "simulator", kind: "package", category: "simulator" },
+  venner: { id: "venner", priceNok: 690, wasNok: 850, image: "simulator", kind: "package", category: "simulator" },
 };
 
-/** «Populært nå» i Butikk, i denne rekkefølgen. */
-export const DEMO_POPULAR: OfferId[] = ["rangekort", "protime5", "kveld"];
+/** Beløpene man kan fylle på saldoen til ballmaskinen med. Alle kan fylle på, også de som ikke er medlemmer. */
+export const DEMO_TOPUP_AMOUNTS = [200, 500, 1000] as const;
+
+let demoToppedUp = 0;
+/** Det som er fylt på i denne økten (bare i minnet), lagt oppå saldoen fra TodayService. */
+export function addDemoTopUp(nok: number): void {
+  demoToppedUp += nok;
+}
+export function getDemoTopUp(): number {
+  return demoToppedUp;
+}
+
 
 /** Rabatten i hele prosent, avrundet. */
 export function discountPercent(o: Pick<DemoOffer, "priceNok" | "wasNok">): number {
@@ -270,8 +287,6 @@ export function getDemoRangePurchase(): DemoRangePurchase | null {
 export const DEMO_MEMBER = {
   number: "10482",
   hcp: "18,4",
-  /** Kommende bookinger i tillegg til den neste (som kommer fra TodayService). */
-  moreBookings: 1,
 } as const;
 
 /* ------------------------------------------------------------------------- simulatorbookingen */
@@ -291,4 +306,53 @@ export function setDemoBooking(b: DemoBooking) {
 }
 export function getDemoBooking(): DemoBooking | null {
   return lastBooking;
+}
+
+/* ---------------------------------------------------------------------- kommende bookinger (Meg) */
+
+/** En kommende booking i oversikten under Meg (i tillegg til den neste, som kommer fra TodayService). */
+export interface DemoUpcoming {
+  id: string;
+  module: "golfbil" | "protime";
+  startsAt: number;
+  durationMin: number;
+  /** «Golfbil 4», «Gavin Hinds» … */
+  resource: string;
+  code?: string;
+  holes?: number;
+}
+
+/**
+ * De andre kommende bookingene til den som er logget inn: en golfbil om tre dager (fristen for mat og drikke er
+ * ikke passert), en golfbil snart (under 24 timer igjen, så det er for sent) og en protime. Oppdiktet, men fast
+ * for samme `now`.
+ */
+export function demoMoreBookings(now: number, opts: { carts: boolean; pro?: string }): DemoUpcoming[] {
+  const at = (days: number, hour: number) => {
+    const d = new Date(now);
+    d.setHours(hour, 0, 0, 0);
+    d.setDate(d.getDate() + days);
+    return d.getTime();
+  };
+  const list: DemoUpcoming[] = [];
+  const r18 = DEMO_GOLFBIL.rounds[1];
+  const r9 = DEMO_GOLFBIL.rounds[0];
+  if (opts.carts) {
+    // Første starttid (07–17) minst tre timer frem: alltid under 24 timer unna.
+    let soon = Math.ceil((now + 3 * 3_600_000) / 3_600_000) * 3_600_000;
+    while (new Date(soon).getHours() < DEMO_GOLFBIL.firstStart || new Date(soon).getHours() > DEMO_GOLFBIL.lastStart) soon += 3_600_000;
+    list.push({ id: "demo-cart-soon", module: "golfbil", startsAt: soon, durationMin: r9.min, resource: "Golfbil 2", code: "7314", holes: r9.holes });
+    list.push({ id: "demo-cart", module: "golfbil", startsAt: at(3, 10), durationMin: r18.min, resource: `Golfbil ${DEMO_GOLFBIL.cartNo}`, code: DEMO_GOLFBIL.code, holes: r18.holes });
+  }
+  if (opts.pro) list.push({ id: "demo-pro", module: "protime", startsAt: at(6, 17), durationMin: 30, resource: opts.pro });
+  return list.sort((a, b) => a.startsAt - b.startsAt);
+}
+
+/** Mat og drikke lagt til en booking i ettertid (bare i minnet, per booking-id). */
+const demoBookingExtras = new Map<string, { name: string; qty: number; sumNok: number }[]>();
+export function setDemoBookingExtras(id: string, lines: { name: string; qty: number; sumNok: number }[]): void {
+  demoBookingExtras.set(id, lines);
+}
+export function getDemoBookingExtras(id: string): { name: string; qty: number; sumNok: number }[] {
+  return demoBookingExtras.get(id) ?? [];
 }

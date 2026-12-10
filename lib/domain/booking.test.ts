@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addDays, clockMin, lessonFits, lessonStarts, daysBetween, lastBookableDay, monthGrid, slotFits, startHours } from "./booking";
+import { addDays, canAddExtras, clockMin, extrasDeadline, lessonFits, lessonStarts, daysBetween, lastBookableDay, monthGrid, slotFits, startHours } from "./booking";
 
 describe("kalenderen", () => {
   it("teller kalenderdager, også over månedsskifte og sommertid", () => {
@@ -56,5 +56,20 @@ describe("protimer", () => {
     expect(lessonFits(busy, 660, 50, 1140)).toBe(true); // rett etter
     expect(lessonFits(busy, 1110, 60, 1140)).toBe(false); // slutter etter stenging
     expect(lessonFits([], 540, 30, 1140, 600)).toBe(false); // passert i dag
+  });
+});
+
+describe("mat og drikke i golfbilen", () => {
+  const start = new Date(2026, 5, 12, 10, 0).getTime();
+  const h = 3_600_000;
+  it("kan legges til inntil 24 timer før starten", () => {
+    expect(extrasDeadline(start)).toBe(start - 24 * h);
+    expect(canAddExtras(start, start - 3 * 24 * h)).toBe(true);
+    expect(canAddExtras(start, start - 24 * h)).toBe(true);
+  });
+  it("er stengt når det er under 24 timer igjen, og etter starten", () => {
+    expect(canAddExtras(start, start - 24 * h + 60_000)).toBe(false);
+    expect(canAddExtras(start, start - 2 * h)).toBe(false);
+    expect(canAddExtras(start, start + h)).toBe(false);
   });
 });

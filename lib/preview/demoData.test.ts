@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEMO_GOLFBIL, DEMO_OFFERS, DEMO_RANGE, DEMO_SIMULATOR, demoFreeCarts, demoFreeHours, demoProDay, discountPercent, RANGEKORT_PER_BUCKET, SIM10_PER_HOUR } from "./demoData";
+import { DEMO_GOLFBIL, DEMO_OFFERS, DEMO_RANGE, DEMO_SIMULATOR, demoFreeCarts, demoFreeHours, demoMoreBookings, demoProDay, discountPercent, RANGEKORT_PER_BUCKET, SIM10_PER_HOUR } from "./demoData";
 
 describe("demodata (forhåndsvisning)", () => {
   it("regner rabatten som designet viser", () => {
@@ -50,5 +50,19 @@ describe("demodata (forhåndsvisning)", () => {
     }
     expect(demoProDay(0, 1, 1)).toBeNull();
     expect(demoProDay(0, 0, 1)).not.toBeNull();
+  });
+});
+
+describe("kommende bookinger (Meg)", () => {
+  it.each([3, 14, 23])("har en golfbil med åpen frist for mat og drikke og en under 24 timer (kl. %i)", (hour) => {
+    const now = new Date(2026, 5, 10, hour, 20).getTime();
+    const list = demoMoreBookings(now, { carts: true, pro: "Gavin Hinds" });
+    const carts = list.filter((b) => b.module === "golfbil");
+    expect(carts.some((b) => b.startsAt - now > 24 * 3_600_000)).toBe(true);
+    expect(carts.some((b) => b.startsAt - now < 24 * 3_600_000)).toBe(true);
+    expect(list.map((b) => b.startsAt)).toEqual([...list.map((b) => b.startsAt)].sort((a, b) => a - b));
+  });
+  it("uten golfbiler og pro er lista tom", () => {
+    expect(demoMoreBookings(Date.now(), { carts: false })).toEqual([]);
   });
 });

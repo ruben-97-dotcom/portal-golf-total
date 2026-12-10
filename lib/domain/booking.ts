@@ -76,3 +76,18 @@ export function lessonFits(busy: readonly (readonly [number, number])[], startMi
 export function clockMin(min: number): string {
   return `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
 }
+
+/* ------------------------------------------------------------------ mat og drikke i golfbilen */
+
+/** Mat og drikke til golfbilen kan legges til eller endres inntil så lenge før starten. */
+export const EXTRAS_CUTOFF_MS = 24 * 3_600_000;
+
+/** Fristen for å legge til mat og drikke: 24 timer før starten. */
+export function extrasDeadline(startsAt: number): number {
+  return startsAt - EXTRAS_CUTOFF_MS;
+}
+
+/** Om man fortsatt kan legge til mat og drikke: bare til og med 24 timer før starten. */
+export function canAddExtras(startsAt: number, now: number): boolean {
+  return now <= extrasDeadline(startsAt);
+}

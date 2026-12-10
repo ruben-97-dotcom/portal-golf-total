@@ -20,13 +20,13 @@ export interface Refreshment {
  * «Mat og drikke til runden?»: varer i en karusell. Ett trykk på «Legg til» legger varen i kurven, og så blir knappen
  * til − antall +. Varene står klare i golfbilen og betales sammen med bookingen.
  */
-export function RefreshmentPicker({ items, basket, onChange }: { items: readonly Refreshment[]; basket: Basket; onChange: (b: Basket) => void }) {
+export function RefreshmentPicker({ items, basket, onChange, intro }: { items: readonly Refreshment[]; basket: Basket; onChange: (b: Basket) => void; intro?: string }) {
   const e = useT().golfbil.extras;
   const count = basketCount(basket);
   return (
     <section className="flex flex-col gap-2">
       <SectionHeader title={e.title} size={18} aside={e.aside} className="mt-1" />
-      <p className="m-0 -mt-1 text-[13px] leading-snug text-white/80">{e.intro}</p>
+      <p className="m-0 -mt-1 text-[13px] leading-snug text-white/80">{intro ?? e.intro}</p>
       <ul className="no-scrollbar -mr-4 flex snap-x snap-mandatory gap-2.5 overflow-x-auto pr-4 pb-1">
         {items.map((it) => {
           const qty = basket[it.id] ?? 0;
