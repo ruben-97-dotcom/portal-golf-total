@@ -10,8 +10,8 @@ import { getServices } from "@/lib/services";
 import { useClub } from "./ClubContext";
 
 /**
- * Vises i stedet for tilbudene (pakker, klippekort, rangekort) for alle som ikke er medlem i klubben
- * (lib/domain/membership.ts). Ikke innlogget: «Logg inn med Vipps». Gjest: lenke til klubbens side om medlemskap.
+ * Øverst i butikken for alle som ikke er medlem i klubben (lib/domain/membership.ts): prisene vises, men bare
+ * medlemmer kan kjøpe. Ikke innlogget: «Logg inn med Vipps». Gjest: lenke til klubbens side om medlemskap.
  * Ikke i gull: gull er bare for selve salget av pakker og klippekort.
  */
 export function MembersOnlyCard({ access, className = "" }: { access: Exclude<OfferAccess, "member">; className?: string }) {

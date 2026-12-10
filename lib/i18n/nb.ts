@@ -288,10 +288,13 @@ export const nb = {
     done: "Hentet",
   },
   membersOnly: {
-    title: "Tilbud for medlemmer",
-    signedOut: "Pakker, klippekort og rangekort er for medlemmer i {club}. Er du medlem? Logg inn for å se tilbudene.",
-    guest: "Pakker, klippekort og rangekort er bare for medlemmer i {club}. Som gjest betaler du vanlig pris.",
+    title: "Bare for medlemmer",
+    signedOut: "Pakkene og klippekortene under kan bare kjøpes av medlemmer i {club}. Er du medlem? Logg inn med Vipps for å kjøpe.",
+    guest: "Pakkene og klippekortene under kan bare kjøpes av medlemmer i {club}. Som gjest kan du se prisene, men ikke kjøpe.",
     becomeMember: "Bli medlem",
+    badge: "Kun medlemmer",
+    memberPrice: "Medlemspris",
+    locked: "Bare for medlemmer: {name}",
   },
   offers: {
     save: "Spar {n} %",
