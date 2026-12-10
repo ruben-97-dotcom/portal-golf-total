@@ -75,6 +75,13 @@ export const nb = {
     reminders: {
       registerAtProshop: "Husk å registrere deg i proshopen før du spiller",
     },
+    reminderPopup: {
+      registerAtProshop: {
+        title: "Husk å registrere deg i proshopen",
+        text: "Før du går ut på runden må du innom proshopen og registrere deg.",
+      },
+      ok: "Skjønner",
+    },
     range: {
       title: "Rangeballer",
       sub: "Til ballmaskinen på rangen",

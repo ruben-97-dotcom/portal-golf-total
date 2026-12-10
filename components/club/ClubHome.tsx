@@ -4,11 +4,13 @@ import { BookCarousel } from "./BookCarousel";
 import { useClub } from "./ClubContext";
 import { HomeHero } from "./HomeHero";
 import { HomeTiles } from "./HomeTiles";
+import { ReminderPopup } from "./ReminderPopup";
 
 /**
  * Klubbforsiden på én skjerm (390 × 844 scroller ikke): flyfotoet bak alt, toppen (klubb, banestatus, vær,
  * ballflukt og SafeGolf), to bildefliser og Book-karusellen. Bunnmenyen svever over (ClubShell); innholdet slutter
- * over den hevede SafeGolf-knappen. På lave skjermer kan siden scrolle i stedet for å kuttes.
+ * over den hevede SafeGolf-knappen. På lave skjermer kan siden scrolle i stedet for å kuttes. Klubber med påminnelse
+ * (Haugaland: registrer deg i proshopen) viser den først som en boks man krysser ut (ReminderPopup).
  */
 export function ClubHome() {
   const club = useClub();
@@ -22,6 +24,7 @@ export function ClubHome() {
           <BookCarousel />
         </div>
       </div>
+      <ReminderPopup />
     </div>
   );
 }
