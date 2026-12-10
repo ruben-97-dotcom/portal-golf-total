@@ -25,7 +25,7 @@ const files = (dir) => readdirSync(join(ROOT, "public", dir)).flatMap((f) => {
   const p = `${dir}/${f}`;
   return statSync(join(ROOT, "public", p)).isDirectory() ? files(p) : MIME[extname(f)] ? [p] : [];
 });
-const assets = Object.fromEntries([...files("/klubber"), ...files("/brand")].map((p) => [p, dataUri(p)]));
+const assets = Object.fromEntries([...files("/klubber"), ...files("/brand"), ...files("/varer")].map((p) => [p, dataUri(p)]));
 
 // 3) Appen
 const shims = {

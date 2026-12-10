@@ -28,7 +28,7 @@ export function GolfCartBookedPage() {
   const s = t.cartBooked;
   const now = useNow();
   useStatusBar("--ck-bg", "light");
-  const [b] = useState<DemoCartBooking>(() => getDemoCartBooking() ?? { dayOffset: 0, hour: 10, holes: 18, durationMin: 270, priceNok: 350 });
+  const [b] = useState<DemoCartBooking>(() => getDemoCartBooking() ?? { dayOffset: 0, hour: 10, holes: 18, durationMin: 270, cartNok: 350, extras: [], priceNok: 350 });
   const day = now === undefined ? "" : formatDate(addDays(new Date(now), b.dayOffset), now, t.common);
   const opens = b.hour * 60 - DEMO_GOLFBIL.codeOpensMin;
   const back = b.hour * 60 + b.durationMin;
@@ -92,6 +92,15 @@ export function GolfCartBookedPage() {
           <Row label={s.returnBy} value={clock(back)} />
           <Row label={s.paid} value={formatKr(b.priceNok)} />
         </GlassCard>
+        {b.extras.length > 0 && (
+          <GlassCard className="flex flex-col gap-2.5 p-4 text-[14px]">
+            <b className="text-[15px] font-semibold">{s.extras}</b>
+            {b.extras.map((x) => (
+              <Row key={x.name} label={fmt(s.extraLine, { qty: x.qty, name: x.name })} value={formatKr(x.sumNok)} />
+            ))}
+            <Row label={s.cartPrice} value={formatKr(b.cartNok)} />
+          </GlassCard>
+        )}
         <div className="grid grid-cols-2 gap-2.5">
           <button type="button" onClick={addToCalendar} className="glass flex min-h-[50px] items-center justify-center gap-2 rounded-[16px] text-[14px] font-semibold">
             <IconCalendar size={18} />

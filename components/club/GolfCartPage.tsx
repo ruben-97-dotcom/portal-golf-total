@@ -9,18 +9,20 @@ import { GlassCard } from "@/components/ui/GlassCard";
 import { IconWarn } from "@/components/ui/icons";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { StickyActionBar } from "@/components/ui/StickyActionBar";
+import { basketCount, basketLines, basketTotal, type Basket } from "@/lib/domain/basket";
 import { addDays } from "@/lib/domain/booking";
 import { formatDate, formatKr } from "@/lib/format";
 import { useAuth, useCourseConditions, useNow } from "@/lib/hooks/useServices";
 import { useStatusBar } from "@/lib/hooks/useStatusBar";
 import { fmt } from "@/lib/i18n";
 import { useT } from "@/lib/i18n/useT";
-import { DEMO_GOLFBIL, demoFreeCarts, setDemoCartBooking } from "@/lib/preview/demoData";
+import { DEMO_GOLFBIL, DEMO_REFRESHMENTS, demoFreeCarts, setDemoCartBooking } from "@/lib/preview/demoData";
 import { getServices } from "@/lib/services";
 import { Fact, Legend, pad, Segmented } from "./BookingParts";
 import { useClub } from "./ClubContext";
 import { DatePicker } from "./DatePicker";
 import { MODULE_ICON } from "./moduleLinks";
+import { RefreshmentPicker } from "./RefreshmentPicker";
 import { Screen } from "./Screen";
 
 const PERIODS = [
@@ -53,7 +55,10 @@ export function GolfCartPage() {
   const [roundIdx, setRoundIdx] = useState(1);
   const [hour, setHour] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
+  const [basket, setBasket] = useState<Basket>({});
   const round = DEMO_GOLFBIL.rounds[roundIdx]!;
+  const extrasNok = basketTotal(basket, DEMO_REFRESHMENTS);
+  const extrasCount = basketCount(basket);
 
   const date = now === undefined ? null : addDays(new Date(now), day);
   const dayLabel = date && now !== undefined ? formatDate(date, now, t.common) : "";
@@ -82,7 +87,15 @@ export function GolfCartPage() {
     setBusy(true);
     try {
       if (!session) await getServices().auth.signInWithVipps(club.slug);
-      setDemoCartBooking({ dayOffset: day, hour: selHour, holes: round.holes, durationMin: round.min, priceNok: round.priceNok });
+      setDemoCartBooking({
+        dayOffset: day,
+        hour: selHour,
+        holes: round.holes,
+        durationMin: round.min,
+        cartNok: round.priceNok,
+        extras: basketLines(basket, DEMO_REFRESHMENTS).map((l) => ({ name: l.item.name, qty: l.qty, sumNok: l.sumNok })),
+        priceNok: round.priceNok + extrasNok,
+      });
       router.push(`/${club.slug}/book/golfbil/bekreftet`);
     } finally {
       setBusy(false);
@@ -187,6 +200,8 @@ export function GolfCartPage() {
           <Legend className="bg-white/10">{g.legendFull}</Legend>
         </div>
 
+        <RefreshmentPicker items={DEMO_REFRESHMENTS} basket={basket} onChange={setBasket} />
+
         <SectionHeader title={g.included} size={18} className="mt-1" />
         <GlassCard as="section" className="flex flex-col gap-3 p-3.5">
           {g.steps.map((step, i) => (
@@ -206,9 +221,9 @@ export function GolfCartPage() {
         summary={
           <>
             <span className="truncate text-[12px] text-white/80">
-              {selHour === null ? " " : fmt(g.summary, { day: dayLabel, time: pad(selHour), holes: fmt(g.holes, { n: round.holes }) })}
+              {selHour === null ? " " : fmt(extrasCount ? g.summaryExtras : g.summary, { day: dayLabel, time: pad(selHour), holes: fmt(g.holes, { n: round.holes }), n: extrasCount })}
             </span>
-            <b className="text-[20px] font-bold">{formatKr(round.priceNok)}</b>
+            <b className="text-[20px] font-bold">{formatKr(round.priceNok + extrasNok)}</b>
           </>
         }
         action={

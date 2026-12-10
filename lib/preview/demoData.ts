@@ -120,11 +120,30 @@ export function demoFreeCarts(dayOffset: number, hour: number, fleet: number, we
   return Math.max(0, fleet - busy - peak - (weekend ? 1 : 0));
 }
 
+/**
+ * Mat og drikke som står klar i golfbilen når runden starter, betalt sammen med bookingen.
+ * Produktbildene er fra Open Food Facts (CC BY-SA, se public/varer/KILDER.md). Prisene er oppdiktet.
+ */
+export const DEMO_REFRESHMENTS = [
+  { id: "imsdal", name: "Imsdal", sub: "Uten kullsyre · 0,5 l", priceNok: 30, image: "/varer/imsdal.jpg" },
+  { id: "powerade", name: "Powerade", sub: "Mountain Blast · 0,5 l", priceNok: 39, image: "/varer/powerade.jpg" },
+  { id: "coca-cola", name: "Coca-Cola", sub: "0,5 l", priceNok: 39, image: "/varer/coca-cola.jpg" },
+  { id: "coca-cola-zero", name: "Coca-Cola Zero", sub: "0,5 l", priceNok: 39, image: "/varer/coca-cola-zero.jpg" },
+  { id: "freia", name: "Freia Melkesjokolade", sub: "60 g", priceNok: 35, image: "/varer/freia-melkesjokolade.jpg" },
+  { id: "lefse", name: "Vestlandslefsa", sub: "1 stk", priceNok: 29, image: "/varer/vestlandslefsa.jpg" },
+  { id: "new-energy", name: "New Energy", sub: "Energibar · 45 g", priceNok: 29, image: "/varer/new-energy.jpg" },
+] as const;
+
 export interface DemoCartBooking {
   dayOffset: number;
   hour: number;
   holes: number;
   durationMin: number;
+  /** Prisen for bilen alene. */
+  cartNok: number;
+  /** Mat og drikke i bilen: navn, antall og sum. */
+  extras: { name: string; qty: number; sumNok: number }[];
+  /** Totalt betalt (bil + mat og drikke). */
   priceNok: number;
 }
 let lastCartBooking: DemoCartBooking | null = null;

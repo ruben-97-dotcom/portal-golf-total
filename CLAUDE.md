@@ -37,6 +37,7 @@ lib/preview/       DEMODATA for det designet viser, men appen ikke har ennå (pa
 lib/domain/        Rene typer og forretningslogikk. INGEN React, INGEN tjenester. Alt her har Vitest-tester.
   types.ts         Datamodellen (ClubConfig, CourseConditions, Profile, Seller, ShopItem/OrderLine/Order …)
   clubs.ts         Søk, nærmeste klubb, modulene og bunnmenyens faner (navTabs, navTabsInBar)
+  basket.ts        Handlekurven (antall per vare, sum): mat og drikke i golfbilen
   booking.ts       Kalenderen (i dag ut neste måned, månedsrutenett), starttider og om en økt får plass
   home.ts          Forsiden: bildeflisene (rangeballer, simulator) og kortene i Book-karusellen
   courseStatus.ts  Banestatus → åpen / åpen med begrensninger / stengt, og detaljlinja («Sommergreener · golfbil tillatt»)
@@ -67,6 +68,7 @@ components/demo/   /demo: iPhone-ramme + panel
 supabase/migrations/ Datamodellen med RLS (demoen bruker den ikke)
 public/brand/      Clubkey- og SafeGolf-logoene
 public/klubber/    Logoer og bilder per klubb + KILDER.md
+public/varer/      Produktbilder til mat og drikke i golfbilen (Open Food Facts, CC BY-SA) + KILDER.md
 design/            Skjermbildene designet er laget etter (forsiden)
 ```
 Regler:
@@ -146,5 +148,6 @@ også i `standalone/routes.tsx`.
 Modulene som ikke er bygd ennå viser `ComingSoon` med fasenummeret. Simulator (`/book/simulator` og
 `/book/simulator/bekreftet`: kalender til og med neste måned, 06–23, hver tid viser ledig simulator og man velger når
 flere er ledige), Golfbil (`/book/golfbil` og `/book/golfbil/bekreftet`: dag, 9/18 hull, ledige biler per starttid,
-golfbilforbud i banestatus stenger dagen i dag, kode til bilen etterpå), Rangeballer (`/baller`) og Butikk (`/butikk`, pakker og klippekort) er forhåndsvisninger
+golfbilforbud i banestatus stenger dagen i dag, mat og drikke som står klar i bilen (`RefreshmentPicker`, bilder i
+`public/varer/` fra Open Food Facts, se KILDER.md der), kode til bilen etterpå), Rangeballer (`/baller`) og Butikk (`/butikk`, pakker og klippekort) er forhåndsvisninger
 med demodata fra `lib/preview/`. Kafé og proshop (fase 3) ligger på `/kafe`; Kafé-kortet på forsiden går dit.
