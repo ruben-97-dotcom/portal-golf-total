@@ -95,6 +95,42 @@ export function demoFreeHours(dayOffset: number, sim: number, weekday: number): 
   return free;
 }
 
+/* ------------------------------------------------------------------------------------ protime */
+
+/**
+ * Arbeidsdagen og de opptatte protimene til pro nummer `proIdx` (0-basert) `dayOffset` dager fra i dag, i minutter
+ * fra midnatt. Oppdiktet, men fast. Hverdager 09–19, helg 10–15; annenhver pro har fri mandag (da gis `null`).
+ */
+export function demoProDay(dayOffset: number, proIdx: number, weekday: number): { open: number; close: number; busy: [number, number][] } | null {
+  if (weekday === 1 && proIdx % 2 === 1) return null;
+  const weekend = weekday === 0 || weekday === 6;
+  const open = (weekend ? 10 : 9) * 60;
+  const close = (weekend ? 15 : 19) * 60;
+  const busy: [number, number][] = [];
+  for (let m = open, i = 0; m < close; m += 30, i++) {
+    const x = (dayOffset * 7 + proIdx * 11 + i * 5 + ((i * i) % 7)) % 10;
+    if (x < 4 || (m >= 16 * 60 && m < 18 * 60 && x < 6)) busy.push([m, m + 30]);
+  }
+  return { open, close, busy };
+}
+
+/** Den siste protimen som ble booket i demoen (bekreftelsessiden leser den). */
+export interface DemoProBooking {
+  dayOffset: number;
+  startMin: number;
+  durMin: number;
+  proId: string;
+  focus: string[];
+  priceNok: number;
+}
+let lastProBooking: DemoProBooking | null = null;
+export function setDemoProBooking(b: DemoProBooking) {
+  lastProBooking = b;
+}
+export function getDemoProBooking(): DemoProBooking | null {
+  return lastProBooking;
+}
+
 /* ------------------------------------------------------------------------------------ golfbil */
 
 export const DEMO_GOLFBIL = {

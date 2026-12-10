@@ -39,7 +39,12 @@ export function BookIndex() {
     rows.push({ m: "golfbil", title: t.home.cards.golfbil, sub: g?.kind === "freeCount" ? fmt(r.golfbil, { n: g.count }) : r.golfbilNone, price: DEMO_PRICES.golfbilRound, unit: t.book.perRound });
   }
   if (m.scooter) rows.push({ m: "scooter", title: t.home.cards.scooter, sub: r.scooter, price: DEMO_PRICES.scooterRound, unit: t.book.perRound });
-  if (m.protime) rows.push({ m: "protime", title: t.home.cards.protime, sub: r.protime, price: DEMO_PRICES.protimeHour, unit: t.book.perHour });
+  if (m.protime) {
+    const lesson = club.proLessons?.[0];
+    const first = (club.pros ?? []).map((p) => p.name.split(" ")[0]!);
+    const sub = !lesson || !first.length ? r.protime : first.length > 2 ? fmt(r.protimeMany, { min: lesson.min, n: first.length }) : fmt(r.protimePros, { min: lesson.min, names: first.join(` ${t.book.or} `) });
+    rows.push({ m: "protime", title: t.home.cards.protime, sub, price: lesson?.priceNok ?? DEMO_PRICES.protimeHour, unit: lesson ? fmt(t.book.perMin, { min: lesson.min }) : t.book.perHour });
+  }
   if (m.kurs) {
     const k = s?.kurs;
     rows.push({ m: "kurs", title: t.book.kurs, sub: k?.kind === "seatsLeft" ? fmt(r.kurs, { n: k.count }) : r.kursNone, price: DEMO_PRICES.kurs, unit: t.book.perCourse });

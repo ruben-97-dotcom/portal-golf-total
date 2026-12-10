@@ -48,4 +48,15 @@ export const sola: ClubConfig = {
       feilmelding: true,
     },
   },
+  // solagk.no/klubben/ansatte (trenerne) og /kurs-og-treninger/instruksjon (prisene).
+  pros: [
+    { id: "henning-lindanger", name: "Henning Lindanger", role: "Hovedtrener", image: "/klubber/sola/proer/henning-lindanger.jpg" },
+    { id: "jan-inge-strand", name: "Jan Inge Strand", role: "PGA Pro", image: "/klubber/sola/proer/jan-inge-strand.jpg" },
+    { id: "jan-egil-naerland", name: "Jan Egil Nærland", role: "PGA Pro", image: "/klubber/sola/proer/jan-egil-naerland.jpg" },
+    { id: "joakim-olsen", name: "Joakim Olsen", role: "Instruktør" },
+  ],
+  proLessons: [
+    { min: 25, priceNok: 500 },
+    { min: 50, priceNok: 900 },
+  ],
 };

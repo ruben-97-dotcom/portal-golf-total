@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addDays, daysBetween, lastBookableDay, monthGrid, slotFits, startHours } from "./booking";
+import { addDays, clockMin, lessonFits, lessonStarts, daysBetween, lastBookableDay, monthGrid, slotFits, startHours } from "./booking";
 
 describe("kalenderen", () => {
   it("teller kalenderdager, også over månedsskifte og sommertid", () => {
@@ -39,5 +39,22 @@ describe("starttider", () => {
     expect(slotFits(free, 22, 90, 23)).toBe(false); // slutter etter stenging
     expect(slotFits(free, 9, 30, 23)).toBe(true);
     expect(slotFits(free, 6, 60, 23, 7)).toBe(false); // timen har begynt
+  });
+});
+
+describe("protimer", () => {
+  it("lager starttider hver halvtime", () => {
+    expect(lessonStarts(9 * 60, 11 * 60)).toEqual([540, 570, 600, 630]);
+    expect(clockMin(570)).toBe("09:30");
+  });
+
+  it("en time går bare når den er ledig hele veien og slutter før stenging", () => {
+    const busy = [[600, 660]] as const; // 10:00–11:00 opptatt
+    expect(lessonFits(busy, 540, 30, 1140)).toBe(true);
+    expect(lessonFits(busy, 570, 30, 1140)).toBe(true); // 09:30–10:00 rett før
+    expect(lessonFits(busy, 570, 60, 1140)).toBe(false); // 09:30–10:30 kolliderer
+    expect(lessonFits(busy, 660, 50, 1140)).toBe(true); // rett etter
+    expect(lessonFits(busy, 1110, 60, 1140)).toBe(false); // slutter etter stenging
+    expect(lessonFits([], 540, 30, 1140, 600)).toBe(false); // passert i dag
   });
 });

@@ -51,3 +51,28 @@ export function slotFits(free: readonly number[], start: number, durationMin: nu
   for (let h = start; h < end; h++) if (!free.includes(Math.floor(h))) return false;
   return true;
 }
+
+/* ---------------------------------------------------------------- protimer: minutter fra midnatt */
+
+/** Starttidene i en arbeidsdag, i minutter fra midnatt, med `stepMin` mellom (09:00, 09:30 …). */
+export function lessonStarts(openMin: number, closeMin: number, stepMin = 30): number[] {
+  const out: number[] = [];
+  for (let m = openMin; m < closeMin; m += stepMin) out.push(m);
+  return out;
+}
+
+/**
+ * Om en protime på `durMin` minutter kan starte `startMin`: den må slutte senest `closeMin`, ikke overlappe noen
+ * opptatt periode `[fra, til)`, og i dag ikke starte før `notBeforeMin`.
+ */
+export function lessonFits(busy: readonly (readonly [number, number])[], startMin: number, durMin: number, closeMin: number, notBeforeMin = -Infinity): boolean {
+  if (startMin < notBeforeMin) return false;
+  const end = startMin + durMin;
+  if (end > closeMin) return false;
+  return busy.every(([a, b]) => end <= a || startMin >= b);
+}
+
+/** 570 → «09:30». */
+export function clockMin(min: number): string {
+  return `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
+}

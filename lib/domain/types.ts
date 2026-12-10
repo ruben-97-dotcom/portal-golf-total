@@ -80,6 +80,22 @@ export interface ClubFeatures {
  */
 export type ClubReminder = "registerAtProshop";
 
+/** En pro eller trener protimer kan bookes hos. Hentet fra klubbens nettside (public/klubber/KILDER.md). */
+export interface ClubPro {
+  id: string;
+  name: string;
+  /** Tittelen slik klubben skriver den, f.eks. «Head PGA Pro». */
+  role: string;
+  /** Portrett i /public, eller ingen (da vises initialene). */
+  image?: string;
+}
+
+/** Protimene klubben selger: lengde og pris, fra klubbens prisliste. */
+export interface ProLesson {
+  min: number;
+  priceNok: number;
+}
+
 export interface ClubConfig {
   slug: string;
   name: string;
@@ -104,6 +120,10 @@ export interface ClubConfig {
   features: ClubFeatures;
   /** Påminnelse på forsiden, eller ingen. */
   homeReminder?: ClubReminder;
+  /** Proene og trenerne man kan booke protime hos. */
+  pros?: ClubPro[];
+  /** Protimene (lengde og pris). */
+  proLessons?: ProLesson[];
 }
 
 /* ------------------------------------------------------------- banestatus */

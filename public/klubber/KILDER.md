@@ -49,3 +49,10 @@ Skriftene i `../fonts/` er SIL Open Font License 1.1: Outfit 300–800 (`outfit-
 @fontsource/outfit, levert med designpakke v4) og Sora (`sora.woff2`, fra designpakken).
 
 Været på forsiden er fra Yr, levert av Meteorologisk institutt (MET Norway Locationforecast 2.0, CC BY 4.0).
+
+## Proer og trenere (protime)
+
+| Klubb | Filer | Kilde | Merknad |
+| --- | --- | --- | --- |
+| Haugaland, Nordvegen og Karmøy (Sveio Golfpark) | `haugaland/proer/gavin-hinds.jpg`, `lucas-shelton.jpg` | Repoet staalestokkeland1997-web/Haugaland-golf-klubb, `public/bilder/hgk/gavin-hinds.jpg` og `ansatt-1.jpg` (klubbens egen fotografering). Navn og titler fra `src/lib/club-info.ts`; prisen (500 kr / 30 min) fra `src/lib/prices.ts`. Karmøy: karmoy-golfklubb.no/pro-time («Pro timer med både Gavin og Lucas»). | **Brukes bare til demo**, klubbene og proene må godkjenne. Beskåret til 480 × 480. |
+| Sola Golfklubb | `sola/proer/henning-lindanger.jpg`, `jan-inge-strand.jpg`, `jan-egil-naerland.jpg` | solagk.no/klubben/ansatte (profilbildene i `/files/images/profiles/`), priser fra /kurs-og-treninger/instruksjon. Hentet 10.12.2026. | **Brukes bare til demo**, klubben og trenerne må godkjenne. Joakim Olsen har ikke bilde på nettsiden og vises med initialer. |

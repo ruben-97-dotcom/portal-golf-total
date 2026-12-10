@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { ModulePlaceholder } from "@/components/club/ModulePlaceholder";
 import { GolfCartPage } from "@/components/club/GolfCartPage";
+import { ProtimePage } from "@/components/club/ProtimePage";
 import { SimulatorPage } from "@/components/club/SimulatorPage";
 import { CLUBS } from "@/config/clubs";
 
@@ -19,5 +20,6 @@ export default async function BookTypePage({ params }: { params: Promise<{ klubb
   if (!(TYPES as readonly string[]).includes(type)) notFound();
   if (type === "simulator") return <SimulatorPage />;
   if (type === "golfbil") return <GolfCartPage />;
+  if (type === "protime") return <ProtimePage />;
   return <ModulePlaceholder module={type as BookType} phase={2} />;
 }

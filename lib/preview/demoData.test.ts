@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEMO_GOLFBIL, DEMO_OFFERS, DEMO_RANGE, DEMO_SIMULATOR, demoFreeCarts, demoFreeHours, discountPercent, RANGEKORT_PER_BUCKET, SIM10_PER_HOUR } from "./demoData";
+import { DEMO_GOLFBIL, DEMO_OFFERS, DEMO_RANGE, DEMO_SIMULATOR, demoFreeCarts, demoFreeHours, demoProDay, discountPercent, RANGEKORT_PER_BUCKET, SIM10_PER_HOUR } from "./demoData";
 
 describe("demodata (forhåndsvisning)", () => {
   it("regner rabatten som designet viser", () => {
@@ -40,5 +40,15 @@ describe("demodata (forhåndsvisning)", () => {
       }
       expect(any).toBeGreaterThan(0);
     }
+  });
+
+  it("protimer: arbeidsdagen holder seg innenfor åpningstiden, og annenhver pro har fri mandag", () => {
+    for (let d = 0; d < 14; d++) {
+      const day = demoProDay(d, 0, (d + 3) % 7)!;
+      expect(day.busy.every(([a, b]) => a >= day.open && b <= day.close)).toBe(true);
+      expect(day.busy.length).toBeLessThan((day.close - day.open) / 30);
+    }
+    expect(demoProDay(0, 1, 1)).toBeNull();
+    expect(demoProDay(0, 0, 1)).not.toBeNull();
   });
 });

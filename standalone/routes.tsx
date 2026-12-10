@@ -9,6 +9,8 @@ import { ClubShell } from "@/components/club/ClubShell";
 import { GolfCartBookedPage } from "@/components/club/GolfCartBookedPage";
 import { GolfCartPage } from "@/components/club/GolfCartPage";
 import { MePage } from "@/components/club/MePage";
+import { ProBookedPage } from "@/components/club/ProBookedPage";
+import { ProtimePage } from "@/components/club/ProtimePage";
 import { ModulePlaceholder } from "@/components/club/ModulePlaceholder";
 import { RangePage } from "@/components/club/RangePage";
 import { SafeGolfPlaceholder } from "@/components/club/SafeGolfPlaceholder";
@@ -36,6 +38,7 @@ export function resolveRoute(path: string): ReactNode {
     const type = BOOK_TYPES.find((t) => t === sub && club.features.modules[t]);
     if (type === "simulator") page = sub2 === "bekreftet" ? <BookedPage /> : <SimulatorPage />;
     else if (type === "golfbil") page = sub2 === "bekreftet" ? <GolfCartBookedPage /> : <GolfCartPage />;
+    else if (type === "protime") page = sub2 === "bekreftet" ? <ProBookedPage /> : <ProtimePage />;
     else page = type ? <ModulePlaceholder module={type} phase={2} /> : <BookIndex />;
   } else if (section === "butikk") {
     page = <ShopPage />;

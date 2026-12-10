@@ -45,4 +45,14 @@ export const nordvegen: ClubConfig = {
       feilmelding: true,
     },
   },
+  // Proene i Sveio Golfpark (haugaland-golf-klubb: club-info.ts, pga-pro). Nordvegen oppgir Gavin; Lucas er pro i samme golfpark. Portrettene er Haugalands egne.
+  pros: [
+    { id: "gavin-hinds", name: "Gavin Hinds", role: "Head PGA Pro", image: "/klubber/haugaland/proer/gavin-hinds.jpg" },
+    { id: "lucas-shelton", name: "Lucas Shelton", role: "Pro / instruktør", image: "/klubber/haugaland/proer/lucas-shelton.jpg" },
+  ],
+  // Prislista på nettsiden: «Protime, 30 min, 500 kr». 60 min er demodata.
+  proLessons: [
+    { min: 30, priceNok: 500 },
+    { min: 60, priceNok: 950 },
+  ],
 };
