@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { BackButton } from "@/components/ui/BackButton";
@@ -90,7 +91,7 @@ export function RangePage() {
                   <span className="text-[13px] text-sg-text-muted">{fmt(r.buckets, { n: Math.floor(balance / fullPrice) })}</span>
                 </span>
               </span>
-              <a href={`/${club.slug}/butikk`} className="glass inline-flex min-h-11 flex-none items-center rounded-full px-4 text-[13px] font-bold">
+              <a href={`/${club.slug}/butikk?vis=range`} className="glass inline-flex min-h-11 flex-none items-center rounded-full px-4 text-[13px] font-bold">
                 {r.topUp}
               </a>
             </>
@@ -128,10 +129,7 @@ export function RangePage() {
                   <b className="text-[17px] font-bold">{b.id === "half" ? r.half : r.full}</b>
                   <span className="text-[12px] text-muted">{fmt(r.balls, { n: b.balls })}</span>
                 </span>
-                <span className="flex items-baseline justify-between">
-                  <b className="text-[22px] font-bold">{formatKr(b.priceNok)}</b>
-                  <span className="text-[11px] text-muted">{fmt(r.perBall, { price: formatKr(b.priceNok / b.balls, b.priceNok % b.balls ? 2 : 0) })}</span>
-                </span>
+                <b className="text-[22px] font-bold">{formatKr(b.priceNok)}</b>
               </button>
             );
           })}
@@ -151,9 +149,9 @@ export function RangePage() {
             !member ? (
               <MembersOnlyBadge href={`/${club.slug}/butikk`} />
             ) : (
-            <a href={`/${club.slug}/butikk`} className="bg-gold inline-flex min-h-[46px] items-center rounded-full px-5 text-[15px] font-extrabold text-gold-ink">
+            <Link href={`/${club.slug}/butikk/kjop?tilbud=rangekort&fra=baller`} className="bg-gold inline-flex min-h-[46px] items-center rounded-full px-5 text-[15px] font-extrabold text-gold-ink">
               {t.offers.buyCard}
-            </a>
+            </Link>
             )
           }
         />

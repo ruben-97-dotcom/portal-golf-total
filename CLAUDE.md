@@ -160,7 +160,8 @@ Modulene som ikke er bygd ennå viser `ComingSoon` med fasenummeret. Disse er fo
 - VTG-kurs (`/kurs`, `/kurs/bekreftet`): kursene i sesongen fra klubbens `vtg` (priser, timeplan, plasser), betal med Vipps.
 - Rangeballer (`/baller` → `/baller/hent`): kjøp først, så «Sett kurven under maskinen» og «Hent baller».
 - Butikk (`/butikk`, `?vis=range` for bare rangeballer): saldo til ballmaskinen som ALLE kan fylle på, og klippekort
-  og pakker som bare medlemmer kan kjøpe. «Fyll på» under Meg går til `?vis=range`.
+  og pakker som bare medlemmer kan kjøpe. «Fyll på» under Meg går til `?vis=range`. «Kjøp kortet» og handlekurven går
+  rett til betalingen (`/butikk/kjop?tilbud=rangekort`, OfferCheckoutPage).
 - Meg → Bookinger (`/meg/bookinger`): kommende bookinger; golfbilen har «Legg til mat og drikke»
   (`/meg/bookinger/mat?id=`) til 24 timer før start, etter det står det at det er for sent.
 Kafé og proshop (fase 3) ligger på `/kafe`; Kafé-kortet på forsiden går dit.

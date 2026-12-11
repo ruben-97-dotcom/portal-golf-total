@@ -12,6 +12,7 @@ import { MePage } from "@/components/club/MePage";
 import { BookingExtrasPage, MyBookingsPage } from "@/components/club/MyBookingsPage";
 import { ProBookedPage } from "@/components/club/ProBookedPage";
 import { ProtimePage } from "@/components/club/ProtimePage";
+import { OfferCheckoutPage } from "@/components/club/OfferCheckoutPage";
 import { ModulePlaceholder } from "@/components/club/ModulePlaceholder";
 import { RangeFetchPage } from "@/components/club/RangeFetchPage";
 import { RangePage } from "@/components/club/RangePage";
@@ -45,7 +46,7 @@ export function resolveRoute(path: string): ReactNode {
     else if (type === "protime") page = sub2 === "bekreftet" ? <ProBookedPage /> : <ProtimePage />;
     else page = type ? <ModulePlaceholder module={type} phase={2} /> : <BookIndex />;
   } else if (section === "butikk") {
-    page = <ShopPage />;
+    page = sub === "kjop" ? <OfferCheckoutPage /> : <ShopPage />;
   } else if (section === "baller" && club.features.modules.ballmaskin) {
     page = sub === "hent" ? <RangeFetchPage /> : <RangePage />;
   } else if (section === "kurs" && club.features.modules.kurs) {

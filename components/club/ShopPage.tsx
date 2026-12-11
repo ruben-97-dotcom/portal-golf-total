@@ -6,7 +6,7 @@ import { Chip } from "@/components/ui/Chip";
 import { ClubPhoto } from "@/components/ui/ClubPhoto";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { IconBag, IconBalls, IconCheck, IconLock, IconPlus } from "@/components/ui/icons";
-import { PillButton } from "@/components/ui/PillButton";
+import { PillButton, PillLink } from "@/components/ui/PillButton";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { formatKr } from "@/lib/format";
 import { useAuth, useOfferAccess, useToday } from "@/lib/hooks/useServices";
@@ -44,9 +44,7 @@ export function ShopPage() {
   const wanted = params.get("vis");
   const [filter, setFilter] = useState<Filter>(categories.find((c) => c === wanted) ?? "all");
   const [cart, setCart] = useState<OfferId[]>([]);
-  const [bought, setBought] = useState(false);
   const toggle = (id: OfferId) => {
-    setBought(false);
     setCart((c) => (c.includes(id) ? c.filter((x) => x !== id) : [...c, id]));
   };
 
@@ -102,14 +100,6 @@ export function ShopPage() {
             </div>
           )}
 
-          {bought && (
-            <GlassCard role="status" className="flex items-center gap-3 p-3.5">
-              <span className="grid h-8 w-8 flex-none place-items-center rounded-full bg-sg-signal text-sg-green-deep">
-                <IconCheck size={16} strokeWidth={2.8} />
-              </span>
-              <span className="text-[14px] font-semibold">{s.bought}</span>
-            </GlassCard>
-          )}
 
           {showTopUp && <TopUpCard />}
           {!member && (clipcards.length > 0 || packages.length > 0) && <MembersOnlyCard access={access} />}
@@ -127,15 +117,9 @@ export function ShopPage() {
               <span className="truncate text-[12px] text-white/80">{fmt(s.cartLine, { n: cart.length, items: cart.length === 1 ? t.myBookings.item : t.myBookings.items })}</span>
               <b className="text-[18px] font-bold tabular">{formatKr(cartNok)}</b>
             </span>
-            <PillButton
-              variant="vipps"
-              onClick={() => {
-                setCart([]);
-                setBought(true);
-              }}
-            >
+            <PillLink href={`/${club.slug}/butikk/kjop?tilbud=${cart.join(",")}`} variant="vipps">
               {s.pay}
-            </PillButton>
+            </PillLink>
           </div>
         </div>
       )}
