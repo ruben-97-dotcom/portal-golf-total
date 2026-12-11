@@ -5,7 +5,8 @@ describe("demodata (forhåndsvisning)", () => {
   it("regner rabatten som designet viser", () => {
     expect(discountPercent(DEMO_OFFERS.rangekort)).toBe(20);
     expect(discountPercent(DEMO_OFFERS.protime5)).toBe(12);
-    expect(discountPercent(DEMO_OFFERS.kveld)).toBe(26);
+    expect(discountPercent(DEMO_OFFERS.vinter)).toBe(17);
+    expect(discountPercent(DEMO_OFFERS.simrange)).toBe(20);
     expect(discountPercent(DEMO_OFFERS.sim10)).toBe(17);
   });
   it("har prisene per time og bøtte", () => {

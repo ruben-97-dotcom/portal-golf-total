@@ -24,7 +24,7 @@ export const DEMO_PRICES = {
 
 /* -------------------------------------------------------------------------- pakker og klippekort */
 
-export type OfferId = "sim10" | "rangekort" | "protime5" | "kveld" | "sesongrange" | "dagtid" | "trening" | "venner";
+export type OfferId = "sim10" | "rangekort" | "protime5" | "vinter" | "sesongrange" | "dagtid" | "trening" | "simrange";
 /** Bildet kortet bruker, fra klubbens `images`. */
 export type OfferImage = "simulator" | "ballmaskin" | "protime";
 /** Hvilken del av klubben tilbudet gjelder (filteret i butikken). */
@@ -47,8 +47,8 @@ export const DEMO_OFFERS: Record<OfferId, DemoOffer> = {
   protime5: { id: "protime5", priceNok: 1990, wasNok: 2250, image: "protime", kind: "clipcard", category: "protime" },
   sesongrange: { id: "sesongrange", priceNok: 2490, wasNok: 3200, image: "ballmaskin", kind: "package", category: "range" },
   trening: { id: "trening", priceNok: 590, wasNok: 700, image: "protime", kind: "package", category: "protime" },
-  kveld: { id: "kveld", priceNok: 549, wasNok: 740, image: "simulator", kind: "package", category: "simulator" },
-  venner: { id: "venner", priceNok: 690, wasNok: 850, image: "simulator", kind: "package", category: "simulator" },
+  vinter: { id: "vinter", priceNok: 4990, wasNok: 6000, image: "simulator", kind: "package", category: "simulator" },
+  simrange: { id: "simrange", priceNok: 3190, wasNok: 4000, image: "simulator", kind: "package", category: "simulator" },
 };
 
 /** Beløpene man kan fylle på saldoen til ballmaskinen med. Alle kan fylle på, også de som ikke er medlemmer. */
