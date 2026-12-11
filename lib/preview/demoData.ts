@@ -104,6 +104,8 @@ export const DEMO_SIMULATOR = {
   open: 6,
   close: 23,
   openHours: "06–23",
+  /** Simulatorer som kan bookes i demoen (alle klubbene). Klubbens ekte antall står i config (facts.simulators). */
+  bays: 3,
   maxPlayers: 4,
   /** Klipp igjen på klippekortet for den som er logget inn. */
   clipsLeft: 6,

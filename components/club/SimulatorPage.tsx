@@ -46,7 +46,7 @@ export function SimulatorPage() {
   const now = useNow();
   useStatusBar("--ck-bg", "light");
 
-  const sims = Math.max(1, club.facts.simulators);
+  const sims = DEMO_SIMULATOR.bays;
   const [day, setDay] = useState(0);
   const [durIdx, setDurIdx] = useState(1);
   const [hour, setHour] = useState<number | null>(null);
@@ -78,7 +78,7 @@ export function SimulatorPage() {
   const simName = sim === null ? "" : fmt(s.simName, { n: sim });
   const dayLabel = date && now !== undefined ? formatDate(date, now, t.common) : "";
   const endHour = selHour === null ? null : selHour + duration.min / 60;
-  const simList = (list: number[]) => fmt(s.simShort, { list: list.join(" · ") });
+  const allSims = Array.from({ length: sims }, (_, i) => i + 1);
 
   // Første gang: er dagen i dag forbi, gå til i morgen. Foreslå så første ledige tid fra kl. 19.
   const autoDay = useRef(false);
@@ -203,7 +203,25 @@ export function SimulatorPage() {
                         className={`flex h-[58px] flex-col items-center justify-center rounded-[16px] tabular ${cls}`}
                       >
                         <span className={`text-[17px] font-bold ${!free ? "line-through" : ""}`}>{pad(h)}</span>
-                        {free && sims > 1 && <span className={`text-[11px] font-semibold ${on ? "" : "text-white/75"}`}>{simList(at)}</span>}
+                        {free && sims > 1 && (
+                          <span aria-hidden className="mt-0.5 flex gap-[3px]">
+                            {allSims.map((n) => {
+                              const ok = at.includes(n);
+                              const look = on
+                                ? ok
+                                  ? "bg-sg-green-deep text-sg-signal"
+                                  : "text-sg-green-deep/45"
+                                : ok
+                                  ? "bg-sg-signal/25 text-sg-signal-soft"
+                                  : "text-white/30 line-through";
+                              return (
+                                <span key={n} className={`grid h-4 w-4 place-items-center rounded-full text-[10px] leading-none font-bold ${look}`}>
+                                  {n}
+                                </span>
+                              );
+                            })}
+                          </span>
+                        )}
                       </button>
                     );
                   })}
@@ -216,26 +234,40 @@ export function SimulatorPage() {
           <Legend className="border border-warn">{s.legendLast}</Legend>
           <Legend className="bg-white/10">{s.legendBusy}</Legend>
         </div>
+        {sims > 1 && <p className="m-0 -mt-1.5 text-[11px] text-white/70">{s.simLegend}</p>}
 
         {/* Hvilken simulator: velg selv når flere er ledige på tiden, ellers står det hvilken du får. */}
         {sims > 1 && selHour !== null && sim !== null && (
           <>
-            <SectionHeader title={s.pickSim} size={18} aside={freeSims.length > 1 ? fmt(s.pickSimSub, { time: pad(selHour) }) : undefined} className="mt-1" />
-            {freeSims.length > 1 ? (
-              <Segmented
-                label={s.pickSim}
-                value={freeSims.indexOf(sim)}
-                onChange={(i) => setPickedSim(freeSims[i]!)}
-                options={freeSims.map((n) => ({ title: fmt(s.simName, { n }), sub: s.simFree }))}
-              />
-            ) : (
-              <div className="glass flex items-center gap-3 rounded-[18px] px-3.5 py-3">
-                <span className="grid h-8 w-8 flex-none place-items-center rounded-full bg-sg-signal text-sg-green-deep">
-                  <IconCheck size={15} strokeWidth={2.6} />
-                </span>
-                <b className="text-[15px] font-semibold">{fmt(s.oneSimFree, { sim: simName, time: pad(selHour) })}</b>
-              </div>
-            )}
+            <SectionHeader title={s.pickSim} size={18} aside={fmt(s.pickSimSub, { n: freeSims.length, total: sims, time: pad(selHour) })} className="mt-1" />
+            <div role="radiogroup" aria-label={s.pickSim} className="grid gap-2" style={{ gridTemplateColumns: `repeat(${sims}, minmax(0, 1fr))` }}>
+              {allSims.map((n) => {
+                const ok = freeSims.includes(n);
+                const on = n === sim;
+                return (
+                  <button
+                    key={n}
+                    type="button"
+                    role="radio"
+                    aria-checked={on}
+                    disabled={!ok}
+                    onClick={() => setPickedSim(n)}
+                    className={`relative flex min-h-[96px] flex-col items-center justify-center gap-1 rounded-[18px] p-2 transition ${
+                      on ? "border-[1.5px] border-sg-signal bg-sg-signal-tint" : ok ? "glass" : "border border-white/6 bg-white/4 text-white/35"
+                    }`}
+                  >
+                    {on && (
+                      <span className="absolute top-2 right-2 grid h-5 w-5 place-items-center rounded-full bg-sg-signal text-sg-green-deep">
+                        <IconCheck size={11} strokeWidth={3} />
+                      </span>
+                    )}
+                    <MODULE_ICON.simulator size={22} />
+                    <b className="text-[14px] font-semibold">{fmt(s.simName, { n })}</b>
+                    <span className={`text-[12px] font-semibold ${on ? "text-sg-signal-soft" : ok ? "text-sg-signal-soft/90" : ""}`}>{on ? s.simPicked : ok ? s.simFree : s.simBusy}</span>
+                  </button>
+                );
+              })}
+            </div>
           </>
         )}
 

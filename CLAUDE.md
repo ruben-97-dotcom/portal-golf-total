@@ -151,7 +151,8 @@ også i `standalone/routes.tsx`.
 8. Klubbadmin og «Meg».
 Modulene som ikke er bygd ennå viser `ComingSoon` med fasenummeret. Disse er forhåndsvisninger med demodata fra
 `lib/preview/` (ingenting lagres):
-- Simulator (`/book/simulator`, `/bekreftet`): kalender til og med neste måned, 06–23, velg simulator når flere er ledige.
+- Simulator (`/book/simulator`, `/bekreftet`): kalender til og med neste måned, 06–23, tre simulatorer i demoen
+  (`DEMO_SIMULATOR.bays`): hver tid viser 1 2 3 med de ledige uthevet, og man velger simulator blant de ledige.
 - Golfbil og scooter (`/book/golfbil`, `/book/scooter`, `/bekreftet`; samme GolfCartPage med `kind`): dag, 9/18 hull,
   ledige per starttid, golfbilforbud stenger i dag, kode etterpå. Golfbilen har mat og drikke som står klar i bilen
   (`RefreshmentPicker`, bilder i `public/varer/` fra Open Food Facts, se KILDER.md der).
