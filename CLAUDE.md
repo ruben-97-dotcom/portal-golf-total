@@ -19,7 +19,7 @@ Portalen på klubbens nettside er den samme appen (nordvegen.clubkey.no; i demoe
 
 ## Merkevarene
 - **Clubkey** er «glass over flyfoto» (designpakke v4 i `clubkey-design/`, fasit for alle sider): hver side har et bilde
-  bak (flyfotoet på forsiden, et uskarpt bilde øverst på undersidene), mørk bunn (`--ck-bg`), hvit tekst og frostede
+  bak (flyfotoet på forsiden, uskarpt så det ikke blir rotete; et uskarpt bilde øverst på undersidene), mørk bunn (`--ck-bg`), hvit tekst og frostede
   glasskort (`glass`). Skriften er Outfit. Primærknappene er signalgrønne, sekundærknappene hvite piller. Logoen ligger i
   `public/brand/` og vises bare gjennom `components/brand/ClubkeyLogo.tsx` (negativ).
 - **Gull** (`--gold-*`) brukes BARE til salg av pakker og klippekort (`GoldOfferCard`).
