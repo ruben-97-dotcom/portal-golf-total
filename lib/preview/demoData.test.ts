@@ -7,6 +7,12 @@ describe("demodata (forhåndsvisning)", () => {
     expect(discountPercent(DEMO_OFFERS.protime5)).toBe(12);
     expect(discountPercent(DEMO_OFFERS.vinter)).toBe(17);
     expect(discountPercent(DEMO_OFFERS.simrange)).toBe(20);
+  });
+  it("kombipakkene er billigere enn det samme kjøpt hver for seg, og har mer enn én del", () => {
+    for (const o of Object.values(DEMO_OFFERS).filter((x) => x.kind === "combo")) {
+      expect(o.priceNok).toBeLessThan(o.wasNok);
+      expect(o.includes.length).toBeGreaterThan(1);
+    }
     expect(discountPercent(DEMO_OFFERS.sim10)).toBe(17);
   });
   it("har prisene per time og bøtte", () => {

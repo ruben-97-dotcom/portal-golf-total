@@ -20,12 +20,12 @@ import { MODULE_ICON } from "./moduleLinks";
 import { PageHeader } from "./PageHeader";
 import { Screen } from "./Screen";
 
-type Filter = "all" | OfferCategory;
+type Filter = "all" | "kombi" | OfferCategory;
 const CATEGORY_MODULE = { range: "ballmaskin", simulator: "simulator", protime: "protime" } as const;
 
 /**
- * Butikk: saldo til ballmaskinen, klippekort og pakker – i lister, med et filter øverst (Alt · Range · Simulator ·
- * Protime). `?vis=range` åpner med bare det som gjelder rangeballer («Fyll på» under Meg går dit).
+ * Butikk: saldo til ballmaskinen, kombipakker, klippekort og pakker – i lister, med et filter øverst (Alt · Kombi ·
+ * Range · Simulator · Protime). `?vis=range` åpner med bare det som gjelder rangeballer («Fyll på» under Meg går dit).
  *  - Saldoen kan ALLE fylle på (også gjester og de som ikke er medlemmer); man må bare være logget inn med Vipps.
  *  - Klippekort og pakker er medlemsfordeler: alle ser prisene, men bare medlemmer i klubben kan kjøpe
  *    (ellers MembersOnlyCard og hengelås).
@@ -41,23 +41,30 @@ export function ShopPage() {
   const member = access === "member";
 
   const categories = (Object.keys(CATEGORY_MODULE) as OfferCategory[]).filter((c) => club.features.modules[CATEGORY_MODULE[c]]);
+  // Bare tilbud der klubben har alt som er med (en kombipakke med protime vises ikke hos en klubb uten pro).
+  const available = Object.values(DEMO_OFFERS).filter((o) => o.includes.every((c) => categories.includes(c)));
+  const hasCombos = available.some((o) => o.kind === "combo");
+  const filters: Filter[] = ["all", ...(hasCombos ? (["kombi"] as const) : []), ...categories];
   const wanted = params.get("vis");
-  const [filter, setFilter] = useState<Filter>(categories.find((c) => c === wanted) ?? "all");
+  const [filter, setFilter] = useState<Filter>(filters.find((f) => f === wanted) ?? "all");
   const [cart, setCart] = useState<OfferId[]>([]);
   const toggle = (id: OfferId) => {
     setCart((c) => (c.includes(id) ? c.filter((x) => x !== id) : [...c, id]));
   };
 
-  const offers = Object.values(DEMO_OFFERS).filter((o) => categories.includes(o.category) && (filter === "all" || o.category === filter));
+  // Kombipakkene har sitt eget filter; de andre filtrene viser det som bare gjelder den delen av klubben.
+  const offers = available.filter((o) => filter === "all" || (filter === "kombi" ? o.kind === "combo" : o.kind !== "combo" && o.includes[0] === filter));
+  const combos = offers.filter((o) => o.kind === "combo");
   const clipcards = offers.filter((o) => o.kind === "clipcard");
   const packages = offers.filter((o) => o.kind === "package");
   const cartNok = cart.reduce((sum, id) => sum + DEMO_OFFERS[id].priceNok, 0);
   const showTopUp = club.features.modules.ballmaskin && (filter === "all" || filter === "range");
 
-  const list = (title: string, items: DemoOffer[]) =>
+  const list = (title: string, items: DemoOffer[], sub?: string) =>
     items.length > 0 && (
       <section className="flex flex-col gap-2">
         <SectionHeader title={title} size={18} aside={member ? s.memberPrice : t.membersOnly.badge} className="mt-1" />
+        {sub && <p className="m-0 -mt-1 text-[13px] text-muted">{sub}</p>}
         <GlassCard as="ul" className="flex flex-col px-3">
           {items.map((o, i) => (
             <OfferRow key={o.id} offer={o} member={member} inCart={cart.includes(o.id)} onToggle={() => toggle(o.id)} last={i === items.length - 1} />
@@ -86,7 +93,7 @@ export function ShopPage() {
         <main className="flex flex-col gap-3 px-4">
           {categories.length > 1 && (
             <div role="group" aria-label={s.filterLabel} className="no-scrollbar -mr-4 flex gap-2 overflow-x-auto pr-4">
-              {(["all", ...categories] as Filter[]).map((f) => (
+              {filters.map((f) => (
                 <button
                   key={f}
                   type="button"
@@ -102,7 +109,8 @@ export function ShopPage() {
 
 
           {showTopUp && <TopUpCard />}
-          {!member && (clipcards.length > 0 || packages.length > 0) && <MembersOnlyCard access={access} />}
+          {!member && offers.length > 0 && <MembersOnlyCard access={access} />}
+          {list(s.combos, combos, s.combosSub)}
           {list(s.clipcards, clipcards)}
           {list(s.packages, packages)}
           {offers.length === 0 && !showTopUp && <p className="text-[14px] text-muted">{s.empty}</p>}

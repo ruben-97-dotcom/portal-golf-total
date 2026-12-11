@@ -24,7 +24,20 @@ export const DEMO_PRICES = {
 
 /* -------------------------------------------------------------------------- pakker og klippekort */
 
-export type OfferId = "sim10" | "rangekort" | "protime5" | "vinter" | "sesongrange" | "dagtid" | "trening" | "simrange";
+export type OfferId =
+  | "sim10"
+  | "dagtid"
+  | "rangekort"
+  | "protime5"
+  | "sesongrange"
+  | "bottebank"
+  | "vinter"
+  | "sesongstart"
+  | "swingfiks"
+  | "hcpjakt"
+  | "vinterform"
+  | "simrange"
+  | "trening";
 /** Bildet kortet bruker, fra klubbens `images`. */
 export type OfferImage = "simulator" | "ballmaskin" | "protime";
 /** Hvilken del av klubben tilbudet gjelder (filteret i butikken). */
@@ -33,22 +46,32 @@ export type OfferCategory = "range" | "simulator" | "protime";
 export interface DemoOffer {
   id: OfferId;
   priceNok: number;
-  /** Førpris (strøket over). */
+  /** Førpris (strøket over): det samme kjøpt hver for seg. */
   wasNok: number;
   image: OfferImage;
-  kind: "clipcard" | "package";
-  category: OfferCategory;
+  /** Klippekort (én ting, mange ganger), pakke (én ting, mer for pengene) eller kombipakke (flere ting sammen). */
+  kind: "clipcard" | "package" | "combo";
+  /** Hva som er med. Klubben må ha alt dette for at tilbudet vises. */
+  includes: readonly OfferCategory[];
 }
 
+/*
+ * Førprisene er enkeltprisene lagt sammen: simulator 300 kr/t, full bøtte 100 kr, protime 500 kr per 30 min.
+ */
 export const DEMO_OFFERS: Record<OfferId, DemoOffer> = {
-  sim10: { id: "sim10", priceNok: 2500, wasNok: 3000, image: "simulator", kind: "clipcard", category: "simulator" },
-  dagtid: { id: "dagtid", priceNok: 1990, wasNok: 3000, image: "simulator", kind: "clipcard", category: "simulator" },
-  rangekort: { id: "rangekort", priceNok: 800, wasNok: 1000, image: "ballmaskin", kind: "clipcard", category: "range" },
-  protime5: { id: "protime5", priceNok: 1990, wasNok: 2250, image: "protime", kind: "clipcard", category: "protime" },
-  sesongrange: { id: "sesongrange", priceNok: 2490, wasNok: 3200, image: "ballmaskin", kind: "package", category: "range" },
-  trening: { id: "trening", priceNok: 590, wasNok: 700, image: "protime", kind: "package", category: "protime" },
-  vinter: { id: "vinter", priceNok: 4990, wasNok: 6000, image: "simulator", kind: "package", category: "simulator" },
-  simrange: { id: "simrange", priceNok: 3190, wasNok: 4000, image: "simulator", kind: "package", category: "simulator" },
+  sim10: { id: "sim10", priceNok: 2500, wasNok: 3000, image: "simulator", kind: "clipcard", includes: ["simulator"] },
+  dagtid: { id: "dagtid", priceNok: 1990, wasNok: 3000, image: "simulator", kind: "clipcard", includes: ["simulator"] },
+  rangekort: { id: "rangekort", priceNok: 800, wasNok: 1000, image: "ballmaskin", kind: "clipcard", includes: ["range"] },
+  protime5: { id: "protime5", priceNok: 1990, wasNok: 2250, image: "protime", kind: "clipcard", includes: ["protime"] },
+  sesongrange: { id: "sesongrange", priceNok: 2490, wasNok: 3200, image: "ballmaskin", kind: "package", includes: ["range"] },
+  bottebank: { id: "bottebank", priceNok: 1990, wasNok: 2500, image: "ballmaskin", kind: "package", includes: ["range"] },
+  vinter: { id: "vinter", priceNok: 4990, wasNok: 6000, image: "simulator", kind: "package", includes: ["simulator"] },
+  sesongstart: { id: "sesongstart", priceNok: 2390, wasNok: 3000, image: "protime", kind: "combo", includes: ["protime", "simulator", "range"] },
+  swingfiks: { id: "swingfiks", priceNok: 1690, wasNok: 2100, image: "protime", kind: "combo", includes: ["protime", "range"] },
+  hcpjakt: { id: "hcpjakt", priceNok: 4990, wasNok: 6500, image: "protime", kind: "combo", includes: ["protime", "simulator", "range"] },
+  vinterform: { id: "vinterform", priceNok: 3290, wasNok: 4000, image: "simulator", kind: "combo", includes: ["simulator", "protime"] },
+  simrange: { id: "simrange", priceNok: 3190, wasNok: 4000, image: "simulator", kind: "combo", includes: ["simulator", "range"] },
+  trening: { id: "trening", priceNok: 590, wasNok: 700, image: "ballmaskin", kind: "combo", includes: ["protime", "range"] },
 };
 
 /** Beløpene man kan fylle på saldoen til ballmaskinen med. Alle kan fylle på, også de som ikke er medlemmer. */

@@ -42,7 +42,7 @@ export function OfferCheckoutPage() {
   const fromRange = params.get("fra") === "baller";
   const back = fromRange ? `/${club.slug}/baller` : `/${club.slug}/butikk`;
   const member = access === "member";
-  const hasRange = ids.includes("rangekort") || ids.includes("sesongrange");
+  const hasRange = offers.some((o) => o.includes.includes("range"));
 
   const pay = () => {
     setPhase("paying");
