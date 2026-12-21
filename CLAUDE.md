@@ -92,7 +92,7 @@ supabase/functions/clubkey-betaling/    Betaling med Stripe Connect (Edge Functi
   Baller må betales før koden lages. Reglene, beløpet og hvem som eier hva står i databasen
   (`supabase/syntriq/clubkey-betaling-2026-12-22.sql`), og Stripe er fasit for om noe er betalt. Full refusjon til 24 timer
   før start (`REFUND_HOURS` og SQL-en må være like). Testpenger gjelder bare demokunder, ekte penger bare ekte klubber.
-  **IKKE kjørt i portalen ennå**; uten den viser appen «Betales til klubben» som før. Nøklene `STRIPE_CONNECT_KEY` og
+  Kjørt i portalen 21.12.2026. Serverfunksjonen er IKKE lagt ut ennå; til klubben er koblet til viser appen «Betales til klubben». Nøklene `STRIPE_CONNECT_KEY` og
   `STRIPE_CONNECT_WEBHOOK_SECRET` ligger bare som hemmeligheter på serveren. Klubben kobler til selv i kundeportalen
   (repoet portal-syntriq: Innstillinger → Betaling, `db/stripe-oppsett-*.sql`, serverfunksjonen `stripe-oppsett`), bare
   administratoren i klubben, og bare med `golf_clubkey` på. SQL-en her må kjøres før den i portalen. Det er én nøkkel for
