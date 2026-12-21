@@ -8,11 +8,11 @@ Les denne før du endrer noe. Den beskriver hvordan prosjektet er bygd, slik at 
 Clubkey er appen og medlemsportalen som gir medlemmene i en golfklubb alt fra klubben på ett sted: booking
 (simulator, golfbil, scooter, protimer), baller på rangen, kurs, kafé og proshop, banestatus og varsler.
 Navnet betyr «nøkkelen til klubben». Klubber med SafeGolf (kameraer og sikkerhet) får SafeGolf-fanen.
-Webapp (Next.js App Router + TypeScript strict + Tailwind v4), mobil først, PWA nå og Capacitor-app senere.
+Webapp (Next.js App Router + TypeScript strict + Tailwind v4), mobil først, PWA og app for iPhone og Android (Capacitor).
 Portalen på klubbens nettside er den samme appen (nordvegen.clubkey.no; i demoen `/nordvegen`).
 
 ## Kommandoer
-- Next.js 16.4.6 (samme som skjermergolfbil, se `AGENTS.md`): middleware heter `proxy.ts`, dokumentasjonen ligger i
+- Next.js 16.4.6 (samme som skjermergolfbil, se `AGENTS.md`): middleware heter `proxy.web.ts`, dokumentasjonen ligger i
   `node_modules/next/dist/docs/`. `params` er en Promise.
 - `npm run dev` · `npm test` · `npm run typecheck` · `npm run build`
 - **Kjør `npm test` og `npm run typecheck` før hver commit.**
@@ -102,10 +102,20 @@ Regler:
 - Snapshots fra tjenestene må være stabile referanser (SharedStore cacher). Hookene gir `undefined` før hydrering:
   vis en plassholder da, så statiske sider ikke spriker mot det som ligger på telefonen.
 
-## Capacitor senere
+## iPhone- og Android-appen (Capacitor)
+Samme kode, to bygg (`next.config.ts`): web med alt, og app (`npm run build:app`) som statiske filer i `out/`, pakket i
+`android/` og `ios/`. Filer som bare gjelder web heter `*.web.ts(x)` (`/api/vaer`, `/demo`, `proxy`) og er ikke med i appen.
+- Capacitor-CLI-en krever Node 24 (`npx -p node@24 -c 'npm run build:app'`). Android: `cd android && ./gradlew assembleDebug`
+  (JDK 21, SDK 37). iPhone må bygges i Xcode på en Mac: `npx cap open ios`.
+- `appId` er `no.clubkey.app` og kan ikke endres etter første publisering.
+- Været i appen krever at webappen ligger ute: sett `NEXT_PUBLIC_API_BASE` ved bygget. Uten den skjules værlinja.
+- Posisjon går gjennom `devicePosition.ts`, bare mens appen er i bruk. Ikke legg til bakgrunnsposisjon uten at brukeren har
+  bestemt det. Android har `allowBackup=false`, så bookingnøklene ikke havner i en sikkerhetskopi.
+
 Sidene under `app/[klubb]/` bygges statisk (`generateStaticParams`, `dynamicParams = false`), og alt medlemmet ser er
 klientkode mot tjenestene. Ikke legg server-only kode (server actions, API-ruter, cookies) i medlemssidene, og ikke
-bruk vindusmål som brekker i en WebView (bruk `dvh` og `env(safe-area-inset-*)`). `proxy.ts` gjelder bare webdrift.
+bruk vindusmål som brekker i en WebView (bruk `dvh` og `env(safe-area-inset-*)`). Bruk Next-lenker mellom sidene: en full
+sidelasting i appen starter på forsiden.
 
 ## Innlogging og personvern
 - Innlogging bare når det trengs: booking og kreditter. Banestatus, kurs, butikk, feilmelding og SafeGolf virker uten.
@@ -154,7 +164,7 @@ Capacitor-appen, /demo og /api får appen direkte.
 ## Demosiden
 `/demo`: appen i en iPhone-ramme (iframe) og et panel: bytt klubb, logg inn/ut, banestatus (golfbilforbud,
 vintergreener, stengt), tema, start på nytt. Lynvarsel (fase 6) og «bestilling klar» (fase 3) er lagt inn som
-avslåtte knapper. (Temavalget er tatt ut av panelet: designet har ett uttrykk.) Blokkert i produksjon av `proxy.ts`, og `DemoStage` tegner ingenting utenfor demomodus.
+avslåtte knapper. (Temavalget er tatt ut av panelet: designet har ett uttrykk.) Blokkert i produksjon av `proxy.web.ts`, og `DemoStage` tegner ingenting utenfor demomodus.
 På smal skjerm åpner demoen appen direkte.
 `npm run build:demo-page` (scripts/build-demo-page.mjs) lager den samme demoen som én HTML-fil: `standalone/` erstatter
 `next/navigation` og `next/link` med en ruter i minnet, `standalone/routes.tsx` speiler `app/`, og appen tegnes rett i

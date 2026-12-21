@@ -95,8 +95,8 @@ export interface PortalService {
   bookCourse(portalSlug: string, courseId: string, contact: Contact): Promise<PortalBooking>;
   /** Testkjøp (bare testkunden). Ekte kjøp kommer med Vipps. Svaret har koden til ballmaskinen. */
   buyBalls(portalSlug: string, productId: string): Promise<PortalBooking>;
-  /** Bookingene gjort på denne telefonen, med status fra portalen. */
-  mine(portalSlug: string): Promise<PortalBooking[]>;
+  /** Bookingene gjort på denne telefonen, med status fra portalen. null når klubben har slått av Clubkey. */
+  mine(portalSlug: string): Promise<PortalBooking[] | null>;
   cancel(portalSlug: string, bookingId: string): Promise<void>;
   /** Navn, telefon og e-post fra forrige booking, husket på telefonen. */
   contact(): Contact;

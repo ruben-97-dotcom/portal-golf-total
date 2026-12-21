@@ -723,6 +723,7 @@ export const nb = {
     seeMine: "Se bookingene mine",
     mine: "Bookinger",
     mineSub: "Det du har booket på denne telefonen",
+    mineOff: "Klubben har slått av booking i appen for øyeblikket. Kontakt klubben om bookingene dine.",
     mineEmpty: "Du har ikke booket noe her ennå.",
     bookMore: "Book noe",
     status: { bekreftet: "Bekreftet", avbestilt: "Avbestilt", brukt: "Brukt" },

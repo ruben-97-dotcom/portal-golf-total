@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { BackButton, GlassIconButton } from "@/components/ui/BackButton";
@@ -146,9 +147,9 @@ export function SimulatorPage() {
               <b className="text-[15px] font-semibold">{fmt(s.clipsLeft, { n: DEMO_SIMULATOR.clipsLeft })}</b>
               <span className="truncate text-[12px] text-white/80">{s.clipsSub}</span>
             </span>
-            <a href={`/${club.slug}/butikk`} className="-my-2 inline-flex min-h-11 items-center text-[13px] font-bold text-sg-signal-soft">
+            <Link href={`/${club.slug}/butikk`} className="-my-2 inline-flex min-h-11 items-center text-[13px] font-bold text-sg-signal-soft">
               {s.change}
-            </a>
+            </Link>
           </div>
         )}
 

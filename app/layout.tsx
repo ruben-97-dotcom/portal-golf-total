@@ -11,6 +11,7 @@ export const metadata: Metadata = {
   description: "Nøkkelen til klubben: booking, butikk, kurs og banestatus fra golfklubben din.",
   applicationName: "Clubkey",
   manifest: "/manifest.webmanifest",
+  icons: { icon: "/ikoner/ikon-192.png", apple: "/ikoner/apple-touch-icon.png" },
   appleWebApp: { capable: true, title: "Clubkey", statusBarStyle: "black-translucent" },
   formatDetection: { telephone: false, date: false, address: false, email: false },
   robots: { index: false, follow: false },

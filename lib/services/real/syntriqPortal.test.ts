@@ -17,3 +17,10 @@ it("appen følger bryteren i admin-portalen", async () => {
   expect(await run(true)).toEqual([1, true, 1]);
   expect(await run(false)).toEqual([0, false, 0]);
 });
+
+it("mine bookinger: sier fra når klubben har slått av appen, og skiller det fra dårlig nett", async () => {
+  const make = (aktiv: boolean) =>
+    new SyntriqPortalService(async (fn) => (fn === "public_clubkey_klubb" ? { ok: true, aktiv } : { ok: false }), { now: () => 0 }, { get: () => '[{"id":"1","nokkel":"x"}]', set: () => {} });
+  expect(await make(false).mine("k")).toBeNull();
+  await expect(make(true).mine("k")).rejects.toThrow();
+});

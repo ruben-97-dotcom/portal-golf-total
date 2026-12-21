@@ -91,9 +91,9 @@ export function RangePage() {
                   <span className="text-[13px] text-sg-text-muted">{fmt(r.buckets, { n: Math.floor(balance / fullPrice) })}</span>
                 </span>
               </span>
-              <a href={`/${club.slug}/butikk?vis=range`} className="glass inline-flex min-h-11 flex-none items-center rounded-full px-4 text-[13px] font-bold">
+              <Link href={`/${club.slug}/butikk?vis=range`} className="glass inline-flex min-h-11 flex-none items-center rounded-full px-4 text-[13px] font-bold">
                 {r.topUp}
-              </a>
+              </Link>
             </>
           ) : (
             <>

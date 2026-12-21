@@ -19,6 +19,8 @@ import { SupabaseAuthService, SupabaseClubMessageService, SupabaseCourseStatusSe
 import { createRpc } from "./real/syntriqClient";
 import { SyntriqCourseStatusService } from "./real/syntriqCourseStatus";
 import { SyntriqPortalService } from "./real/syntriqPortal";
+import { SyntriqTodayService } from "./real/syntriqToday";
+import { devicePosition } from "./real/devicePosition";
 import { SyntriqSafeGolfService } from "./real/syntriqSafeGolf";
 import { systemClock } from "./real/systemClock";
 import { YrWeatherService } from "./real/yrWeather";
@@ -36,7 +38,7 @@ function createServices(): Services {
   // Klubber som er koblet til Syntriq-portalen bruker den også i demomodus (testkunden «Golf Test»).
   const rpc = createRpc(env.syntriqUrl, env.syntriqKey);
   const portal = new SyntriqPortalService(rpc, clock);
-  const safegolf = new SyntriqSafeGolfService(rpc, clock);
+  const safegolf = new SyntriqSafeGolfService(rpc, clock, devicePosition);
 
   if (!env.demoMode) {
     return {
@@ -47,7 +49,7 @@ function createServices(): Services {
       auth: new SupabaseAuthService(),
       courseStatus: new SyntriqCourseStatusService(rpc, clubs, new SupabaseCourseStatusService()),
       messages: new SupabaseClubMessageService(),
-      today: new SupabaseTodayService(),
+      today: new SyntriqTodayService(rpc, clock, clubs, new SupabaseTodayService()),
       weather,
       portal,
       safegolf,
@@ -65,7 +67,7 @@ function createServices(): Services {
     auth,
     courseStatus: new SyntriqCourseStatusService(rpc, clubs, new MockCourseStatusService(store, clock)),
     messages: new MockClubMessageService(clock),
-    today: new MockTodayService(clock, clubs),
+    today: new SyntriqTodayService(rpc, clock, clubs, new MockTodayService(clock, clubs)),
     weather,
     portal,
     safegolf,

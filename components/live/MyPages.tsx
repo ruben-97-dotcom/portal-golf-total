@@ -30,7 +30,9 @@ export function LiveBookingsPage() {
     <LivePage title={s.mine} lead={s.mineSub} back={`/${club.slug}/meg`} bottom="nav">
       <LoadGate of={loaded} retry={reload}>
         {(list) =>
-          now === undefined ? null : (
+          now === undefined ? null : list === null ? (
+            <Note>{s.mineOff}</Note>
+          ) : (
             <>
               {list.length === 0 && <Note>{s.mineEmpty}</Note>}
               {list.map((b) => (

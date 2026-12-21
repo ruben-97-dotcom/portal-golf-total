@@ -59,8 +59,10 @@ export class SyntriqPortalService implements PortalService {
 
   /** Følger bryteren «Clubkey-appen» i admin-portalen: er den av, har klubben ingenting å booke her. */
   private async whenOn<T>(slug: string, load: Promise<T>, off: T): Promise<T> {
-    const [club, data] = await Promise.all([this.rpc("public_clubkey_klubb", { p_slug: slug }), load]);
-    return (club as { aktiv?: boolean } | null)?.aktiv === true ? data : off;
+    // Begge starter samtidig. `load` får en tom catch, så en feil der ikke blir ubehandlet når klubben er av.
+    load.catch(() => {});
+    const club = (await this.rpc("public_clubkey_klubb", { p_slug: slug })) as { aktiv?: boolean } | null;
+    return club?.aktiv === true ? load : off;
   }
 
   async times(slug: string, kind: TimeKind) {
@@ -105,11 +107,11 @@ export class SyntriqPortalService implements PortalService {
     return this.order(slug, "public_clubkey_testkjop_baller", { p_produkt_id: productId });
   }
 
-  async mine(slug: string): Promise<PortalBooking[]> {
+  async mine(slug: string): Promise<PortalBooking[] | null> {
     const keys = this.json<Receipt[]>(`clubkey.bookinger.${slug}`, []);
     if (!keys.length) return [];
     const r = (await this.rpc("public_clubkey_mine", { p_slug: slug, p_nokler: keys })) as { ok?: boolean; bestillinger?: unknown[] } | null;
-    if (!r?.ok) throw new PortalUnavailable("public_clubkey_mine");
+    if (!r?.ok) return this.whenOn(slug, Promise.reject(new PortalUnavailable("public_clubkey_mine")), null);
     return (r.bestillinger ?? []).map(parseBooking);
   }
   async cancel(slug: string, id: string) {

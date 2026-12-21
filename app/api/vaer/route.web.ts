@@ -54,5 +54,6 @@ export async function GET(request: NextRequest) {
 
 function reply(payload: ForecastPayload) {
   const maxAge = Math.max(0, Math.floor((payload.expires - Date.now()) / 1000));
-  return Response.json(payload, { headers: { "Cache-Control": `public, max-age=${maxAge}, s-maxage=${maxAge}` } });
+  // Åpent for alle opphav: mobilappen (Capacitor) har et annet opphav, og dette er bare offentlige værdata.
+  return Response.json(payload, { headers: { "Cache-Control": `public, max-age=${maxAge}, s-maxage=${maxAge}`, "Access-Control-Allow-Origin": "*" } });
 }
