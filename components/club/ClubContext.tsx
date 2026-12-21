@@ -12,6 +12,11 @@ export function useClub(): ClubConfig {
   return club;
 }
 
+/** Som useClub(), men null utenfor en klubb (klubbvelgeren). */
+export function useMaybeClub(): ClubConfig | null {
+  return useContext(ClubContext);
+}
+
 export function clubHref(club: Pick<ClubConfig, "slug">, path = ""): string {
   return `/${club.slug}${path}`;
 }

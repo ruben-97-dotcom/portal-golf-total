@@ -6,6 +6,8 @@
  * og `subscribe`, så de kan leses med useSyncExternalStore. Handlinger er asynkrone (nettverk).
  */
 import type { AuthSession, ClubConfig, ClubMessage, CourseConditions, EpochMs, LatLng, TodaySummary } from "@/lib/domain/types";
+import type { SafeGolfOverview } from "@/lib/domain/anonymousPosition";
+import type { BallProduct, CartDay, Contact, PortalBooking, PortalCourse, TimeKind, TimeResource } from "@/lib/domain/portal";
 import type { Weather } from "@/lib/domain/weather";
 
 export type Unsubscribe = () => void;
@@ -45,7 +47,8 @@ export interface AuthService {
 
 /** Banestatus per klubb. Klubbens admin setter den, medlemmene leser den. */
 export interface CourseStatusService {
-  snapshot(clubSlug: string): CourseConditions;
+  /** `undefined` mens den hentes fra portalen. */
+  snapshot(clubSlug: string): CourseConditions | undefined;
   subscribe(cb: () => void): Unsubscribe;
   /** Klubbadmin. */
   update(clubSlug: string, patch: Partial<Omit<CourseConditions, "updatedAt">>): Promise<void>;
@@ -76,6 +79,44 @@ export interface WeatherService {
   subscribe(cb: () => void): Unsubscribe;
 }
 
+/**
+ * Booking, kurs og baller hos klubber som er koblet til Syntriq-portalen (`club.syntriq.slug`).
+ * Klubben ser bookingene i portalen sammen med dem fra nettsiden. Feiler med en melding fra portalen
+ * (`BookingRejected`, kan vises) eller når portalen ikke svarer.
+ */
+export interface PortalService {
+  times(portalSlug: string, kind: TimeKind): Promise<TimeResource[]>;
+  /** null når klubben ikke leier ut golfbil på nett. `date`: «2027-06-01». */
+  carts(portalSlug: string, date: string): Promise<CartDay | null>;
+  courses(portalSlug: string): Promise<PortalCourse[]>;
+  balls(portalSlug: string): Promise<BallProduct[]>;
+  bookTime(portalSlug: string, resource: TimeResource, date: string, startMin: number, contact: Contact): Promise<PortalBooking>;
+  bookCart(portalSlug: string, date: string, start: string, contact: Contact): Promise<PortalBooking>;
+  bookCourse(portalSlug: string, courseId: string, contact: Contact): Promise<PortalBooking>;
+  /** Testkjøp (bare testkunden). Ekte kjøp kommer med Vipps. Svaret har koden til ballmaskinen. */
+  buyBalls(portalSlug: string, productId: string): Promise<PortalBooking>;
+  /** Bookingene gjort på denne telefonen, med status fra portalen. */
+  mine(portalSlug: string): Promise<PortalBooking[]>;
+  cancel(portalSlug: string, bookingId: string): Promise<void>;
+  /** Navn, telefon og e-post fra forrige booking, husket på telefonen. */
+  contact(): Contact;
+  forgetContact(): void;
+}
+
+export type ShareState = "off" | "starting" | "on" | "outside" | "denied" | "error";
+
+/**
+ * SafeGolf: anonym posisjonsdeling. Tar ALDRI imot noe om hvem man er (se lib/domain/anonymousPosition.ts).
+ * Ikke legg til parametere for bruker, konto eller booking.
+ */
+export interface SafeGolfService {
+  snapshot(): ShareState;
+  subscribe(cb: () => void): Unsubscribe;
+  start(portalSlug: string): Promise<void>;
+  stop(): Promise<void>;
+  overview(portalSlug: string): Promise<SafeGolfOverview | null>;
+}
+
 /** Bare i demo: det demopanelet trenger utover de vanlige tjenestene. */
 export interface DemoControls {
   /** Nullstiller alt demoen har lagret (innlogging, banestatus, bestillinger …). */
@@ -94,5 +135,7 @@ export interface Services {
   messages: ClubMessageService;
   today: TodayService;
   weather: WeatherService;
+  portal: PortalService;
+  safegolf: SafeGolfService;
   demo: DemoControls | null;
 }

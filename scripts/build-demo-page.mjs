@@ -53,6 +53,8 @@ const result = await build({
     "process.env.NEXT_PUBLIC_DEMO_MODE": '"true"',
     "process.env.NEXT_PUBLIC_WEATHER_DEMO": '"true"',
     "process.env.NEXT_PUBLIC_API_BASE": '""',
+    "process.env.NEXT_PUBLIC_SYNTRIQ_URL": '""',
+    "process.env.NEXT_PUBLIC_SYNTRIQ_KEY": '""',
     "process.env.NEXT_PUBLIC_SUPABASE_URL": '""',
     "process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY": '""',
   },

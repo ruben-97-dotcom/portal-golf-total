@@ -56,7 +56,7 @@ app/api/vaer/      Været via vår server (MET krever User-Agent med kontakt, ME
                    Det ekte været brukes også i demomodus; bare den frittstående demofilen har fast demovær.
 lib/hooks/         useServices.ts (useAuth, useCourseConditions …, via useSyncExternalStore), useStatusBar.ts
 lib/i18n/nb.ts     ALLE UI-tekster. Ingen hardkodet tekst i komponenter. `useT()` og `fmt()`. sv.ts kommer.
-config/clubs/      De fire demoklubbene (ekte logo, bilder, fakta). Ett flagg per klubb: features.safegolf
+config/clubs/      De fire demoklubbene (ekte logo, bilder, fakta) og testkunden golfTest.ts. Ett flagg per klubb: features.safegolf
 components/ui/     Felles byggeklosser: PhotoBackground, GlassCard, Chip, PillButton (white/green/gold/glass/vipps),
                    SectionHeader, StickyActionBar, GoldOfferCard, BackButton, PhotoTile, GlassRow,
                    ClubPhoto (bilde eller mørk flate med ikon), ActionLink, DemoBadge, icons
@@ -75,6 +75,24 @@ public/klubber/    Logoer og bilder per klubb + KILDER.md
 public/varer/      Produktbilder til mat og drikke i golfbilen (Open Food Facts, CC BY-SA) + KILDER.md
 design/            Skjermbildene designet er laget etter (forsiden)
 ```
+Koblingen til Syntriq-portalen (ekte bookinger):
+```
+config/clubs/*.ts → syntriq: { slug }   Slår koblingen på for klubben. Bare golfTest.ts har den (test i clubs.test.ts).
+lib/domain/portal.ts                    Typer, ledige tider (norsk tid), tolkning av svarene, kontaktkrav
+lib/services/real/syntriqClient.ts      Anonym RPC med fetch (ingen cookies, innlogging eller referrer)
+lib/services/real/syntriqPortal.ts      PortalService: tider, golfbil, kurs, baller, mine bookinger, avbestilling
+lib/services/real/syntriqCourseStatus.ts Banestatus fra portalen for koblede klubber, ellers mock/Supabase
+components/live/                        Sidene mot portalen. ForClub velger live eller forhåndsvisning per klubb
+supabase/syntriq/                       SQL-en som er kjørt i portalens database (funksjonene public_clubkey_*)
+```
+- **Golf Test** (`/golf-test`) er testkunden, både i portalen og her. Alt som testes mot portalen, testes DER.
+- **ABSOLUTT REGEL: ikke rør golfbilbookingen Haugaland Golfklubb bruker i portalen** (bookinger, innstillinger,
+  `public_book_buggy`, `public_get_buggy_availability`). De bruker den til egen oversikt. Endringer i portalen skal bare
+  legge til, bak modulen `golf_clubkey`, som er av hos alle ekte klubber. Sammenlign innstillingene før og etter.
+- En ekte klubb kobles på bare når klubben har bestemt det: `golf_clubkey` på i portalen OG `syntriq` i konfigurasjonen.
+- Koblede klubber viser aldri tall fra `lib/preview/`. Ingen konto ennå: man booker med navn, mobil og e-post, og
+  telefonen beholder en nøkkel per booking. Baller er testkjøp (bare demokunder) til Vipps er på plass.
+
 Regler:
 - **UI importerer aldri fra `lib/services/mock` eller `lib/services/real`**, bare `getServices()` og hookene.
 - Ny ekstern integrasjon: utvid grensesnittet i `lib/services/types.ts`, lag mock + ekte stubb, velg i `index.ts`.
@@ -99,6 +117,8 @@ bruk vindusmål som brekker i en WebView (bruk `dvh` og `env(safe-area-inset-*)`
 - **ABSOLUTT REGEL: SafeGolf-posisjonen fra mobilen er anonym.** Tilfeldig nøkkel per runde, aldri bruker-ID, ingen tabell
   kobler nøkkel til konto, slettes når runden er ferdig (senest samme dag). Kontoen og posisjonen møtes aldri i koden.
   Følg turgåermodusen i Fairview. Det skal finnes en Vitest-test som sikrer at posisjonskallet ikke har bruker-ID (fase 7).
+  Bygd i `lib/domain/anonymousPosition.ts` og `lib/services/real/syntriqSafeGolf.ts`, voktet av `anonymousPosition.test.ts`
+  (nøyaktige felter, forbudte importer, ny nøkkel per deling, sletting ved stopp). Ikke mykne den testen.
 
 ## Design
 Fasiten er `clubkey-design/` (skjermbilder og referanse-HTML i 390 px). Tokenene står ETT sted: `app/globals.css`

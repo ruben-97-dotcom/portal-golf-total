@@ -16,6 +16,10 @@ import { StaticClubRepository } from "./mock/staticClubs";
 import { MockTodayService } from "./mock/mockToday";
 import { MockWeatherService } from "./mock/mockWeather";
 import { SupabaseAuthService, SupabaseClubMessageService, SupabaseCourseStatusService, SupabaseTodayService } from "./real/supabase";
+import { createRpc } from "./real/syntriqClient";
+import { SyntriqCourseStatusService } from "./real/syntriqCourseStatus";
+import { SyntriqPortalService } from "./real/syntriqPortal";
+import { SyntriqSafeGolfService } from "./real/syntriqSafeGolf";
 import { systemClock } from "./real/systemClock";
 import { YrWeatherService } from "./real/yrWeather";
 import type { Services } from "./types";
@@ -29,6 +33,11 @@ function createServices(): Services {
   // Været er ekte (Yr) også i demomodus; bare den frittstående demofilen bruker fast demovær.
   const weather = env.weatherDemo ? new MockWeatherService() : new YrWeatherService(clock, env.apiBase);
 
+  // Klubber som er koblet til Syntriq-portalen bruker den også i demomodus (testkunden «Golf Test»).
+  const rpc = createRpc(env.syntriqUrl, env.syntriqKey);
+  const portal = new SyntriqPortalService(rpc, clock);
+  const safegolf = new SyntriqSafeGolfService(rpc, clock);
+
   if (!env.demoMode) {
     return {
       mode: "production",
@@ -36,10 +45,12 @@ function createServices(): Services {
       clubs,
       preferences,
       auth: new SupabaseAuthService(),
-      courseStatus: new SupabaseCourseStatusService(),
+      courseStatus: new SyntriqCourseStatusService(rpc, clubs, new SupabaseCourseStatusService()),
       messages: new SupabaseClubMessageService(),
       today: new SupabaseTodayService(),
       weather,
+      portal,
+      safegolf,
       demo: null,
     };
   }
@@ -52,10 +63,12 @@ function createServices(): Services {
     clubs,
     preferences,
     auth,
-    courseStatus: new MockCourseStatusService(store, clock),
+    courseStatus: new SyntriqCourseStatusService(rpc, clubs, new MockCourseStatusService(store, clock)),
     messages: new MockClubMessageService(clock),
     today: new MockTodayService(clock, clubs),
     weather,
+    portal,
+    safegolf,
     demo: { reset: () => store.clear(), setMember: (slug, member) => auth.setMembership(slug, member) },
   };
 }

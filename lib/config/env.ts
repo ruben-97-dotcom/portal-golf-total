@@ -11,6 +11,12 @@ export const env = {
   supabaseUrl,
   supabaseAnonKey,
   demoMode: process.env.NEXT_PUBLIC_DEMO_MODE === "true" || !supabaseUrl || !supabaseAnonKey,
+  /**
+   * Syntriq-portalen (Supabase). Den publiserbare nøkkelen er laget for å ligge i klienten; tilgangen styres av
+   * databasen. Brukes bare av klubber med `syntriq` i konfigurasjonen, også når resten av appen er i demomodus.
+   */
+  syntriqUrl: process.env.NEXT_PUBLIC_SYNTRIQ_URL || "https://mwbhevrybjlhzgsyrrwy.supabase.co",
+  syntriqKey: process.env.NEXT_PUBLIC_SYNTRIQ_KEY || "sb_publishable_Zm8PP9Wio3pFpbD3ky9ZMA_h8gMihRf",
   /** Adressen til vår server for /api/vaer. Tom på web (samme server); full adresse i Capacitor-appen. */
   apiBase: process.env.NEXT_PUBLIC_API_BASE ?? "",
   /** Fast demovær (den frittstående demofilen har ingen server). Ellers ekte vær fra Yr, også i demomodus. */

@@ -1,0 +1,98 @@
+"use client";
+import { useEffect } from "react";
+import { SafeGolfLogo } from "@/components/brand/SafeGolfLogo";
+import { useClub } from "@/components/club/ClubContext";
+import { DemoBadge } from "@/components/ui/DemoBadge";
+import { IconLock } from "@/components/ui/icons";
+import { useSharing } from "@/lib/hooks/useServices";
+import { useStatusBar } from "@/lib/hooks/useStatusBar";
+import { fmt } from "@/lib/i18n";
+import { useT } from "@/lib/i18n/useT";
+import { getServices } from "@/lib/services";
+import { LoadGate, useLoad } from "./parts";
+
+const REFRESH_MS = 15_000;
+const CARD = "rounded-[24px] border border-white/8 bg-sg-green-deep p-4";
+
+/**
+ * SafeGolf med anonym posisjonsdeling. Siden kjenner bare klubben, aldri hvem som bruker appen: ikke hent
+ * innlogging, kontakt eller bookinger hit (lib/domain/anonymousPosition.ts).
+ */
+export function LiveSafeGolfPage() {
+  const slug = useClub().syntriq!.slug;
+  const t = useT();
+  const s = t.live.safegolf;
+  const state = useSharing();
+  const [loaded, reload] = useLoad(slug, () => getServices().safegolf.overview(slug));
+  useStatusBar("--sg-green", "light");
+  useEffect(() => {
+    const id = setInterval(reload, REFRESH_MS);
+    return () => clearInterval(id);
+  }, [reload]);
+
+  const active = state === "on" || state === "outside" || state === "starting" || state === "error";
+  return (
+    <div className="min-h-dvh bg-sg-green font-sora text-sg-text" style={{ paddingBottom: "calc(130px + env(safe-area-inset-bottom))" }}>
+      <header className="flex items-center justify-between px-5 py-4" style={{ paddingTop: "calc(1rem + env(safe-area-inset-top))" }}>
+        <SafeGolfLogo variant="negativ" height={22} />
+        <DemoBadge tone="onPhoto" />
+      </header>
+      <main className="mx-auto flex max-w-xl flex-col gap-3 px-4">
+        <h1 className="m-0 px-1 text-[28px] leading-tight font-bold tracking-tight">{s.title}</h1>
+        <p className="m-0 px-1 text-[14px] text-sg-text-muted">{s.lead}</p>
+
+        <section className={`${CARD} flex flex-col gap-3`}>
+          <p role="status" className="m-0 flex items-center gap-2.5 text-[15px] font-semibold">
+            <span aria-hidden className={`h-3 w-3 flex-none rounded-full ${state === "on" ? "bg-sg-signal shadow-sg-dot" : active ? "bg-caution" : "bg-white/30"}`} />
+            {s.states[state]}
+          </p>
+          <button
+            type="button"
+            onClick={() => void (active ? getServices().safegolf.stop() : getServices().safegolf.start(slug))}
+            className={`min-h-[58px] rounded-full px-5 text-[16px] font-bold ${active ? "bg-white text-on-white" : "bg-sg-signal text-sg-green-deep"}`}
+          >
+            {active ? s.stop : s.start}
+          </button>
+          <p className="m-0 text-[12px] text-sg-text-muted">{s.keepOpen}</p>
+        </section>
+
+        <section className={CARD}>
+          <h2 className="m-0 flex items-center gap-2 text-[17px] font-bold">
+            <IconLock size={18} />
+            {s.privacyTitle}
+          </h2>
+          <ul className="mt-2 flex list-disc flex-col gap-1.5 pl-5 text-[14px] text-sg-text-muted">
+            {s.privacy.map((p) => (
+              <li key={p}>{p}</li>
+            ))}
+          </ul>
+        </section>
+
+        <LoadGate of={loaded} retry={reload}>
+          {(o) => (
+            <section className={CARD}>
+              <h2 className="m-0 text-[17px] font-bold">{s.now}</h2>
+              <p className="mt-2 mb-0 flex justify-between text-[14px]">
+                <span className="text-sg-text-muted">{s.people}</span>
+                <b className="tabular">{o?.peopleOut ?? 0}</b>
+              </p>
+              <h3 className="mt-3 mb-1 text-[14px] font-bold">{s.cameras}</h3>
+              {!o?.cameras.length ? (
+                <p className="m-0 text-[14px] text-sg-text-muted">{s.noCameras}</p>
+              ) : (
+                <ul className="flex flex-col gap-1.5 text-[14px]">
+                  {o.cameras.map((c, i) => (
+                    <li key={i} className="flex justify-between">
+                      <span className="text-sg-text-muted">{c.hole === null ? c.name : fmt(s.hole, { n: c.hole })}</span>
+                      <b className="font-semibold">{s.camera[c.status]}</b>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          )}
+        </LoadGate>
+      </main>
+    </div>
+  );
+}

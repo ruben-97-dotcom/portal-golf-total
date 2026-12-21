@@ -9,6 +9,11 @@ export async function requireModule(params: Promise<{ klubb: string }>, module: 
   return club;
 }
 
+/** Forhåndsvisningene med demodata (kvitteringer, butikk) finnes ikke hos klubber som er koblet til portalen. */
+export function previewParams(module?: ModuleId) {
+  return CLUBS.filter((c) => !c.syntriq && (!module || c.features.modules[module])).map((c) => ({ klubb: c.slug }));
+}
+
 /** Statiske sider bare for klubbene som har modulen. */
 export function paramsWithModule(module: ModuleId | "safegolf") {
   return CLUBS.filter((c) => (module === "safegolf" ? c.features.safegolf : c.features.modules[module])).map((c) => ({ klubb: c.slug }));

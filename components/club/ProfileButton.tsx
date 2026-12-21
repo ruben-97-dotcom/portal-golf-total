@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { initialsOf } from "@/lib/domain/clubs";
+import { IconUser } from "@/components/ui/icons";
 import { useAuth } from "@/lib/hooks/useServices";
 import { useT } from "@/lib/i18n/useT";
 import { getServices } from "@/lib/services";
@@ -17,6 +18,14 @@ export function ProfileButton() {
   const session = useAuth();
   const [busy, setBusy] = useState(false);
 
+  // Klubber som er koblet til portalen har ingen (simulert) innlogging: man booker med navn og telefon.
+  if (club.syntriq) {
+    return (
+      <Link href={`/${club.slug}/meg`} aria-label={t.me.title} className="glass grid h-10 w-10 place-items-center rounded-full">
+        <IconUser size={18} />
+      </Link>
+    );
+  }
   if (session === undefined) return <span className="h-10 w-10" />;
   if (session) {
     return (

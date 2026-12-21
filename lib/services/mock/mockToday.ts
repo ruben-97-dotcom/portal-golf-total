@@ -31,6 +31,8 @@ function nextWeekday(now: EpochMs, weekday: number, hour: number): EpochMs {
 }
 
 export function buildDemoToday(club: ClubConfig, profileId: string | null, now: EpochMs): TodaySummary {
+  // Klubber som er koblet til portalen skal aldri vise oppdiktede tall.
+  if (club.syntriq) return EMPTY;
   const m = club.features.modules;
   const summary: TodaySummary = { nextBooking: null, modules: {}, safegolf: club.features.safegolf ? (SAFEGOLF_DEMO[club.slug] ?? null) : null };
 

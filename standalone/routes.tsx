@@ -21,6 +21,9 @@ import { ShopPage } from "@/components/club/ShopPage";
 import { SimulatorPage } from "@/components/club/SimulatorPage";
 import { VtgBookedPage } from "@/components/club/VtgBookedPage";
 import { VtgPage } from "@/components/club/VtgPage";
+import { LiveBallsPage, LiveBookIndex, LiveCartPage, LiveCoursePage, LiveTimePage } from "@/components/live/BookingPages";
+import { LiveBookingsPage, LiveMePage } from "@/components/live/MyPages";
+import { LiveSafeGolfPage } from "@/components/live/LiveSafeGolfPage";
 import { ClubPicker } from "@/components/picker/ClubPicker";
 import { findClub } from "@/config/clubs";
 import type { ModuleId } from "@/lib/domain/types";
@@ -36,6 +39,8 @@ export function resolveRoute(path: string): ReactNode {
   if (!slug) return <ClubPicker />;
   const club = findClub(slug);
   if (!club) return <ClubPicker />;
+
+  if (club.syntriq) return <ClubShell club={club}>{resolveLive(section, sub)}</ClubShell>;
 
   let page: ReactNode = <ClubHome />;
   if (section === "book") {
@@ -59,4 +64,17 @@ export function resolveRoute(path: string): ReactNode {
     page = <ModulePlaceholder module={PAGES[section].module} phase={PAGES[section].phase} />;
   }
   return <ClubShell club={club}>{page}</ClubShell>;
+}
+
+/** Klubber som er koblet til portalen. Den frittstående demofilen er uten nett, så de viser «får ikke kontakt». */
+function resolveLive(section?: string, sub?: string): ReactNode {
+  if (section === "book") {
+    if (sub === "simulator" || sub === "protime") return <LiveTimePage kind={sub} />;
+    return sub === "golfbil" ? <LiveCartPage /> : <LiveBookIndex />;
+  }
+  if (section === "baller") return <LiveBallsPage />;
+  if (section === "kurs") return <LiveCoursePage />;
+  if (section === "meg") return sub === "bookinger" ? <LiveBookingsPage /> : <LiveMePage />;
+  if (section === "safegolf") return <LiveSafeGolfPage />;
+  return <ClubHome />;
 }

@@ -1,0 +1,151 @@
+"use client";
+import { useEffect, useState } from "react";
+import { useClub } from "@/components/club/ClubContext";
+import { CourseStatusCard } from "@/components/club/CourseStatusCard";
+import { AboutClub, SafeGolfRow } from "@/components/club/MePage";
+import { PageHeader } from "@/components/club/PageHeader";
+import { Screen } from "@/components/club/Screen";
+import { GlassCard } from "@/components/ui/GlassCard";
+import { GlassRow } from "@/components/ui/GlassRow";
+import { IconCalendar, IconCourse } from "@/components/ui/icons";
+import { PillButton, PillLink } from "@/components/ui/PillButton";
+import { SectionHeader } from "@/components/ui/SectionHeader";
+import { BookingRejected, canCancel, type Contact, type PortalBooking } from "@/lib/domain/portal";
+import type { EpochMs } from "@/lib/domain/types";
+import { formatKr } from "@/lib/format";
+import { useNow } from "@/lib/hooks/useServices";
+import { useT } from "@/lib/i18n/useT";
+import { getServices } from "@/lib/services";
+import { bookingWhen, LivePage, LoadGate, Note, useLoad } from "./parts";
+
+/** Meg → Bookinger mot portalen: det som er booket på denne telefonen, med status fra klubben. */
+export function LiveBookingsPage() {
+  const club = useClub();
+  const slug = club.syntriq!.slug;
+  const t = useT();
+  const s = t.live;
+  const now = useNow();
+  const [loaded, reload] = useLoad(slug, () => getServices().portal.mine(slug));
+  return (
+    <LivePage title={s.mine} lead={s.mineSub} back={`/${club.slug}/meg`} bottom="nav">
+      <LoadGate of={loaded} retry={reload}>
+        {(list) =>
+          now === undefined ? null : (
+            <>
+              {list.length === 0 && <Note>{s.mineEmpty}</Note>}
+              {list.map((b) => (
+                <BookingCard key={b.id} booking={b} now={now} onChange={reload} />
+              ))}
+            </>
+          )
+        }
+      </LoadGate>
+      <PillLink href={`/${club.slug}/book`} variant="glass" className="mt-1 self-start">{s.bookMore}</PillLink>
+    </LivePage>
+  );
+}
+
+function BookingCard({ booking: b, now, onChange }: { booking: PortalBooking; now: EpochMs; onChange: () => void }) {
+  const club = useClub();
+  const t = useT();
+  const s = t.live;
+  const [asking, setAsking] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function cancel() {
+    setBusy(true);
+    setError(null);
+    try {
+      await getServices().portal.cancel(club.syntriq!.slug, b.id);
+      setAsking(false);
+      onChange();
+    } catch (e) {
+      setError(e instanceof BookingRejected ? e.message : s.offline);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <GlassCard as="article" className={`flex flex-col gap-2.5 p-4 ${b.status === "bekreftet" ? "" : "opacity-70"}`}>
+      <div className="flex items-start justify-between gap-3">
+        <span className="flex min-w-0 flex-col gap-0.5">
+          <b className="text-[17px] font-semibold">{b.title}</b>
+          <span className="text-[13px] text-muted">{[bookingWhen(b, now, t.common), b.priceNok === null ? "" : formatKr(b.priceNok)].filter(Boolean).join(" · ")}</span>
+        </span>
+        <span className={`flex-none text-[13px] font-semibold ${b.status === "bekreftet" ? "text-sg-signal-soft" : "text-muted"}`}>{s.status[b.status]}</span>
+      </div>
+      {b.code && b.status === "bekreftet" && (
+        <span className="flex items-baseline justify-between text-[13px] text-muted">
+          {s.code}
+          <b className="text-[22px] font-bold tracking-[0.1em] text-white tabular">{b.code}</b>
+        </span>
+      )}
+      {error && <p role="alert" className="m-0 text-[13px]">{error}</p>}
+      {canCancel(b, now) ? (
+        asking ? (
+          <div className="flex gap-2">
+            <PillButton disabled={busy} onClick={cancel}>{busy ? s.sending : s.cancelSure}</PillButton>
+            <PillButton variant="glass" disabled={busy} onClick={() => setAsking(false)}>{s.cancelKeep}</PillButton>
+          </div>
+        ) : (
+          <PillButton variant="glass" className="self-start" onClick={() => setAsking(true)}>{s.cancel}</PillButton>
+        )
+      ) : (
+        b.type === "kurs" && b.status === "bekreftet" && <span className="text-[12px] text-muted">{s.askClub}</span>
+      )}
+    </GlassCard>
+  );
+}
+
+/** Meg for klubber som er koblet til portalen. Ingen konto ennå (Vipps Login), så ingen oppdiktet medlemsprofil. */
+export function LiveMePage() {
+  const club = useClub();
+  const t = useT();
+  const s = t.live;
+  const [contact, setContact] = useState<Contact | null>(null);
+  useEffect(() => setContact(getServices().portal.contact()), []);
+  return (
+    <Screen>
+      <PageHeader title={t.me.title} sub={s.meSub} right={null} />
+      <main className="flex flex-col gap-3 px-4">
+        <GlassCard className="px-3.5">
+          <GlassRow href={`/${club.slug}/meg/bookinger`} icon={IconCalendar} title={s.mine} sub={s.mineSub} last />
+        </GlassCard>
+        <GlassCard className="flex flex-col items-start gap-2 p-4 text-[14px]">
+          <h2 className="m-0 text-[17px] font-semibold">{s.details}</h2>
+          {contact?.name ? (
+            <>
+              <span className="text-muted">
+                {contact.name}
+                <br />
+                {contact.phone}
+                <br />
+                {contact.email}
+              </span>
+              <PillButton
+                variant="glass"
+                onClick={() => {
+                  getServices().portal.forgetContact();
+                  setContact(null);
+                }}
+              >
+                {s.forget}
+              </PillButton>
+            </>
+          ) : (
+            <span className="text-muted">{s.detailsNone}</span>
+          )}
+        </GlassCard>
+        {club.features.safegolf && <SafeGolfRow sub={t.live.safegolf.privacyTitle} />}
+        <SectionHeader title={t.me.clubSection} className="mt-3" />
+        <CourseStatusCard />
+        <GlassCard className="px-3.5">
+          <GlassRow href="/?velg=1" icon={IconCourse} title={t.me.switchClub} sub={club.name} last />
+        </GlassCard>
+        <AboutClub />
+      </main>
+    </Screen>
+  );
+}

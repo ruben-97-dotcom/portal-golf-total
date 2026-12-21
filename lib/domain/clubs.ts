@@ -37,6 +37,7 @@ export interface NearestClub {
 export function nearestClub(clubs: ClubConfig[], position: LatLng): NearestClub | null {
   let best: NearestClub | null = null;
   for (const club of clubs) {
+    if (club.test) continue;
     const meters = haversine(position, club.location);
     if (!best || meters < best.meters) best = { club, meters };
   }

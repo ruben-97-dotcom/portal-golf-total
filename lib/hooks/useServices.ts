@@ -10,7 +10,7 @@ import type { AuthSession, ClubMessage, CourseConditions, EpochMs, LatLng, Today
 import { offerAccess, type OfferAccess } from "@/lib/domain/membership";
 import type { Weather } from "@/lib/domain/weather";
 import { getServices } from "@/lib/services";
-import type { ThemeChoice } from "@/lib/services/types";
+import type { ShareState, ThemeChoice } from "@/lib/services/types";
 
 const noop = () => () => {};
 const undef = () => undefined;
@@ -87,4 +87,10 @@ export function useNow(everyMs = 30_000): EpochMs | undefined {
     return () => clearInterval(id);
   }, [everyMs]);
   return now;
+}
+
+/** Om telefonen deler (anonym) posisjon med SafeGolf nå. */
+export function useSharing(): ShareState {
+  const { safegolf } = getServices();
+  return useSyncExternalStore(safegolf.subscribe.bind(safegolf), () => safegolf.snapshot(), () => "off");
 }

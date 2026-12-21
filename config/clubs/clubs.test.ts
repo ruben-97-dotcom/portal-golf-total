@@ -6,14 +6,18 @@ import { MODULE_IDS } from "@/lib/domain/types";
 import { CLUBS, findClub } from "./index";
 
 describe("klubbkonfigurasjonen", () => {
-  it("har de fire demoklubbene med unike slugs", () => {
-    expect(CLUBS.map((c) => c.slug)).toEqual(["nordvegen", "haugaland", "karmoy", "sola"]);
+  it("har de fire demoklubbene og testkunden med unike slugs", () => {
+    expect(CLUBS.map((c) => c.slug)).toEqual(["nordvegen", "haugaland", "karmoy", "sola", "golf-test"]);
     expect(findClub("sola")?.name).toBe("Sola Golfklubb");
     expect(findClub("solastranden")).toBeUndefined();
   });
 
-  it("har SafeGolf bare hos Nordvegen og Haugaland", () => {
-    expect(CLUBS.filter((c) => c.features.safegolf).map((c) => c.slug)).toEqual(["nordvegen", "haugaland"]);
+  it("har SafeGolf bare hos Nordvegen, Haugaland og testkunden", () => {
+    expect(CLUBS.filter((c) => c.features.safegolf).map((c) => c.slug)).toEqual(["nordvegen", "haugaland", "golf-test"]);
+  });
+
+  it("er bare testkunden koblet til Syntriq-portalen (ekte klubber kobles på når klubben har bestemt det)", () => {
+    expect(CLUBS.filter((c) => c.syntriq).map((c) => c.slug)).toEqual(["golf-test"]);
   });
 
   for (const club of CLUBS) {

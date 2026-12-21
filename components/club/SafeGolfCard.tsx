@@ -3,7 +3,7 @@ import Link from "next/link";
 import { SafeGolfLight } from "@/components/brand/SafeGolfLight";
 import { SafeGolfLogo } from "@/components/brand/SafeGolfLogo";
 import { IconArrowRight } from "@/components/ui/icons";
-import { useToday } from "@/lib/hooks/useServices";
+import { useSharing, useToday } from "@/lib/hooks/useServices";
 import { fmt } from "@/lib/i18n";
 import { useT } from "@/lib/i18n/useT";
 import { useClub } from "./ClubContext";
@@ -17,11 +17,15 @@ export function SafeGolfCard({ short = false }: { short?: boolean } = {}) {
   const club = useClub();
   const t = useT();
   const today = useToday(club.slug);
+  const sharing = useSharing();
   const live = today?.safegolf?.camerasLive;
   return (
     <section aria-label={t.safegolf.title} className={`${short ? "" : "mt-1 "}flex flex-col gap-3 rounded-[28px] border border-white/8 bg-sg-glass px-4 pt-[18px] pb-4 font-sora text-sg-text shadow-card blur-bar`}>
       <div className="flex items-center justify-between gap-3">
         <SafeGolfLogo variant="negativ" height={20} />
+        {(sharing === "on" || sharing === "outside") && (
+          <span className="rounded-full bg-sg-signal px-2.5 py-1 text-[11px] font-bold text-sg-green-deep">{t.live.safegolf.sharingChip}</span>
+        )}
         {live !== undefined && (
           <span className="inline-flex items-center gap-1.5 rounded-full bg-sg-signal-tint px-2.5 py-1 text-[11px] font-bold text-sg-signal-soft">
             <span aria-hidden className="h-[7px] w-[7px] rounded-full bg-sg-signal shadow-sg-dot" />

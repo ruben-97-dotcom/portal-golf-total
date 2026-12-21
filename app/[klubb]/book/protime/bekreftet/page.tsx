@@ -1,8 +1,8 @@
 import { ProBookedPage } from "@/components/club/ProBookedPage";
-import { paramsWithModule, requireModule } from "@/lib/requireModule";
+import { previewParams, requireModule } from "@/lib/requireModule";
 
 export const dynamicParams = false;
-export const generateStaticParams = () => paramsWithModule("protime");
+export const generateStaticParams = () => previewParams("protime");
 
 /** Protimen er booket (forhåndsvisning med demodata). */
 export default async function Page({ params }: { params: Promise<{ klubb: string }> }) {

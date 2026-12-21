@@ -139,6 +139,14 @@ export interface ClubConfig {
   proLessons?: ProLesson[];
   /** VTG-kurset, eller ingen (da brukes demodata). */
   vtg?: ClubVtg;
+  /**
+   * Klubben er koblet til Syntriq-portalen (slug-en den har der). Da går booking, baller, kurs og banestatus mot
+   * portalen i stedet for demodata. Klubben må også ha modulen `golf_clubkey` på i portalen. Sett ALDRI dette på en
+   * ekte klubb uten at klubben har bestemt det.
+   */
+  syntriq?: { slug: string };
+  /** Testkunde, ikke en ekte klubb: merkes i appen, er aldri «nærmeste klubb» og er skjult i klubbvelgeren i drift. */
+  test?: boolean;
 }
 
 /* ------------------------------------------------------------- banestatus */

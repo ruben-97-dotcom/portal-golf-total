@@ -250,7 +250,7 @@ function Member() {
 }
 
 /** SafeGolf-raden i SafeGolf sitt uttrykk (Sora, mørkegrønt). Bare SafeGolf-klubber. */
-function SafeGolfRow({ sub }: { sub: string }) {
+export function SafeGolfRow({ sub }: { sub: string }) {
   const club = useClub();
   const t = useT();
   return (
@@ -268,7 +268,7 @@ function SafeGolfRow({ sub }: { sub: string }) {
 }
 
 /** Om klubben: adresse, nettsiden og kreditering av været (Yr). */
-function AboutClub() {
+export function AboutClub() {
   const club = useClub();
   const t = useT();
   const address = [club.address.street, [club.address.postalCode, club.address.city].filter(Boolean).join(" ")].filter(Boolean).join(", ");

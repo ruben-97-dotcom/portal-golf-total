@@ -3,12 +3,13 @@
  * men formen er den samme. Ett flagg per klubb styrer SafeGolf: `features.safegolf`.
  */
 import type { ClubConfig } from "@/lib/domain/types";
+import { golfTest } from "./golfTest";
 import { haugaland } from "./haugaland";
 import { karmoy } from "./karmoy";
 import { nordvegen } from "./nordvegen";
 import { sola } from "./sola";
 
-export const CLUBS: readonly ClubConfig[] = [nordvegen, haugaland, karmoy, sola];
+export const CLUBS: readonly ClubConfig[] = [nordvegen, haugaland, karmoy, sola, golfTest];
 
 export function findClub(slug: string): ClubConfig | undefined {
   return CLUBS.find((c) => c.slug === slug);

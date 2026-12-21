@@ -1,0 +1,101 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it, vi } from "vitest";
+import { createRpc, type Rpc } from "@/lib/services/real/syntriqClient";
+import { SyntriqSafeGolfService, type PositionSource } from "@/lib/services/real/syntriqSafeGolf";
+import { buildPing, MAX_SHARE_MS, type PositionFix } from "./anonymousPosition";
+
+const FIX: PositionFix = { lat: 59.41384912, lng: 5.26801234, accuracyM: 4.6 };
+const FIELDS = ["p_accuracy", "p_consent", "p_hole", "p_kind", "p_lat", "p_lng", "p_session", "p_tenant"];
+
+function setup(pingReply: unknown = { ok: true }) {
+  let now = 1_000_000;
+  let onFix: (f: PositionFix) => void = () => {};
+  let onError: (d: boolean) => void = () => {};
+  const unwatch = vi.fn();
+  const calls: { fn: string; args: Record<string, unknown> }[] = [];
+  const rpc: Rpc = async (fn, args) => {
+    calls.push({ fn, args: args as Record<string, unknown> });
+    if (fn === "public_clubkey_klubb") return { ok: true, safegolf_klubb: "klubb-1" };
+    return fn === "sg_app_ping" ? pingReply : null;
+  };
+  const source: PositionSource = { watch: (f, e) => ((onFix = f), (onError = e), unwatch) };
+  let n = 0;
+  const s = new SyntriqSafeGolfService(rpc, { now: () => now }, source, () => `nokkel-${++n}`);
+  const flush = () => new Promise((r) => setTimeout(r, 0));
+  return { s, calls, unwatch, flush, fix: () => onFix(FIX), deny: () => onError(true), pass: (ms: number) => (now += ms), pings: () => calls.filter((c) => c.fn === "sg_app_ping") };
+}
+
+describe("SafeGolf-posisjonen er anonym", () => {
+  it("sender nøyaktig disse feltene, og ingen av dem peker på en person", () => {
+    const ping = buildPing("k", "klubb", FIX);
+    expect(Object.keys(ping).sort()).toEqual(FIELDS);
+    expect([ping.p_lat, ping.p_lng, ping.p_kind]).toEqual([59.41385, 5.26801, "spiller"]);
+  });
+
+  it("koden som bygger og sender posisjonen kjenner verken konto, kontakt, booking eller lagring", () => {
+    for (const f of ["lib/domain/anonymousPosition.ts", "lib/services/real/syntriqSafeGolf.ts", "lib/services/real/syntriqClient.ts"]) {
+      const src = readFileSync(join(process.cwd(), f), "utf8");
+      const imports = [...src.matchAll(/from "([^"]+)"/g)].map((m) => m[1]);
+      const allowed = ["./types", "../types", "./syntriqClient", "@/lib/domain/types", "@/lib/domain/anonymousPosition"];
+      expect(imports.filter((i) => !allowed.includes(i!))).toEqual([]);
+      const code = src.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "");
+      expect(code).not.toMatch(/profile|session\b(?!:)|AuthService|Contact|phone|email|localStorage|sessionStorage|document\.cookie|authorization/i);
+    }
+  });
+
+  it("kallet har verken informasjonskapsler, innlogging eller henvisningsadresse", async () => {
+    const f = vi.fn(async (_url: string | URL | Request, _init?: RequestInit) => new Response("null"));
+    await createRpc("https://x", "offentlig", f as typeof fetch)("sg_app_ping", buildPing("k", "c", FIX));
+    const init = f.mock.calls[0]![1]!;
+    expect(init.credentials).toBe("omit");
+    expect(init.referrerPolicy).toBe("no-referrer");
+    expect(Object.keys(init.headers as object).sort()).toEqual(["apikey", "content-type"]);
+  });
+
+  it("får ny nøkkel hver gang man deler, og sletter punktet når man stopper", async () => {
+    const t = setup();
+    await t.s.start("golf-test");
+    t.fix();
+    await t.flush();
+    expect(t.s.snapshot()).toBe("on");
+    await t.s.stop();
+    expect(t.unwatch).toHaveBeenCalled();
+    expect(t.calls.at(-1)).toEqual({ fn: "sg_player_stop", args: { p_session: "nokkel-1" } });
+    t.pass(60_000);
+    t.fix(); // etter stopp sendes ingenting
+    await t.flush();
+    expect(t.pings()).toHaveLength(1);
+    await t.s.start("golf-test");
+    t.fix();
+    await t.flush();
+    expect(t.pings().map((p) => p.args.p_session)).toEqual(["nokkel-1", "nokkel-2"]);
+  });
+
+  it("sender høyst hvert tiende sekund og stopper av seg selv", async () => {
+    const t = setup();
+    await t.s.start("golf-test");
+    t.fix();
+    t.fix();
+    await t.flush();
+    expect(t.pings()).toHaveLength(1);
+    t.pass(MAX_SHARE_MS);
+    t.fix();
+    await t.flush();
+    expect(t.pings()).toHaveLength(1);
+    expect(t.s.snapshot()).toBe("off");
+  });
+
+  it("deler ikke uten tillatelse, og sier fra når man er utenfor banen", async () => {
+    const t = setup();
+    await t.s.start("golf-test");
+    t.deny();
+    await t.flush();
+    expect(t.s.snapshot()).toBe("denied");
+    const u = setup({ ok: false, reason: "utenfor_banen" });
+    await u.s.start("golf-test");
+    u.fix();
+    await u.flush();
+    expect(u.s.snapshot()).toBe("outside");
+  });
+});
