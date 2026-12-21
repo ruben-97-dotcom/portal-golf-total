@@ -193,11 +193,11 @@ også i `standalone/routes.tsx`.
 6. Banestatus fra admin, push/banner, lynvarsel (SafeGolf), feilmelding til greenkeeper.
 7. SafeGolf-fanen kopiert fra Fairview inn i `modules/safegolf/` (commit-hash i README der).
 8. Klubbadmin og «Meg».
-Etter Stripe-oppsettet, avtalt med Ruben (revisor, ser over rapportene før noen klubb får dem):
+Etter Stripe-oppsettet, avtalt med eieren (som ser over rapportene før noen klubb får dem):
 - **Økonomi-side i kundeportalen:** inntekter per måned, fordelt på Clubkey og nettsiden, og på golfbiler, simulator, protimer,
   kurs og baller. Én enkel månedsrapport med alle salg og refusjoner, som klubben laster ned til revisor.
 - **Kobling til regnskapssystemene** (Tripletex, Fiken, PowerOffice Go, Visma): salgene overføres automatisk. Vilkår og API må
-  sjekkes per system. Ikke bygg kassaoppgjør eller daglig signering: det skal være enkelt. Åpent spørsmål til Ruben: salg som
+  sjekkes per system. Ikke bygg kassaoppgjør eller daglig signering: det skal være enkelt. Åpent spørsmål til eieren: salg som
   leveres samme dag, f.eks. rangeballer.
 - **Nettsidene** tar betalt med den samme Stripe-koblingen.
 
