@@ -196,4 +196,6 @@ Modulene som ikke er bygd ennå viser `ComingSoon` med fasenummeret. Disse er fo
   rett til betalingen (`/butikk/kjop?tilbud=rangekort`, OfferCheckoutPage).
 - Meg → Bookinger (`/meg/bookinger`): kommende bookinger; golfbilen har «Legg til mat og drikke»
   (`/meg/bookinger/mat?id=`) til 24 timer før start, etter det står det at det er for sent.
+- Butikk hos koblede klubber (Golf Test): fanen er i menyen, men siden (`LiveShopPage`) viser «Kommer snart». Salg via
+  portalen bygges i et senere steg (sammen med betaling).
 Kafé og proshop (fase 3) ligger på `/kafe`; Kafé-kortet på forsiden går dit.

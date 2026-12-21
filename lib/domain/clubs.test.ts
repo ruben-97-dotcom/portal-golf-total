@@ -43,7 +43,7 @@ describe("nearestClub", () => {
 describe("navTabs", () => {
   it("viser SafeGolf-fanen bare for SafeGolf-klubber", () => {
     expect(navTabs(by("nordvegen"))).toEqual(["home", "book", "shop", "safegolf", "me"]);
-    expect(navTabs(by("karmoy"))).toEqual(["home", "book", "me"]);
+    expect(navTabs(by("karmoy"))).toEqual(["home", "book", "shop", "me"]);
     expect(navTabs(by("sola"))).toEqual(["home", "book", "shop", "me"]);
   });
 
@@ -69,7 +69,8 @@ describe("forsiden", () => {
   it("setter SafeGolf midt i bunnmenyen, og bare for SafeGolf-klubber", () => {
     expect(navTabsInBar(by("nordvegen"))).toEqual(["home", "book", "safegolf", "shop", "me"]);
     expect(navTabsInBar(by("sola"))).toEqual(["home", "book", "shop", "me"]);
-    expect(navTabsInBar(by("karmoy"))).toEqual(["home", "book", "me"]);
+    expect(navTabsInBar(by("karmoy"))).toEqual(["home", "book", "shop", "me"]);
+    expect(navTabsInBar(by("golf-test"))).toEqual(["home", "book", "safegolf", "shop", "me"]);
   });
 
   it("lager initialer", () => {

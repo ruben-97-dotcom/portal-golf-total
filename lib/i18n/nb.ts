@@ -679,6 +679,13 @@ export const nb = {
     loading: "Henter …",
     offline: "Vi får ikke kontakt med klubben nå. Sjekk nettet og prøv igjen.",
     retry: "Prøv igjen",
+    butikk: {
+      title: "Butikk",
+      lead: "Pakker, klippekort og varer fra klubben.",
+      soon: "Kommer snart",
+      soonText: "Butikken er ikke åpnet ennå. Rangeballer kjøper du under Rangeballer.",
+      balls: "Til rangeballer",
+    },
     simulator: { title: "Simulator", lead: "Velg dag, tid og simulator." },
     protime: { title: "Protime", lead: "Velg dag og tid hos klubbens pro." },
     golfbil: { title: "Golfbil", lead: "Velg dag og når dere vil hente bilen." },

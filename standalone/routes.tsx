@@ -23,6 +23,7 @@ import { VtgBookedPage } from "@/components/club/VtgBookedPage";
 import { VtgPage } from "@/components/club/VtgPage";
 import { LiveBallsPage, LiveBookIndex, LiveCartPage, LiveCoursePage, LiveTimePage } from "@/components/live/BookingPages";
 import { LiveBookingsPage, LiveMePage } from "@/components/live/MyPages";
+import { LiveShopPage } from "@/components/live/LiveShopPage";
 import { LiveSafeGolfPage } from "@/components/live/LiveSafeGolfPage";
 import { ClubPicker } from "@/components/picker/ClubPicker";
 import { findClub } from "@/config/clubs";
@@ -75,6 +76,7 @@ function resolveLive(section?: string, sub?: string): ReactNode {
   if (section === "baller") return <LiveBallsPage />;
   if (section === "kurs") return <LiveCoursePage />;
   if (section === "meg") return sub === "bookinger" ? <LiveBookingsPage /> : <LiveMePage />;
+  if (section === "butikk") return <LiveShopPage />;
   if (section === "safegolf") return <LiveSafeGolfPage />;
   return <ClubHome />;
 }

@@ -58,14 +58,14 @@ const BOOKING_MODULES: ModuleId[] = ["simulator", "golfbil", "scooter", "protime
 
 /**
  * Fanene i bunnmenyen: Hjem · Book · Butikk · (SafeGolf) · Meg.
- * Book og Butikk vises bare når klubben har noe der. SafeGolf vises bare for SafeGolf-klubber –
+ * Book og Butikk vises bare når klubben har noe der (butikken selger også rangeballer og klippekort). SafeGolf vises bare for SafeGolf-klubber –
  * klubber uten SafeGolf ser ingen spor av den.
  */
 export function navTabs(club: ClubConfig): NavTab[] {
   const m = club.features.modules;
   const tabs: NavTab[] = ["home"];
   if (BOOKING_MODULES.some((b) => m[b])) tabs.push("book");
-  if (m.butikk) tabs.push("shop");
+  if (m.butikk || m.ballmaskin) tabs.push("shop");
   if (club.features.safegolf) tabs.push("safegolf");
   tabs.push("me");
   return tabs;
