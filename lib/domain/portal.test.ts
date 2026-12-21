@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canCancel, contactProblem, osloTime, parseBalls, parseBooking, parseCartDay, parseCourses, parseCourseStatus, parseTimeResources, startOptions } from "./portal";
+import { canCancel, contactProblem, osloTime, parseBalls, parseBooking, parseCartDay, parseCourses, parseCourseStatus, parseTimeResources, startOptions, parsePaymentMode } from "./portal";
 
 const sim = (id: string, opptatt: unknown[] = [], slag = "simulator") => ({
   id, type: "ressurs", tittel: id, data: { slag, pris: 250, apner: "20:00", stenger: "23:00", slot_min: 60, paamelding: true }, opptatt,
@@ -76,4 +76,14 @@ it("kontaktfeltene", () => {
   expect(contactProblem({ ...ok, name: " " })).toBe("name");
   expect(contactProblem({ ...ok, phone: "12" })).toBe("phone");
   expect(contactProblem({ ...ok, email: "a@b" })).toBe("email");
+});
+
+it("betalte bookinger kan avbestilles til 24 timer før, ubetalte til start", () => {
+  const h = 3_600_000;
+  const b = (raw: object) => parseBooking({ id: "1", type: "tid", starter: new Date(30 * h).toISOString(), status: "bekreftet", ...raw });
+  expect(canCancel(b({ betaling: "betalt" }), 5 * h)).toBe(true);
+  expect(canCancel(b({ betaling: "betalt" }), 7 * h)).toBe(false);
+  expect(canCancel(b({}), 29 * h)).toBe(true);
+  expect(b({ kan_betales: true, betaling: "tull" })).toMatchObject({ canPay: true, payment: null });
+  expect([{ aktiv: true, betaling: true }, { aktiv: true, testbetaling: true }, { aktiv: true }, { betaling: true }].map(parsePaymentMode)).toEqual(["app", "test", "club", "club"]);
 });

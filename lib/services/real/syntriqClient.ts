@@ -4,6 +4,27 @@ export type Rpc = (fn: string, args: object, opts?: { keepalive?: boolean }) => 
 /** Portalen svarte ikke, eller avviste kallet. Årsaken vises aldri rått til brukeren. */
 export class PortalUnavailable extends Error {}
 
+/** Serverfunksjonen for betaling (supabase/functions/clubkey-betaling). Avslag kommer som `{ ok: false, error }`. */
+export type PayApi = (body: object) => Promise<Record<string, unknown>>;
+
+export function createPayApi(url: string, key: string, doFetch: typeof fetch = (...a) => fetch(...a)): PayApi {
+  return async (body) => {
+    try {
+      const res = await doFetch(`${url}/functions/v1/clubkey-betaling`, {
+        method: "POST",
+        headers: { "content-type": "application/json", apikey: key },
+        body: JSON.stringify(body),
+        credentials: "omit",
+        referrerPolicy: "no-referrer",
+        cache: "no-store",
+      });
+      return (await res.json()) as Record<string, unknown>;
+    } catch {
+      throw new PortalUnavailable("betaling");
+    }
+  };
+}
+
 /**
  * Kallene er anonyme for portalen: ingen informasjonskapsler, ingen innlogging, ingen henvisningsadresse.
  * Skal det en dag sendes en brukers innlogging til bookingen, lag en EGEN klient. Aldri i denne: SafeGolf bruker den.

@@ -7,7 +7,7 @@
  */
 import type { AuthSession, ClubConfig, ClubMessage, CourseConditions, EpochMs, LatLng, TodaySummary } from "@/lib/domain/types";
 import type { SafeGolfOverview } from "@/lib/domain/anonymousPosition";
-import type { BallProduct, CartDay, Contact, PortalBooking, PortalCourse, TimeKind, TimeResource } from "@/lib/domain/portal";
+import type { BallProduct, CartDay, Contact, PortalBooking, PortalCourse, TimeKind, TimeResource, PaymentMode, PaymentStatus } from "@/lib/domain/portal";
 import type { Weather } from "@/lib/domain/weather";
 
 export type Unsubscribe = () => void;
@@ -84,6 +84,12 @@ export interface WeatherService {
  * Klubben ser bookingene i portalen sammen med dem fra nettsiden. Feiler med en melding fra portalen
  * (`BookingRejected`, kan vises) eller når portalen ikke svarer.
  */
+export interface PaymentStart {
+  id: string;
+  /** Betalingssiden. null når det ikke er noe å betale lenger (allerede betalt). */
+  url: string | null;
+}
+
 export interface PortalService {
   times(portalSlug: string, kind: TimeKind): Promise<TimeResource[]>;
   /** null når klubben ikke leier ut golfbil på nett. `date`: «2027-06-01». */
@@ -93,11 +99,18 @@ export interface PortalService {
   bookTime(portalSlug: string, resource: TimeResource, date: string, startMin: number, contact: Contact): Promise<PortalBooking>;
   bookCart(portalSlug: string, date: string, start: string, contact: Contact): Promise<PortalBooking>;
   bookCourse(portalSlug: string, courseId: string, contact: Contact): Promise<PortalBooking>;
-  /** Testkjøp (bare testkunden). Ekte kjøp kommer med Vipps. Svaret har koden til ballmaskinen. */
+  /** Testkjøp (bare testkunden, til Stripe er koblet til). Svaret har koden til ballmaskinen. */
   buyBalls(portalSlug: string, productId: string): Promise<PortalBooking>;
   /** Bookingene gjort på denne telefonen, med status fra portalen. null når klubben har slått av Clubkey. */
   mine(portalSlug: string): Promise<PortalBooking[] | null>;
-  cancel(portalSlug: string, bookingId: string): Promise<void>;
+  /** Avbestill. Er bookingen betalt, betales pengene tilbake. */
+  cancel(portalSlug: string, booking: PortalBooking): Promise<void>;
+  paymentMode(portalSlug: string): Promise<PaymentMode>;
+  /** Betal en booking. Åpner Stripe hos klubben; `returnPath` er siden man kommer tilbake til. */
+  pay(portalSlug: string, bookingId: string, returnPath: string): Promise<PaymentStart>;
+  /** Kjøp baller. Koden kommer først når betalingen er bekreftet. */
+  payBalls(portalSlug: string, productId: string, returnPath: string): Promise<PaymentStart>;
+  paymentStatus(paymentId: string): Promise<{ status: PaymentStatus; bookingId: string }>;
   /** Navn, telefon og e-post fra forrige booking, husket på telefonen. */
   contact(): Contact;
   forgetContact(): void;

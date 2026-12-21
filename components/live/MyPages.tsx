@@ -16,7 +16,7 @@ import { formatKr } from "@/lib/format";
 import { useNow } from "@/lib/hooks/useServices";
 import { useT } from "@/lib/i18n/useT";
 import { getServices } from "@/lib/services";
-import { bookingWhen, LivePage, LoadGate, Note, useLoad } from "./parts";
+import { bookingWhen, LivePage, LoadGate, Note, PayButton, useLoad } from "./parts";
 
 /** Meg → Bookinger mot portalen: det som er booket på denne telefonen, med status fra klubben. */
 export function LiveBookingsPage() {
@@ -59,7 +59,7 @@ function BookingCard({ booking: b, now, onChange }: { booking: PortalBooking; no
     setBusy(true);
     setError(null);
     try {
-      await getServices().portal.cancel(club.syntriq!.slug, b.id);
+      await getServices().portal.cancel(club.syntriq!.slug, b);
       setAsking(false);
       onChange();
     } catch (e) {
@@ -78,6 +78,8 @@ function BookingCard({ booking: b, now, onChange }: { booking: PortalBooking; no
         </span>
         <span className={`flex-none text-[13px] font-semibold ${b.status === "bekreftet" ? "text-sg-signal-soft" : "text-muted"}`}>{s.status[b.status]}</span>
       </div>
+      {b.payment && b.payment !== "avbrutt" && <span className="text-[13px] font-semibold">{s.pay.states[b.payment]}</span>}
+      {b.canPay && <PayButton start={(back) => getServices().portal.pay(club.syntriq!.slug, b.id, back)} label={s.pay.now} />}
       {b.code && b.status === "bekreftet" && (
         <span className="flex items-baseline justify-between text-[13px] text-muted">
           {s.code}
@@ -88,14 +90,19 @@ function BookingCard({ booking: b, now, onChange }: { booking: PortalBooking; no
       {canCancel(b, now) ? (
         asking ? (
           <div className="flex gap-2">
-            <PillButton disabled={busy} onClick={cancel}>{busy ? s.sending : s.cancelSure}</PillButton>
+            <PillButton disabled={busy} onClick={cancel}>{busy ? s.sending : b.payment === "betalt" ? s.pay.cancelRefund : s.cancelSure}</PillButton>
             <PillButton variant="glass" disabled={busy} onClick={() => setAsking(false)}>{s.cancelKeep}</PillButton>
           </div>
         ) : (
           <PillButton variant="glass" className="self-start" onClick={() => setAsking(true)}>{s.cancel}</PillButton>
         )
       ) : (
-        b.type === "kurs" && b.status === "bekreftet" && <span className="text-[12px] text-muted">{s.askClub}</span>
+        b.status === "bekreftet" &&
+        (b.type === "kurs" ? (
+          <span className="text-[12px] text-muted">{s.askClub}</span>
+        ) : (
+          b.type !== "baller" && b.payment === "betalt" && b.startsAt !== null && b.startsAt > now && <span className="text-[12px] text-muted">{s.pay.tooLate}</span>
+        ))
       )}
     </GlassCard>
   );

@@ -4,9 +4,9 @@
  *
  * Telefonen beholder en hemmelig nøkkel per booking (for å se og avbestille den). Ingen konto trengs.
  */
-import { BookingRejected, isoDate, osloTime, parseBalls, parseBooking, parseCartDay, parseCourses, parseTimeResources, type Contact, type PortalBooking, type TimeKind, type TimeResource } from "@/lib/domain/portal";
-import type { Clock, PortalService } from "../types";
-import { PortalUnavailable, type Rpc } from "./syntriqClient";
+import { BookingRejected, parsePayment, parsePaymentMode, isoDate, osloTime, parseBalls, parseBooking, parseCartDay, parseCourses, parseTimeResources, type Contact, type PaymentMode, type PortalBooking, type TimeKind, type TimeResource } from "@/lib/domain/portal";
+import type { Clock, PaymentStart, PortalService } from "../types";
+import { PortalUnavailable, type PayApi, type Rpc } from "./syntriqClient";
 
 export interface KeyValue {
   get(key: string): string | null;
@@ -40,6 +40,9 @@ export class SyntriqPortalService implements PortalService {
     private rpc: Rpc,
     private clock: Clock,
     private storage: KeyValue = browserStorage,
+    private payApi: PayApi = async () => ({}),
+    /** Der betalingen sender folk tilbake: denne siden, eller webadressen når dette er mobilappen. */
+    private webOrigin: () => string = () => window.location.origin,
   ) {}
 
   private json<T>(key: string, fallback: T): T {
@@ -79,11 +82,18 @@ export class SyntriqPortalService implements PortalService {
     return parseBalls(await this.rpc("public_clubkey_baller", { p_slug: slug }));
   }
 
+  private receipts(slug: string) {
+    return this.json<Receipt[]>(`clubkey.bookinger.${slug}`, []);
+  }
+  private remember(slug: string, r: { id?: unknown; nokkel?: unknown }) {
+    if (typeof r.id !== "string" || typeof r.nokkel !== "string") return;
+    this.storage.set(`clubkey.bookinger.${slug}`, JSON.stringify([...this.receipts(slug), { id: r.id, nokkel: r.nokkel }].slice(-100)));
+  }
+
   private async order(slug: string, fn: string, args: object, contact?: Contact): Promise<PortalBooking> {
     const r = (await this.rpc(fn, { p_slug: slug, ...args })) as { ok?: boolean; error?: string; id?: string; nokkel?: string } | null;
     if (!r?.ok) throw r?.error ? new BookingRejected(r.error) : new PortalUnavailable(fn);
-    const key = `clubkey.bookinger.${slug}`;
-    if (r.id && r.nokkel) this.storage.set(key, JSON.stringify([...this.json<Receipt[]>(key, []), { id: r.id, nokkel: r.nokkel }].slice(-100)));
+    this.remember(slug, r);
     if (contact) this.storage.set("clubkey.kontakt", JSON.stringify(contact));
     return parseBooking(r);
   }
@@ -108,15 +118,46 @@ export class SyntriqPortalService implements PortalService {
   }
 
   async mine(slug: string): Promise<PortalBooking[] | null> {
-    const keys = this.json<Receipt[]>(`clubkey.bookinger.${slug}`, []);
+    const keys = this.receipts(slug);
     if (!keys.length) return [];
     const r = (await this.rpc("public_clubkey_mine", { p_slug: slug, p_nokler: keys })) as { ok?: boolean; bestillinger?: unknown[] } | null;
     if (!r?.ok) return this.whenOn(slug, Promise.reject(new PortalUnavailable("public_clubkey_mine")), null);
     return (r.bestillinger ?? []).map(parseBooking);
   }
-  async cancel(slug: string, id: string) {
-    const nokkel = this.json<Receipt[]>(`clubkey.bookinger.${slug}`, []).find((k) => k.id === id)?.nokkel ?? "";
+  private key(slug: string, id: string) {
+    return this.receipts(slug).find((k) => k.id === id)?.nokkel ?? "";
+  }
+  async cancel(slug: string, { id, payment }: PortalBooking) {
+    const nokkel = this.key(slug, id);
+    if (payment === "betalt") return void (await this.payCall({ action: "avbestill", slug, bestilling: id, nokkel }));
     const r = (await this.rpc("public_clubkey_avbestill", { p_slug: slug, p_id: id, p_nokkel: nokkel })) as { ok?: boolean; error?: string } | null;
     if (!r?.ok) throw r?.error ? new BookingRejected(r.error) : new PortalUnavailable("avbestill");
+  }
+
+  async paymentMode(slug: string): Promise<PaymentMode> {
+    return parsePaymentMode(await this.rpc("public_clubkey_klubb", { p_slug: slug }));
+  }
+  private async payCall(body: object) {
+    const r = await this.payApi(body);
+    if (r.ok !== true) throw typeof r.error === "string" ? new BookingRejected(r.error) : new PortalUnavailable("betaling");
+    return r;
+  }
+  private started(r: Record<string, unknown>): PaymentStart {
+    // Bare Stripe sin egen side, uansett hva serveren svarer.
+    const url = typeof r.url === "string" && r.url.startsWith("https://checkout.stripe.com/") ? r.url : null;
+    if (typeof r.betaling_id !== "string" || (!url && r.status === "venter")) throw new PortalUnavailable("betaling");
+    return { id: r.betaling_id, url };
+  }
+  async pay(slug: string, id: string, returnPath: string) {
+    return this.started(await this.payCall({ action: "start", slug, bestilling: id, nokkel: this.key(slug, id), retur: this.webOrigin() + returnPath }));
+  }
+  async payBalls(slug: string, productId: string, returnPath: string) {
+    const r = await this.payCall({ action: "baller", slug, produkt: productId, retur: this.webOrigin() + returnPath });
+    this.remember(slug, r);
+    return this.started(r);
+  }
+  async paymentStatus(paymentId: string) {
+    const r = await this.payCall({ action: "status", betaling: paymentId });
+    return { status: parsePayment(r.status) ?? "venter", bookingId: String(r.bestilling_id ?? "") };
   }
 }

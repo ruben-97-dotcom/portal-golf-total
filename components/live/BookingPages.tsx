@@ -17,7 +17,7 @@ import { useNow } from "@/lib/hooks/useServices";
 import { fmt } from "@/lib/i18n";
 import { useT } from "@/lib/i18n/useT";
 import { getServices } from "@/lib/services";
-import { ContactFields, LivePage, LoadGate, Note, OrderBar, Receipt, useLoad, useOrder } from "./parts";
+import { ContactFields, LivePage, LoadGate, Note, OrderBar, Receipt, useLoad, useOrder, usePay, usePaymentMode } from "./parts";
 
 /** Booking mot Syntriq-portalen (klubber med `syntriq`). Bookingene havner i klubbens vanlige lister i portalen. */
 
@@ -43,6 +43,8 @@ function TimePage({ kind, now }: { kind: TimeKind; now: EpochMs }) {
   const [picked, setPicked] = useState<string | null>(null);
   const [loaded, reload] = useLoad(`${slug}.${kind}`, () => getServices().portal.times(slug, kind));
   const order = useOrder(reload);
+  const mode = usePaymentMode();
+  const payText = mode === "app" ? s.pay.after : s.payAtClub;
 
   const resources = loaded.state === "ready" ? loaded.data : [];
   const date = addDays(new Date(now), day);
@@ -108,7 +110,7 @@ function TimePage({ kind, now }: { kind: TimeKind; now: EpochMs }) {
       </LoadGate>
       <OrderBar
         summary={resource && sel ? `${resource.title} · ${formatKr(resource.priceNok)}` : s.nothingPicked}
-        sub={resource && sel ? `${dayLabel} ${sel.label} · ${fmt(s.minutes, { n: resource.slotMin })} · ${s.payAtClub}` : s.pickTime}
+        sub={resource && sel ? `${dayLabel} ${sel.label} · ${fmt(s.minutes, { n: resource.slotMin })} · ${payText}` : s.pickTime}
         label={s.book}
         disabled={!resource}
         busy={order.busy}
@@ -135,6 +137,8 @@ function CartPage({ now }: { now: EpochMs }) {
   const iso = isoDate(date);
   const [loaded, reload] = useLoad(`${slug}.${iso}`, () => getServices().portal.carts(slug, iso));
   const order = useOrder(reload);
+  const mode = usePaymentMode();
+  const payText = mode === "app" ? s.pay.after : s.payAtClub;
   const cart = loaded.state === "ready" ? loaded.data : null;
   const slots = (cart?.slots ?? []).map((x) => ({ ...x, ok: x.free > 0 && osloTime(iso, parseClock(x.start) ?? 0) > now }));
   const sel = slots.find((x) => x.start === start && x.ok);
@@ -168,7 +172,7 @@ function CartPage({ now }: { now: EpochMs }) {
       </LoadGate>
       <OrderBar
         summary={sel && cart ? `${s.golfbil.title} · ${formatKr(cart.priceNok)}` : s.nothingPicked}
-        sub={sel ? `${dayLabel} ${sel.start}, ${fmt(s.back, { time: sel.end })} · ${s.payAtClub}` : s.pickTime}
+        sub={sel ? `${dayLabel} ${sel.start}, ${fmt(s.back, { time: sel.end })} · ${payText}` : s.pickTime}
         label={s.book}
         disabled={!sel}
         busy={order.busy}
@@ -192,6 +196,8 @@ function CoursePage({ now }: { now: EpochMs }) {
   const [id, setId] = useState<string | null>(null);
   const [loaded, reload] = useLoad(slug, () => getServices().portal.courses(slug));
   const order = useOrder(reload);
+  const mode = usePaymentMode();
+  const payText = mode === "app" ? s.pay.after : s.payAtClub;
   const courses = loaded.state === "ready" ? loaded.data : [];
   const sel = courses.find((c) => c.id === id && c.open);
   const day = (iso: string | null) => (iso ? formatDate(new Date(`${iso}T12:00:00`), now, t.common) : "");
@@ -225,7 +231,7 @@ function CoursePage({ now }: { now: EpochMs }) {
       </LoadGate>
       <OrderBar
         summary={sel?.title ?? s.nothingPicked}
-        sub={sel ? [day(sel.date), s.payAtClub].filter(Boolean).join(" · ") : s.kurs.lead}
+        sub={sel ? [day(sel.date), payText].filter(Boolean).join(" · ") : s.kurs.lead}
         label={s.enroll}
         disabled={!sel}
         busy={order.busy}
@@ -236,7 +242,7 @@ function CoursePage({ now }: { now: EpochMs }) {
   );
 }
 
-/** Rangeballer: velg pakke, få koden til ballmaskinen. Testkjøp til Vipps er på plass (bare testkunden). */
+/** Rangeballer: velg pakke, få koden til ballmaskinen. Med Stripe koblet til betaler man først, og koden kommer etterpå. Ellers testkjøp (bare testkunden). */
 export function LiveBallsPage() {
   const now = useNow();
   return now === undefined ? null : <BallsPage now={now} />;
@@ -250,6 +256,8 @@ function BallsPage({ now }: { now: EpochMs }) {
   const [id, setId] = useState<string | null>(null);
   const [loaded, reload] = useLoad(slug, () => getServices().portal.balls(slug));
   const order = useOrder(reload);
+  const mode = usePaymentMode();
+  const pay = usePay();
   const products = loaded.state === "ready" ? loaded.data : [];
   const sel = products.find((p) => p.id === id) ?? products[0];
 
@@ -275,12 +283,16 @@ function BallsPage({ now }: { now: EpochMs }) {
       </LoadGate>
       <OrderBar
         summary={sel ? `${fmt(s.balls, { n: sel.balls })} · ${formatKr(sel.priceNok)}` : s.nothingPicked}
-        sub={s.testPay}
-        label={s.buy}
-        disabled={!sel}
-        busy={order.busy}
-        error={order.error}
-        onClick={() => sel && order.submit(() => getServices().portal.buyBalls(slug, sel.id), false)}
+        sub={mode === "app" ? (club.test ? s.pay.testMode : s.pay.toClub) : s.testPay}
+        label={mode === "app" ? s.buyNow : s.buy}
+        disabled={!sel || mode === undefined || mode === "club"}
+        busy={order.busy || pay.busy}
+        error={order.error ?? pay.error}
+        onClick={() => {
+          if (!sel) return;
+          if (mode === "app") void pay.pay((back) => getServices().portal.payBalls(slug, sel.id, back));
+          else void order.submit(() => getServices().portal.buyBalls(slug, sel.id), false);
+        }}
       />
     </LivePage>
   );

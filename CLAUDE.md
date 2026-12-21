@@ -84,15 +84,26 @@ lib/services/real/syntriqPortal.ts      PortalService: tider, golfbil, kurs, bal
 lib/services/real/syntriqCourseStatus.ts Banestatus fra portalen for koblede klubber, ellers mock/Supabase
 components/live/                        Sidene mot portalen. ForClub velger live eller forhåndsvisning per klubb
 supabase/syntriq/                       SQL-en som er kjørt i portalens database (funksjonene public_clubkey_*)
+supabase/functions/clubkey-betaling/    Betaling med Stripe Connect (Edge Function). core.ts er ren logikk med tester
 ```
 - **Golf Test** (`/golf-test`) er testkunden, både i portalen og her. Alt som testes mot portalen, testes DER.
+- **Betaling (Stripe Connect):** hver klubb har sin egen Stripe-konto (`stripe_tilkoblinger`), og betalingen skjer rett på den.
+  Man booker først og kan så betale i appen (`PayButton` → Stripe → `/[klubb]/betaling?id=`); ellers betales det til klubben.
+  Baller må betales før koden lages. Reglene, beløpet og hvem som eier hva står i databasen
+  (`supabase/syntriq/clubkey-betaling-2026-12-22.sql`), og Stripe er fasit for om noe er betalt. Full refusjon til 24 timer
+  før start (`REFUND_HOURS` og SQL-en må være like). Testpenger gjelder bare demokunder, ekte penger bare ekte klubber.
+  **IKKE kjørt i portalen ennå**; uten den viser appen «Betales til klubben» som før. Nøklene `STRIPE_CONNECT_KEY` og
+  `STRIPE_CONNECT_WEBHOOK_SECRET` ligger bare som hemmeligheter på serveren. Neste: oppsettet under Innstillinger i
+  kundeportalen, bare for eier og administrator.
+- **Klubbene holdes adskilt:** hver spørring er bundet til klubbens id OG nøkkelen til bookingen. Nye funksjoner skal testes
+  med to klubber, som i `clubkey-betaling.test.sql` (kjøres i en tom lokal Postgres, aldri mot portalen).
 - **ABSOLUTT REGEL: ikke rør golfbilbookingen Haugaland Golfklubb bruker i portalen** (bookinger, innstillinger,
   `public_book_buggy`, `public_get_buggy_availability`). De bruker den til egen oversikt. Endringer i portalen skal bare
   legge til, bak modulen `golf_clubkey`, som er av hos alle ekte klubber. Sammenlign innstillingene før og etter.
 - En ekte klubb kobles på bare når klubben har bestemt det: `golf_clubkey` på i portalen
   (bryteren «Clubkey-appen» under Golfmoduler i admin-portalen; appen følger den) OG `syntriq` i konfigurasjonen.
 - Koblede klubber viser aldri tall fra `lib/preview/`. Ingen konto ennå: man booker med navn, mobil og e-post, og
-  telefonen beholder en nøkkel per booking. Baller er testkjøp (bare demokunder) til Vipps er på plass.
+  telefonen beholder en nøkkel per booking. Baller er testkjøp (bare demokunder) til Stripe er koblet til.
 
 Regler:
 - **UI importerer aldri fra `lib/services/mock` eller `lib/services/real`**, bare `getServices()` og hookene.

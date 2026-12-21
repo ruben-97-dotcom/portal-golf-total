@@ -1,4 +1,5 @@
 "use client";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useClub } from "@/components/club/ClubContext";
 import { Screen } from "@/components/club/Screen";
@@ -9,12 +10,13 @@ import { IconCheck } from "@/components/ui/icons";
 import { PillButton, PillLink } from "@/components/ui/PillButton";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { StickyActionBar } from "@/components/ui/StickyActionBar";
-import { BookingRejected, contactProblem, type Contact, type PortalBooking } from "@/lib/domain/portal";
+import { BookingRejected, contactProblem, type Contact, type PortalBooking, type PaymentMode } from "@/lib/domain/portal";
 import type { EpochMs } from "@/lib/domain/types";
 import { formatDate, formatKr, formatTime } from "@/lib/format";
 import { useStatusBar } from "@/lib/hooks/useStatusBar";
 import { useT } from "@/lib/i18n/useT";
 import { getServices } from "@/lib/services";
+import type { PaymentStart } from "@/lib/services/types";
 
 /** Felles byggeklosser for sidene som går mot Syntriq-portalen (components/live/). */
 
@@ -160,6 +162,61 @@ export function OrderBar({ summary, sub, label, disabled, busy, error, onClick }
   );
 }
 
+/** Hvordan klubben tar betalt. undefined til svaret er her. */
+export function usePaymentMode(): PaymentMode | undefined {
+  const slug = useClub().syntriq!.slug;
+  const [mode, setMode] = useState<PaymentMode>();
+  useEffect(() => {
+    let on = true;
+    getServices().portal.paymentMode(slug).then((m) => on && setMode(m), () => on && setMode("club"));
+    return () => {
+      on = false;
+    };
+  }, [slug]);
+  return mode;
+}
+
+/**
+ * Start en betaling og gå til Stripe. I mobilappen åpnes Stripe i nettleseren, så appen går selv til siden som
+ * venter på svaret. `start` får stien Stripe skal sende folk tilbake til.
+ */
+export function usePay() {
+  const club = useClub();
+  const t = useT();
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  async function pay(start: (returnPath: string) => Promise<PaymentStart>) {
+    const back = `/${club.slug}/betaling`;
+    setBusy(true);
+    setError(null);
+    try {
+      const { id, url } = await start(back);
+      if (url) window.location.href = url;
+      if (!url || "Capacitor" in window) router.push(`${back}?id=${id}`);
+      // Kommer man tilbake med tilbakeknappen, skal knappen virke igjen.
+      setTimeout(() => setBusy(false), 4000);
+    } catch (e) {
+      setError(e instanceof BookingRejected ? e.message : t.live.offline);
+      setBusy(false);
+    }
+  }
+  return { pay, busy, error };
+}
+
+export function PayButton({ start, label }: { start: (returnPath: string) => Promise<PaymentStart>; label: string }) {
+  const club = useClub();
+  const t = useT();
+  const { pay, busy, error } = usePay();
+  return (
+    <div className="flex flex-col gap-1.5">
+      <PillButton variant="green" size="lg" disabled={busy} onClick={() => pay(start)}>{busy ? t.live.pay.opening : label}</PillButton>
+      <span className="text-[12px] text-muted">{club.test ? t.live.pay.testMode : t.live.pay.toClub}</span>
+      {error && <p role="alert" className="m-0 text-[13px]">{error}</p>}
+    </div>
+  );
+}
+
 /** «I morgen 19:00–20:00». */
 export function bookingWhen(b: PortalBooking, now: EpochMs, labels: Parameters<typeof formatDate>[2]): string {
   if (b.startsAt === null) return "";
@@ -173,6 +230,7 @@ export function Receipt({ booking: b, now }: { booking: PortalBooking; now: Epoc
   const t = useT();
   const s = t.live;
   const when = bookingWhen(b, now, t.common);
+  const payInApp = usePaymentMode() === "app" && !!b.priceNok;
   const row = (label: string, value: string) => (
     <div className="flex justify-between gap-3">
       <span className="text-muted">{label}</span>
@@ -194,7 +252,16 @@ export function Receipt({ booking: b, now }: { booking: PortalBooking; now: Epoc
         {row(s.what, b.title)}
         {when && row(s.when, when)}
         {b.priceNok !== null && row(s.price, formatKr(b.priceNok))}
-        <span className="text-[12px] text-muted">{b.type === "baller" ? s.testPay : s.payAtClub}</span>
+        {b.type === "baller" ? (
+          <span className="text-[12px] text-muted">{s.testPay}</span>
+        ) : payInApp ? (
+          <>
+            <span className="text-[13px] text-muted">{s.pay.choose}</span>
+            <PayButton start={(back) => getServices().portal.pay(club.syntriq!.slug, b.id, back)} label={s.pay.now} />
+          </>
+        ) : (
+          <span className="text-[12px] text-muted">{s.payAtClub}</span>
+        )}
       </GlassCard>
       <PillLink href={`/${club.slug}/meg/bookinger`}>{s.seeMine}</PillLink>
     </LivePage>

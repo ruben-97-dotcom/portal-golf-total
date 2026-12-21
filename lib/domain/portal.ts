@@ -70,7 +70,17 @@ export interface PortalBooking {
   status: PortalBookingStatus;
   /** Koden til ballmaskinen. */
   code: string | null;
+  payment: PaymentStatus | null;
+  /** Klubben tar betalt i appen, og bookingen er ikke gjort opp. Databasen avgjør. */
+  canPay: boolean;
 }
+
+export type PaymentStatus = "venter" | "betalt" | "avbrutt" | "refunderes" | "refundert";
+/** Hvordan klubben tar betalt: i appen, testkjøp av baller (bare testkunden), eller på klubben. */
+export type PaymentMode = "app" | "test" | "club";
+
+/** Betalte bookinger kan avbestilles med full refusjon til 24 timer før. Samme frist som i databasen. */
+export const REFUND_HOURS = 24;
 
 /* ------------------------------------------------------------------ tid (portalen regner i norsk tid) */
 
@@ -211,6 +221,17 @@ export function parseBalls(raw: unknown): BallProduct[] {
 
 const TYPES: readonly string[] = ["tid", "golfbil", "kurs", "baller"];
 
+const PAYMENTS: readonly string[] = ["venter", "betalt", "avbrutt", "refunderes", "refundert"];
+export function parsePayment(raw: unknown): PaymentStatus | null {
+  return PAYMENTS.includes(str(raw)) ? (raw as PaymentStatus) : null;
+}
+
+export function parsePaymentMode(raw: unknown): PaymentMode {
+  const k = obj(raw);
+  if (k.aktiv !== true) return "club";
+  return k.betaling === true ? "app" : k.testbetaling === true ? "test" : "club";
+}
+
 export function parseBooking(raw: unknown): PortalBooking {
   const b = obj(raw);
   const ore = num(b.belop_ore);
@@ -223,12 +244,15 @@ export function parseBooking(raw: unknown): PortalBooking {
     priceNok: ore === null ? null : ore / 100,
     status: b.status === "avbestilt" || b.status === "brukt" ? b.status : "bekreftet",
     code: str(b.kode) || null,
+    payment: parsePayment(b.betaling),
+    canPay: b.kan_betales === true,
   };
 }
 
-/** Simulator, protime og golfbil kan avbestilles i appen til de starter. Kurs og baller ordnes med klubben. */
+/** Simulator, protime og golfbil kan avbestilles i appen til de starter, betalte til 24 timer før. Kurs og baller ordnes med klubben. */
 export function canCancel(b: PortalBooking, now: EpochMs): boolean {
-  return b.status === "bekreftet" && (b.type === "tid" || b.type === "golfbil") && b.startsAt !== null && b.startsAt > now;
+  if (b.status !== "bekreftet" || (b.type !== "tid" && b.type !== "golfbil") || b.startsAt === null) return false;
+  return b.startsAt > now + (b.payment === "betalt" ? REFUND_HOURS * 3_600_000 : 0);
 }
 
 /** Banestatus slik klubben setter den i portalen → banestatus i Clubkey. */
