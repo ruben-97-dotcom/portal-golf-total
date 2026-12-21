@@ -89,7 +89,8 @@ supabase/syntriq/                       SQL-en som er kjørt i portalens databas
 - **ABSOLUTT REGEL: ikke rør golfbilbookingen Haugaland Golfklubb bruker i portalen** (bookinger, innstillinger,
   `public_book_buggy`, `public_get_buggy_availability`). De bruker den til egen oversikt. Endringer i portalen skal bare
   legge til, bak modulen `golf_clubkey`, som er av hos alle ekte klubber. Sammenlign innstillingene før og etter.
-- En ekte klubb kobles på bare når klubben har bestemt det: `golf_clubkey` på i portalen OG `syntriq` i konfigurasjonen.
+- En ekte klubb kobles på bare når klubben har bestemt det: `golf_clubkey` på i portalen
+  (bryteren «Clubkey-appen» under Golfmoduler i admin-portalen; appen følger den) OG `syntriq` i konfigurasjonen.
 - Koblede klubber viser aldri tall fra `lib/preview/`. Ingen konto ennå: man booker med navn, mobil og e-post, og
   telefonen beholder en nøkkel per booking. Baller er testkjøp (bare demokunder) til Vipps er på plass.
 

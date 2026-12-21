@@ -57,14 +57,21 @@ export class SyntriqPortalService implements PortalService {
     this.storage.set("clubkey.kontakt", "null");
   }
 
+  /** Følger bryteren «Clubkey-appen» i admin-portalen: er den av, har klubben ingenting å booke her. */
+  private async whenOn<T>(slug: string, load: Promise<T>, off: T): Promise<T> {
+    const [club, data] = await Promise.all([this.rpc("public_clubkey_klubb", { p_slug: slug }), load]);
+    return (club as { aktiv?: boolean } | null)?.aktiv === true ? data : off;
+  }
+
   async times(slug: string, kind: TimeKind) {
-    return parseTimeResources(await this.rpc("public_get_golf_modul", { p_slug: slug, p_modul: "sim" }), kind);
+    return this.whenOn(slug, this.rpc("public_get_golf_modul", { p_slug: slug, p_modul: "sim" }).then((r) => parseTimeResources(r, kind)), []);
   }
   async carts(slug: string, date: string) {
-    return parseCartDay(await this.rpc("public_get_buggy_availability", { p_slug: slug, p_date: date }));
+    return this.whenOn(slug, this.rpc("public_get_buggy_availability", { p_slug: slug, p_date: date }).then(parseCartDay), null);
   }
   async courses(slug: string) {
-    return parseCourses(await this.rpc("public_get_courses", { p_slug: slug }), isoDate(new Date(this.clock.now())));
+    const today = isoDate(new Date(this.clock.now()));
+    return this.whenOn(slug, this.rpc("public_get_courses", { p_slug: slug }).then((r) => parseCourses(r, today)), []);
   }
   async balls(slug: string) {
     return parseBalls(await this.rpc("public_clubkey_baller", { p_slug: slug }));
