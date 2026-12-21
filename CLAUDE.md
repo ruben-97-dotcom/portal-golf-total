@@ -93,8 +93,10 @@ supabase/functions/clubkey-betaling/    Betaling med Stripe Connect (Edge Functi
   (`supabase/syntriq/clubkey-betaling-2026-12-22.sql`), og Stripe er fasit for om noe er betalt. Full refusjon til 24 timer
   før start (`REFUND_HOURS` og SQL-en må være like). Testpenger gjelder bare demokunder, ekte penger bare ekte klubber.
   **IKKE kjørt i portalen ennå**; uten den viser appen «Betales til klubben» som før. Nøklene `STRIPE_CONNECT_KEY` og
-  `STRIPE_CONNECT_WEBHOOK_SECRET` ligger bare som hemmeligheter på serveren. Neste: oppsettet under Innstillinger i
-  kundeportalen, bare for eier og administrator.
+  `STRIPE_CONNECT_WEBHOOK_SECRET` ligger bare som hemmeligheter på serveren. Klubben kobler til selv i kundeportalen
+  (repoet portal-syntriq: Innstillinger → Betaling, `db/stripe-oppsett-*.sql`, serverfunksjonen `stripe-oppsett`), bare
+  administratoren i klubben, og bare med `golf_clubkey` på. SQL-en her må kjøres før den i portalen. Det er én nøkkel for
+  hele plattformen, så testkunden og ekte klubber kan ikke ta betalt samtidig før begge funksjonene får hver sin nøkkel.
 - **Klubbene holdes adskilt:** hver spørring er bundet til klubbens id OG nøkkelen til bookingen. Nye funksjoner skal testes
   med to klubber, som i `clubkey-betaling.test.sql` (kjøres i en tom lokal Postgres, aldri mot portalen).
 - **ABSOLUTT REGEL: ikke rør golfbilbookingen Haugaland Golfklubb bruker i portalen** (bookinger, innstillinger,
@@ -191,6 +193,14 @@ også i `standalone/routes.tsx`.
 6. Banestatus fra admin, push/banner, lynvarsel (SafeGolf), feilmelding til greenkeeper.
 7. SafeGolf-fanen kopiert fra Fairview inn i `modules/safegolf/` (commit-hash i README der).
 8. Klubbadmin og «Meg».
+Etter Stripe-oppsettet, avtalt med Ruben (revisor, ser over rapportene før noen klubb får dem):
+- **Økonomi-side i kundeportalen:** inntekter per måned, fordelt på Clubkey og nettsiden, og på golfbiler, simulator, protimer,
+  kurs og baller. Én enkel månedsrapport med alle salg og refusjoner, som klubben laster ned til revisor.
+- **Kobling til regnskapssystemene** (Tripletex, Fiken, PowerOffice Go, Visma): salgene overføres automatisk. Vilkår og API må
+  sjekkes per system. Ikke bygg kassaoppgjør eller daglig signering: det skal være enkelt. Åpent spørsmål til Ruben: salg som
+  leveres samme dag, f.eks. rangeballer.
+- **Nettsidene** tar betalt med den samme Stripe-koblingen.
+
 Modulene som ikke er bygd ennå viser `ComingSoon` med fasenummeret. Disse er forhåndsvisninger med demodata fra
 `lib/preview/` (ingenting lagres):
 - Simulator (`/book/simulator`, `/bekreftet`): kalender til og med neste måned, 06–23, tre simulatorer i demoen

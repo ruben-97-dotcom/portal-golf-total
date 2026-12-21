@@ -14,7 +14,12 @@ create table if not exists public.stripe_tilkoblinger (
   tenant_id uuid not null references public.tenants(id) on delete cascade,
   live boolean not null,
   konto text not null check (konto ~ '^acct_[A-Za-z0-9]+$'),
+  -- Stripe har godkjent kontoen for betaling.
   klar boolean not null default false,
+  -- Klubbens egen bryter (Innstillinger → Betaling i kundeportalen).
+  paa boolean not null default true,
+  endret_av uuid,
+  endret_tid timestamptz,
   created_at timestamptz not null default now(),
   primary key (tenant_id, live)
 );
@@ -51,7 +56,13 @@ $$;
 create or replace function public.clubkey_stripe_konto(p_tenant uuid)
 returns text language sql stable security definer set search_path = '' as $$
   select s.konto from public.stripe_tilkoblinger s
-   where s.tenant_id = p_tenant and s.klar and s.live = public.clubkey_stripe_live(p_tenant);
+   where s.tenant_id = p_tenant and s.klar and s.paa and s.live = public.clubkey_stripe_live(p_tenant);
+$$;
+
+-- Webhooken melder fra når Stripe godkjenner eller sperrer en konto, eller klubben kobler oss fra i Stripe.
+create or replace function public.clubkey_stripe_klar(p_konto text, p_klar boolean)
+returns void language sql security definer set search_path = '' as $$
+  update public.stripe_tilkoblinger set klar = p_klar where konto = p_konto and klar is distinct from p_klar;
 $$;
 
 -- bekreftet | avbestilt | brukt | venter (baller som ikke er betalt).
@@ -331,7 +342,7 @@ do $$
 declare f text;
 begin
   -- Hjelpefunksjonene er aldri åpne for appen. Bare serverfunksjonen (service_role) kan kalle dem.
-  foreach f in array array['clubkey_stripe_live(uuid)', 'clubkey_stripe_konto(uuid)', 'clubkey_booking_status(public.clubkey_bestillinger)',
+  foreach f in array array['clubkey_stripe_live(uuid)', 'clubkey_stripe_klar(text, boolean)', 'clubkey_stripe_konto(uuid)', 'clubkey_booking_status(public.clubkey_bestillinger)',
     'clubkey_kurspaamelding(public.clubkey_bestillinger)', 'clubkey_fort_betalt(public.clubkey_bestillinger)',
     'clubkey_for_betaling(public.clubkey_bestillinger, text)', 'clubkey_baller_bestill(text, uuid, text)',
     'clubkey_betaling_start(text, uuid, text, boolean)', 'clubkey_betaling_hent(uuid)', 'clubkey_betaling_okt(uuid, text)',

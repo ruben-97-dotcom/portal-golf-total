@@ -139,3 +139,16 @@ describe("webhook", () => {
     expect(rpc).toEqual([{ fn: "clubkey_betaling_refundert", args: { p_konto: "acct_A", p_betalingsref: "pi_1" } }]);
   });
 });
+
+it("en konto er klar bare når Stripe sier det, og stenges når klubben kobler fra", async () => {
+  const send = (e: object) => {
+    const t = 1_800_000_000;
+    return post(e, "/webhook", { "stripe-signature": `t=${t},v1=${createHmac("sha256", "whsec").update(`${t}.${JSON.stringify(e)}`).digest("hex")}` });
+  };
+  stripe["accounts/acct_A"] = { body: { charges_enabled: false } };
+  await send({ type: "account.updated", account: "acct_A", data: { object: { charges_enabled: true } } });
+  expect(rpc).toEqual([{ fn: "clubkey_stripe_klar", args: { p_konto: "acct_A", p_klar: false } }]);
+  expect((calls[0]!.init.headers as Record<string, string>)["stripe-account"]).toBeUndefined();
+  await send({ type: "account.application.deauthorized", account: "acct_A" });
+  expect(rpc[1]).toEqual({ fn: "clubkey_stripe_klar", args: { p_konto: "acct_A", p_klar: false } });
+});

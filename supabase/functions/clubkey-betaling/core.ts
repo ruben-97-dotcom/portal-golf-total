@@ -45,12 +45,13 @@ const CORS = { "access-control-allow-origin": "*", "access-control-allow-headers
 const json = (status: number, body: object) => new Response(JSON.stringify(body), { status, headers: { ...CORS, "content-type": "application/json", "cache-control": "no-store" } });
 const text = (v: unknown) => (typeof v === "string" ? v : "");
 
-async function stripe(d: Deps, konto: string, path: string, form?: Record<string, string>, idempotencyKey?: string): Promise<Record<string, unknown>> {
+/** `konto` null = plattformens egen konto. */
+async function stripe(d: Deps, konto: string | null, path: string, form?: Record<string, string>, idempotencyKey?: string): Promise<Record<string, unknown>> {
   const res = await d.fetch(`https://api.stripe.com/v1/${path}`, {
     method: form ? "POST" : "GET",
     headers: {
       authorization: `Bearer ${d.key}`,
-      "stripe-account": konto,
+      ...(konto ? { "stripe-account": konto } : {}),
       ...(form ? { "content-type": "application/x-www-form-urlencoded" } : {}),
       ...(idempotencyKey ? { "idempotency-key": idempotencyKey } : {}),
     },
@@ -181,6 +182,11 @@ async function webhook(d: Deps, req: Request): Promise<Response> {
     if (p) await settle(d, p);
   } else if (event.type === "charge.refunded" && o.refunded === true && event.account && o.payment_intent) {
     await d.db("clubkey_betaling_refundert", { p_konto: event.account, p_betalingsref: o.payment_intent });
+  } else if (event.type === "account.updated" && /^acct_\w+$/.test(event.account ?? "")) {
+    const a = await stripe(d, null, `accounts/${event.account}`);
+    await d.db("clubkey_stripe_klar", { p_konto: event.account, p_klar: a.charges_enabled === true });
+  } else if (event.type === "account.application.deauthorized" && event.account) {
+    await d.db("clubkey_stripe_klar", { p_konto: event.account, p_klar: false });
   }
   return json(200, { ok: true });
 }
