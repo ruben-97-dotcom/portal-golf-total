@@ -27,7 +27,7 @@ beforeEach(() => {
     db: async (fn, args) => (rpc.push({ fn, args: args as Record<string, unknown> }), db[fn] ?? null),
     fetch: (async (url: string, init: RequestInit) => {
       calls.push({ url, init });
-      const r = stripe[url.replace("https://api.stripe.com/v1/", "")]!;
+      const r = stripe[url.replace("https://api.stripe.com/v1/", "").replace("https://api.stripe.com/", "")]!;
       return new Response(JSON.stringify(r.body), { status: r.status ?? 200 });
     }) as typeof fetch,
   };
@@ -145,10 +145,15 @@ it("en konto er klar bare når Stripe sier det, og stenges når klubben kobler f
     const t = 1_800_000_000;
     return post(e, "/webhook", { "stripe-signature": `t=${t},v1=${createHmac("sha256", "whsec").update(`${t}.${JSON.stringify(e)}`).digest("hex")}` });
   };
-  stripe["accounts/acct_A"] = { body: { charges_enabled: false } };
+  const konto = (status: string) => ({ body: { configuration: { merchant: { capabilities: { card_payments: { status } } } } } });
+  const url = "v2/core/accounts/acct_A?include[0]=configuration.merchant";
+  stripe[url] = konto("restricted");
   await send({ type: "account.updated", account: "acct_A", data: { object: { charges_enabled: true } } });
   expect(rpc).toEqual([{ fn: "clubkey_stripe_klar", args: { p_konto: "acct_A", p_klar: false } }]);
   expect((calls[0]!.init.headers as Record<string, string>)["stripe-account"]).toBeUndefined();
+  stripe[url] = konto("active");
+  await send({ type: "account.updated", account: "acct_A" });
+  expect(rpc[1]!.args.p_klar).toBe(true);
   await send({ type: "account.application.deauthorized", account: "acct_A" });
-  expect(rpc[1]).toEqual({ fn: "clubkey_stripe_klar", args: { p_konto: "acct_A", p_klar: false } });
+  expect(rpc[2]).toEqual({ fn: "clubkey_stripe_klar", args: { p_konto: "acct_A", p_klar: false } });
 });

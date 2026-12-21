@@ -45,13 +45,12 @@ const CORS = { "access-control-allow-origin": "*", "access-control-allow-headers
 const json = (status: number, body: object) => new Response(JSON.stringify(body), { status, headers: { ...CORS, "content-type": "application/json", "cache-control": "no-store" } });
 const text = (v: unknown) => (typeof v === "string" ? v : "");
 
-/** `konto` null = plattformens egen konto. */
-async function stripe(d: Deps, konto: string | null, path: string, form?: Record<string, string>, idempotencyKey?: string): Promise<Record<string, unknown>> {
+async function stripe(d: Deps, konto: string, path: string, form?: Record<string, string>, idempotencyKey?: string): Promise<Record<string, unknown>> {
   const res = await d.fetch(`https://api.stripe.com/v1/${path}`, {
     method: form ? "POST" : "GET",
     headers: {
       authorization: `Bearer ${d.key}`,
-      ...(konto ? { "stripe-account": konto } : {}),
+      "stripe-account": konto,
       ...(form ? { "content-type": "application/x-www-form-urlencoded" } : {}),
       ...(idempotencyKey ? { "idempotency-key": idempotencyKey } : {}),
     },
@@ -63,6 +62,16 @@ async function stripe(d: Deps, konto: string | null, path: string, form?: Record
     throw new StripeError(e.message ?? `Stripe svarte ${res.status}`, e.code ?? "");
   }
   return body;
+}
+
+/** Klubbkontoene er laget i Stripes v2-API (serverfunksjonen stripe-oppsett i portal-syntriq), og leses der. */
+async function accountReady(d: Deps, konto: string): Promise<boolean> {
+  const res = await d.fetch(`https://api.stripe.com/v2/core/accounts/${konto}?include[0]=configuration.merchant`, {
+    headers: { authorization: `Bearer ${d.key}`, "stripe-version": "2026-12-16.endive" },
+  });
+  if (!res.ok) throw new Error(`Stripe svarte ${res.status} på kontoen`);
+  const a = (await res.json()) as { configuration?: { merchant?: { capabilities?: { card_payments?: { status?: string } } } } };
+  return a.configuration?.merchant?.capabilities?.card_payments?.status === "active";
 }
 
 async function get(d: Deps, id: string): Promise<Payment | null> {
@@ -183,8 +192,7 @@ async function webhook(d: Deps, req: Request): Promise<Response> {
   } else if (event.type === "charge.refunded" && o.refunded === true && event.account && o.payment_intent) {
     await d.db("clubkey_betaling_refundert", { p_konto: event.account, p_betalingsref: o.payment_intent });
   } else if (event.type === "account.updated" && /^acct_\w+$/.test(event.account ?? "")) {
-    const a = await stripe(d, null, `accounts/${event.account}`);
-    await d.db("clubkey_stripe_klar", { p_konto: event.account, p_klar: a.charges_enabled === true });
+    await d.db("clubkey_stripe_klar", { p_konto: event.account, p_klar: await accountReady(d, event.account!) });
   } else if (event.type === "account.application.deauthorized" && event.account) {
     await d.db("clubkey_stripe_klar", { p_konto: event.account, p_klar: false });
   }

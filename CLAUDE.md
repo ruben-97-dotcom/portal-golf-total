@@ -96,7 +96,8 @@ supabase/functions/clubkey-betaling/    Betaling med Stripe Connect (Edge Functi
   portal-syntriq mangler `SUPABASE_ACCESS_TOKEN` og `SUPABASE_PROJECT_REF`). Til klubben er koblet til viser appen «Betales til klubben». Nøklene `STRIPE_CONNECT_KEY` og
   `STRIPE_CONNECT_WEBHOOK_SECRET` ligger bare som hemmeligheter på serveren. Klubben kobler til selv i kundeportalen
   (repoet portal-syntriq: Innstillinger → Betaling, `db/stripe-oppsett-*.sql`, serverfunksjonen `stripe-oppsett`), bare
-  administratoren i klubben, og bare med `golf_clubkey` på. SQL-en her må kjøres før den i portalen. Det er én nøkkel for
+  administratoren i klubben, og bare med `golf_clubkey` på. Klubbkontoene lages og leses i Stripes
+  Accounts v2 (v1 avvises for nye plattformer); betaling og refusjon går fortsatt i v1. SQL-en her må kjøres før den i portalen. Det er én nøkkel for
   hele plattformen, så testkunden og ekte klubber kan ikke ta betalt samtidig før begge funksjonene får hver sin nøkkel.
 - **Klubbene holdes adskilt:** hver spørring er bundet til klubbens id OG nøkkelen til bookingen. Nye funksjoner skal testes
   med to klubber, som i `clubkey-betaling.test.sql` (kjøres i en tom lokal Postgres, aldri mot portalen).
