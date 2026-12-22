@@ -243,10 +243,15 @@ Etter Stripe-oppsettet, avtalt med eieren (som ser over rapportene før noen klu
 - **Kobling til regnskapssystemene** (Tripletex, Fiken, PowerOffice Go, Visma): salgene overføres automatisk. Vilkår og API må
   sjekkes per system. Ikke bygg kassaoppgjør eller daglig signering: det skal være enkelt. Åpent spørsmål til eieren: salg som
   leveres samme dag, f.eks. rangeballer.
+- **Kassasystem (må løses før en ekte klubb åpner butikken):** Skatteetaten har uttalt at en restaurant ikke kan basere seg på en app der
+  gjesten bestiller og betaler i forbindelse med måltidet, uten at appen snakker med et godkjent kassasystem (prinsipputtalelsen om
+  ladestasjoner; bare lest i utdrag 22.12.2026). Salg under runden og betaling ved henting må derfor regnes som kontantsalg og inn i
+  selgerens egen kasse. Forhåndsbestilt og forhåndsbetalt er uklart. Clubkey er ikke et kassasystem og skal ikke bli det: kassen er
+  fasit og tar dagsoppgjøret. Regnskapsfører må bekrefte. Gjelder også golfbilskjermene og SafeGolf.
 - **Restaurant og proshop som to selskaper:** i dag går hele betalingen til klubbens ene Stripe-konto. Hver linje i en butikkbestilling
-  har sitt eget beløp (også i menyer), så Økonomi viser Kafé og Proshop hver for seg, og de kan gjøre opp seg imellom. Automatisk deling er ikke
-  bygd og må avklares med Stripe og regnskapsfører først. Helst én betaling per selger rett på hver sin konto; med én betaling som
-  deles (separate charges and transfers) blir Syntriq selger og ansvarlig for refusjon og tvister.
+  har sitt eget beløp (også i menyer). Hver selger må ha sitt salg i sin egen kasse, så et oppgjør dem imellom er ikke nok alene.
+  Målet er én betaling per selger rett på hver sin konto. Med én betaling som deles (separate charges and transfers) blir Syntriq
+  selger og ansvarlig for refusjon og tvister. Må avklares med Stripe og regnskapsfører.
 - **Nettsidene** tar betalt med den samme Stripe-koblingen.
 - **Gebyr til Syntriq per salg:** sats per klubb som Syntriq endrer i admin-portalen (0 % til den settes), sendt til Stripe som
   `application_fee_amount`. Klubben ser satsen under Innstillinger → Betaling og gebyret i månedsrapporten, men kan ikke endre
