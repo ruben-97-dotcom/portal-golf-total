@@ -93,7 +93,7 @@ supabase/functions/clubkey-betaling/    Betaling med Stripe Connect (Edge Functi
   (`supabase/syntriq/clubkey-betaling-2026-12-22.sql`), og Stripe er fasit for om noe er betalt. Full refusjon til 24 timer
   før start (`REFUND_HOURS` og SQL-en må være like). Testpenger gjelder bare demokunder, ekte penger bare ekte klubber.
   Kjørt i portalen 21.12.2026. Begge serverfunksjonene er lagt ut (for hånd: den
-  automatiske utleggingen i portal-syntriq stopper til kommandoen får `--yes`). Til klubben er koblet til viser appen «Betales til klubben». Nøklene `STRIPE_CONNECT_KEY` og
+  automatiske utleggingen i portal-syntriq stopper fordi `SUPABASE_ACCESS_TOKEN` i GitHub er ugyldig, sjekket 22.12.2026). Til klubben er koblet til viser appen «Betales til klubben». Nøklene `STRIPE_CONNECT_KEY` og
   `STRIPE_CONNECT_WEBHOOK_SECRET` ligger bare som hemmeligheter på serveren. Klubben kobler til selv i kundeportalen
   (repoet portal-syntriq: Innstillinger → Betaling, `db/stripe-oppsett-*.sql`, serverfunksjonen `stripe-oppsett`), bare
   administratoren i klubben, og bare med `golf_clubkey` på. Klubbkontoene lages og leses i Stripes
@@ -196,13 +196,13 @@ også i `standalone/routes.tsx`.
 7. SafeGolf-fanen kopiert fra Fairview inn i `modules/safegolf/` (commit-hash i README der).
 8. Klubbadmin og «Meg».
 Etter Stripe-oppsettet, avtalt med eieren (som ser over rapportene før noen klubb får dem):
-- **Økonomi i kundeportalen – bygd, pull request åpen** (portal-syntriq, grenen `claude/okonomi`): menygruppen «Økonomi» med
+- **Økonomi i kundeportalen – lagt ut 22.12.2026** (portal-syntriq): menygruppen «Økonomi» med
   «Oversikt og rapporter» (`page-golf-okonomi.jsx`) og Betaling, bak `golf_clubkey`. Tallene kommer fra den låste salgsboken
   `golf_salg` (`db/golf-okonomi-2026-12-22.sql`), der hvert salg har kilde (app, nettside, terminal, ført av klubben).
   Kjente grenser: delrefusjoner gjort i Stripe føres ikke, beløpene er før betalingsgebyr, og bookinger i
   handlekurven på nettsiden har ikke beløp. Mva velges per klubb og type salg (`golf_mva`), og satsen låses på hvert salg. SQL-en er
   kjørt i portalen, med eksempelsalg for Golf Test. Eieren ser over rapporten.
-- **Årshjul i kundeportalen – bygd, samme pull request** (samme gren, `page-golf-arshjul.jsx`): under Internt, bak `golf_arshjul`
+- **Årshjul i kundeportalen – lagt ut 22.12.2026** (`page-golf-arshjul.jsx`): under Internt, bak `golf_arshjul`
   (slås på per klubb i admin-portalen, skal foreløpig bare være på for Golf Test; krever `golf_boardroom`). Bruker radene til Årshjul i Styrerom. Påminnelser vises i portalen og kan lastes ned til
   kalenderen. E-postvarsel er ikke bygd.
 - **Utsatt test av Stripe på Golf Test:** fullfør koblingen under Innstillinger → Betaling med Syntriqs Stripe-innlogging, book
