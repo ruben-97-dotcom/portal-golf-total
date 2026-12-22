@@ -108,7 +108,8 @@ supabase/functions/clubkey-betaling/    Betaling med Stripe Connect (Edge Functi
   tom = ikke medlem). Det er bare det personen selv sier, og gir ALDRI medlemspris før klubben har bekreftet det.
   Knappene vises bare for det som er satt opp (hemmelighetene står i `clubkey-konto/index.ts`). `CLUBKEY_KONTO_SECRET` byttes aldri.
   Apple og Google med samme e-post er to kontoer. I Capacitor-appen er innloggingen skjult: den trenger en lenke tilbake til appen
-  og Apples egen innlogging (bygges før App Store). SQL-en og funksjonen er IKKE lagt ut i portalen ennå (22.12.2026).
+  og Apples egen innlogging (bygges før App Store). SQL-en og funksjonen er lagt ut i portalen 22.12.2026.
+  Google og Apple settes opp med hemmelighetene i Supabase; til det er gjort, vises ingen knapper.
 - **Sider utenfor appen** (Stripe, Apple, Google) åpnes med `leaveTo()` (`lib/leave.ts`), ellers stopper de i telefonrammen på PC.
 - **Klubbene holdes adskilt:** hver spørring er bundet til klubbens id OG nøkkelen til bookingen. Nye funksjoner skal testes
   med to klubber, som i `clubkey-betaling.test.sql` (kjøres i en tom lokal Postgres, aldri mot portalen).
