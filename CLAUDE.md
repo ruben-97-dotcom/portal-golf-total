@@ -196,8 +196,17 @@ også i `standalone/routes.tsx`.
 7. SafeGolf-fanen kopiert fra Fairview inn i `modules/safegolf/` (commit-hash i README der).
 8. Klubbadmin og «Meg».
 Etter Stripe-oppsettet, avtalt med eieren (som ser over rapportene før noen klubb får dem):
-- **Økonomi-side i kundeportalen:** inntekter per måned, fordelt på Clubkey og nettsiden, og på golfbiler, simulator, protimer,
-  kurs og baller. Én enkel månedsrapport med alle salg og refusjoner, som klubben laster ned til revisor.
+- **Økonomi i kundeportalen – bygd, ikke lagt ut** (portal-syntriq, grenen `claude/okonomi`): menygruppen «Økonomi» med
+  «Oversikt og rapporter» (`page-golf-okonomi.jsx`) og Betaling, bak `golf_clubkey`. Tallene kommer fra den låste salgsboken
+  `golf_salg` (`db/golf-okonomi-2026-12-22.sql`), der hvert salg har kilde (app, nettside, terminal, ført av klubben).
+  Kjente grenser: delrefusjoner gjort i Stripe føres ikke, mva er ikke skilt ut, beløpene er før betalingsgebyr, og bookinger i
+  handlekurven på nettsiden har ikke beløp. Eieren ser over rapporten. SQL-en må kjøres før siden legges ut.
+- **Årshjul i kundeportalen – bygd, ikke lagt ut** (samme gren, `page-golf-arshjul.jsx`): under Internt, bak `golf_arshjul` (bare
+  Golf Test; krever `golf_boardroom`). Bruker radene til Årshjul i Styrerom. Påminnelser vises i portalen og kan lastes ned til
+  kalenderen. E-postvarsel er ikke bygd.
+- **Utsatt test av Stripe på Golf Test:** fullfør koblingen under Innstillinger → Betaling med Syntriqs Stripe-innlogging, book
+  mer enn 24 timer frem, betal med testkortet `4242 4242 4242 4242`, sjekk beløpet, avbestill og sjekk refusjonen.
+- **Send faktura** (VTG-kurs o.l.) fra Økonomi: fakturaen lages i klubbens eget regnskapssystem. Bygges sammen med koblingen under.
 - **Kobling til regnskapssystemene** (Tripletex, Fiken, PowerOffice Go, Visma): salgene overføres automatisk. Vilkår og API må
   sjekkes per system. Ikke bygg kassaoppgjør eller daglig signering: det skal være enkelt. Åpent spørsmål til eieren: salg som
   leveres samme dag, f.eks. rangeballer.
