@@ -196,13 +196,14 @@ også i `standalone/routes.tsx`.
 7. SafeGolf-fanen kopiert fra Fairview inn i `modules/safegolf/` (commit-hash i README der).
 8. Klubbadmin og «Meg».
 Etter Stripe-oppsettet, avtalt med eieren (som ser over rapportene før noen klubb får dem):
-- **Økonomi i kundeportalen – bygd, ikke lagt ut** (portal-syntriq, grenen `claude/okonomi`): menygruppen «Økonomi» med
+- **Økonomi i kundeportalen – bygd, pull request åpen** (portal-syntriq, grenen `claude/okonomi`): menygruppen «Økonomi» med
   «Oversikt og rapporter» (`page-golf-okonomi.jsx`) og Betaling, bak `golf_clubkey`. Tallene kommer fra den låste salgsboken
   `golf_salg` (`db/golf-okonomi-2026-12-22.sql`), der hvert salg har kilde (app, nettside, terminal, ført av klubben).
-  Kjente grenser: delrefusjoner gjort i Stripe føres ikke, mva er ikke skilt ut, beløpene er før betalingsgebyr, og bookinger i
-  handlekurven på nettsiden har ikke beløp. Eieren ser over rapporten. SQL-en må kjøres før siden legges ut.
-- **Årshjul i kundeportalen – bygd, ikke lagt ut** (samme gren, `page-golf-arshjul.jsx`): under Internt, bak `golf_arshjul` (bare
-  Golf Test; krever `golf_boardroom`). Bruker radene til Årshjul i Styrerom. Påminnelser vises i portalen og kan lastes ned til
+  Kjente grenser: delrefusjoner gjort i Stripe føres ikke, beløpene er før betalingsgebyr, og bookinger i
+  handlekurven på nettsiden har ikke beløp. Mva velges per klubb og type salg (`golf_mva`), og satsen låses på hvert salg. SQL-en er
+  kjørt i portalen, med eksempelsalg for Golf Test. Eieren ser over rapporten.
+- **Årshjul i kundeportalen – bygd, samme pull request** (samme gren, `page-golf-arshjul.jsx`): under Internt, bak `golf_arshjul`
+  (slås på per klubb i admin-portalen, skal foreløpig bare være på for Golf Test; krever `golf_boardroom`). Bruker radene til Årshjul i Styrerom. Påminnelser vises i portalen og kan lastes ned til
   kalenderen. E-postvarsel er ikke bygd.
 - **Utsatt test av Stripe på Golf Test:** fullfør koblingen under Innstillinger → Betaling med Syntriqs Stripe-innlogging, book
   mer enn 24 timer frem, betal med testkortet `4242 4242 4242 4242`, sjekk beløpet, avbestill og sjekk refusjonen.
