@@ -219,6 +219,10 @@ Etter Stripe-oppsettet, avtalt med eieren (som ser over rapportene før noen klu
   kalenderen. E-postvarsel er ikke bygd.
 - **Utsatt test av Stripe på Golf Test:** fullfør koblingen under Innstillinger → Betaling med Syntriqs Stripe-innlogging, book
   mer enn 24 timer frem, betal med testkortet `4242 4242 4242 4242`, sjekk beløpet, avbestill og sjekk refusjonen.
+- **Utsatt oppsett av Google og Apple (eieren gjør det):** Google: OAuth-klient (Web application) med returadressen
+  `https://mwbhevrybjlhzgsyrrwy.supabase.co/functions/v1/clubkey-konto/google`, og `CLUBKEY_GOOGLE_ID`, `CLUBKEY_GOOGLE_SECRET` og
+  `CLUBKEY_KONTO_SECRET` i Supabase. Apple: når utviklerkontoen er godkjent, samme adresse med `/apple` til slutt og `CLUBKEY_APPLE_*`.
+  Så: test på to telefoner, og publiser Google-appen når domenet og personvernerklæringen er klare.
 - **Bekrefte medlemskap mot GolfBox:** NGF har en standard medlemsintegrasjon mot GolfBox (levert 26.10.2023). Vilkår, felter og pris må
   avklares med NGF. Klubben må godkjenne, og det trengs databehandleravtale. Lagre bare det som trengs for å sjekke. Reserve:
   klubben laster opp medlemslisten, eller godkjenner enkeltvis i portalen.
