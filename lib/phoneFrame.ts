@@ -16,3 +16,8 @@ export function framesPath(pathname: string): boolean {
 export const phoneFrameScript = `try{if(window.self===window.top&&!window.Capacitor&&!/^\\/(demo|api)(\\/|$)/.test(location.pathname)&&matchMedia(${JSON.stringify(
   PHONE_FRAME_QUERY,
 )}).matches)document.documentElement.dataset.${PHONE_FRAME_ATTR}=""}catch(e){}`;
+
+/** Siden ligger bak telefonen på en PC og erstattes straks av den. Engangskoder i adressen skal ikke brukes her. */
+export function behindPhone(): boolean {
+  return window.self === window.top && PHONE_FRAME_ATTR in document.documentElement.dataset;
+}

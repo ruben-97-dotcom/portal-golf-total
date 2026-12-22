@@ -30,12 +30,15 @@ export const browserStorage: KeyValue = {
   },
 };
 
-interface Receipt {
+export interface Receipt {
   id: string;
   nokkel: string;
 }
 
 export class SyntriqPortalService implements PortalService {
+  /** Kalles når noe er booket på telefonen, så det kan legges i kontoen. */
+  onBooked: () => void = () => {};
+
   constructor(
     private rpc: Rpc,
     private clock: Clock,
@@ -55,6 +58,9 @@ export class SyntriqPortalService implements PortalService {
 
   contact(): Contact {
     return { name: "", phone: "", email: "", ...this.json<Partial<Contact>>("clubkey.kontakt", {}) };
+  }
+  setContact(c: Contact) {
+    this.storage.set("clubkey.kontakt", JSON.stringify(c));
   }
   forgetContact() {
     this.storage.set("clubkey.kontakt", "null");
@@ -82,19 +88,23 @@ export class SyntriqPortalService implements PortalService {
     return parseBalls(await this.rpc("public_clubkey_baller", { p_slug: slug }));
   }
 
-  private receipts(slug: string) {
+  receipts(slug: string) {
     return this.json<Receipt[]>(`clubkey.bookinger.${slug}`, []);
+  }
+  setReceipts(slug: string, list: Receipt[]) {
+    this.storage.set(`clubkey.bookinger.${slug}`, JSON.stringify(list.slice(-100)));
   }
   private remember(slug: string, r: { id?: unknown; nokkel?: unknown }) {
     if (typeof r.id !== "string" || typeof r.nokkel !== "string") return;
-    this.storage.set(`clubkey.bookinger.${slug}`, JSON.stringify([...this.receipts(slug), { id: r.id, nokkel: r.nokkel }].slice(-100)));
+    this.setReceipts(slug, [...this.receipts(slug), { id: r.id, nokkel: r.nokkel }]);
+    this.onBooked();
   }
 
   private async order(slug: string, fn: string, args: object, contact?: Contact): Promise<PortalBooking> {
     const r = (await this.rpc(fn, { p_slug: slug, ...args })) as { ok?: boolean; error?: string; id?: string; nokkel?: string } | null;
     if (!r?.ok) throw r?.error ? new BookingRejected(r.error) : new PortalUnavailable(fn);
     this.remember(slug, r);
-    if (contact) this.storage.set("clubkey.kontakt", JSON.stringify(contact));
+    if (contact) this.setContact(contact);
     return parseBooking(r);
   }
 

@@ -44,6 +44,14 @@ describe("SafeGolf-posisjonen er anonym", () => {
     }
   });
 
+  it("kontoen kjenner ikke SafeGolf eller posisjonen", () => {
+    const files = ["lib/domain/account.ts", "lib/services/real/syntriqAccount.ts", "components/live/AccountParts.tsx", "components/live/LoginPage.tsx", "supabase/functions/clubkey-konto/core.ts", "supabase/functions/clubkey-konto/index.ts", "supabase/syntriq/clubkey-konto-2026-12-22.sql"];
+    for (const f of files) {
+      const code = readFileSync(join(process.cwd(), f), "utf8").replace(/\/\*[\s\S]*?\*\/|^\s*(\/\/|--).*$/gm, "");
+      expect(code, f).not.toMatch(/safegolf|sg_app|sg_player|posisjon|position\b|geolocation|latitude|anonymousPosition/i);
+    }
+  });
+
   it("kallet har verken informasjonskapsler, innlogging eller henvisningsadresse", async () => {
     const f = vi.fn(async (_url: string | URL | Request, _init?: RequestInit) => new Response("null"));
     await createRpc("https://x", "offentlig", f as typeof fetch)("sg_app_ping", buildPing("k", "c", FIX));

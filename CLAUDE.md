@@ -84,6 +84,8 @@ lib/services/real/syntriqPortal.ts      PortalService: tider, golfbil, kurs, bal
 lib/services/real/syntriqCourseStatus.ts Banestatus fra portalen for koblede klubber, ellers mock/Supabase
 components/live/                        Sidene mot portalen. ForClub velger live eller forhåndsvisning per klubb
 supabase/syntriq/                       SQL-en som er kjørt i portalens database (funksjonene public_clubkey_*)
+lib/services/real/syntriqAccount.ts     Kontoen (Apple/Google): økt, synk av bookinger mellom telefoner, klubbvalg, sletting
+supabase/functions/clubkey-konto/       Innlogging med Apple og Google (Edge Function). core.ts er ren logikk med tester
 supabase/functions/clubkey-betaling/    Betaling med Stripe Connect (Edge Function). core.ts er ren logikk med tester
 ```
 - **Golf Test** (`/golf-test`) er testkunden, både i portalen og her. Alt som testes mot portalen, testes DER.
@@ -99,6 +101,15 @@ supabase/functions/clubkey-betaling/    Betaling med Stripe Connect (Edge Functi
   administratoren i klubben, og bare med `golf_clubkey` på. Klubbkontoene lages og leses i Stripes
   Accounts v2 (v1 avvises for nye plattformer); betaling og refusjon går fortsatt i v1. SQL-en her må kjøres før den i portalen. Det er én nøkkel for
   hele plattformen, så testkunden og ekte klubber kan ikke ta betalt samtidig før begge funksjonene får hver sin nøkkel.
+- **Konto (Apple og Google):** valgfri, man kan alltid booke uten. Medlemmene ligger ALDRI i portalens innlogging (`auth.users`),
+  men i egne tabeller (`supabase/syntriq/clubkey-konto-2026-12-22.sql`) som bare serverfunksjonen når. Ikke bytt til Supabase Auth:
+  da ville hvem som helst med en Google-konto blitt portalbruker. Siden er `/[klubb]/logg-inn`, kortet ligger på Meg.
+  Etter første innlogging velger man klubbene man er medlem i, «en annen klubb» eller «ikke medlem» (`klubber`: null = ikke spurt,
+  tom = ikke medlem). Det er bare det personen selv sier, og gir ALDRI medlemspris før klubben har bekreftet det.
+  Knappene vises bare for det som er satt opp (hemmelighetene står i `clubkey-konto/index.ts`). `CLUBKEY_KONTO_SECRET` byttes aldri.
+  Apple og Google med samme e-post er to kontoer. I Capacitor-appen er innloggingen skjult: den trenger en lenke tilbake til appen
+  og Apples egen innlogging (bygges før App Store). SQL-en og funksjonen er IKKE lagt ut i portalen ennå (22.12.2026).
+- **Sider utenfor appen** (Stripe, Apple, Google) åpnes med `leaveTo()` (`lib/leave.ts`), ellers stopper de i telefonrammen på PC.
 - **Klubbene holdes adskilt:** hver spørring er bundet til klubbens id OG nøkkelen til bookingen. Nye funksjoner skal testes
   med to klubber, som i `clubkey-betaling.test.sql` (kjøres i en tom lokal Postgres, aldri mot portalen).
 - **ABSOLUTT REGEL: ikke rør golfbilbookingen Haugaland Golfklubb bruker i portalen** (bookinger, innstillinger,
@@ -106,7 +117,7 @@ supabase/functions/clubkey-betaling/    Betaling med Stripe Connect (Edge Functi
   legge til, bak modulen `golf_clubkey`, som er av hos alle ekte klubber. Sammenlign innstillingene før og etter.
 - En ekte klubb kobles på bare når klubben har bestemt det: `golf_clubkey` på i portalen
   (bryteren «Clubkey-appen» under Golfmoduler i admin-portalen; appen følger den) OG `syntriq` i konfigurasjonen.
-- Koblede klubber viser aldri tall fra `lib/preview/`. Ingen konto ennå: man booker med navn, mobil og e-post, og
+- Koblede klubber viser aldri tall fra `lib/preview/`. Man booker med navn, mobil og e-post, og
   telefonen beholder en nøkkel per booking. Baller er testkjøp (bare demokunder) til Stripe er koblet til.
 
 Regler:
@@ -207,6 +218,9 @@ Etter Stripe-oppsettet, avtalt med eieren (som ser over rapportene før noen klu
   kalenderen. E-postvarsel er ikke bygd.
 - **Utsatt test av Stripe på Golf Test:** fullfør koblingen under Innstillinger → Betaling med Syntriqs Stripe-innlogging, book
   mer enn 24 timer frem, betal med testkortet `4242 4242 4242 4242`, sjekk beløpet, avbestill og sjekk refusjonen.
+- **Bekrefte medlemskap mot GolfBox:** NGF har en standard medlemsintegrasjon mot GolfBox (levert 26.10.2023). Vilkår, felter og pris må
+  avklares med NGF. Klubben må godkjenne, og det trengs databehandleravtale. Lagre bare det som trengs for å sjekke. Reserve:
+  klubben laster opp medlemslisten, eller godkjenner enkeltvis i portalen.
 - **Send faktura** (VTG-kurs o.l.) fra Økonomi: fakturaen lages i klubbens eget regnskapssystem. Bygges sammen med koblingen under.
 - **Kobling til regnskapssystemene** (Tripletex, Fiken, PowerOffice Go, Visma): salgene overføres automatisk. Vilkår og API må
   sjekkes per system. Ikke bygg kassaoppgjør eller daglig signering: det skal være enkelt. Åpent spørsmål til eieren: salg som

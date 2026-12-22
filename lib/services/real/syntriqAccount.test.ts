@@ -1,0 +1,110 @@
+import { expect, it } from "vitest";
+import { SyntriqAccountService, type AccountApi } from "./syntriqAccount";
+import { SyntriqPortalService, type KeyValue } from "./syntriqPortal";
+
+/** En liten server med én konto, og så mange telefoner man vil. */
+function world() {
+  const bookings = new Map<string, { slug: string; id: string; nokkel: string }>();
+  const sessions = new Set<string>();
+  const log: Record<string, unknown>[] = [];
+  let clubs: string[] | null = null;
+  let n = 0;
+  const net = { up: true };
+  const profil = () => ({ navn: "Kari", epost: "k@x.no", leverandor: "google", klubber: clubs });
+  const api: AccountApi = async (raw) => {
+    if (!net.up) throw new Error("nett");
+    const b = raw as Record<string, unknown>;
+    log.push(b);
+    const ok = (o: object) => ({ status: 200, body: { ok: true, ...o } });
+    if (b.action === "start") return ok({ url: "https://accounts.google.com/x" });
+    if (b.action === "fullfor") {
+      if (!b.bevis) return { status: 400, body: { ok: false, error: "utløpt" } };
+      sessions.add(`t${++n}`);
+      return ok({ okt: `t${n}`, profil: profil() });
+    }
+    if (b.action === "loggut") return sessions.delete(b.okt as string), ok({});
+    if (!sessions.has(b.okt as string)) return { status: 401, body: { ok: false, error: "Du er logget ut" } };
+    if (b.action === "klubber") clubs = b.klubber as string[];
+    if (b.action === "slett") sessions.clear();
+    if (b.action === "synk") for (const x of b.bookinger as { slug: string; id: string; nokkel: string }[]) bookings.set(x.id, x);
+    return ok({ profil: profil(), bookinger: [...bookings.values()] });
+  };
+  const phone = () => {
+    const m = new Map<string, string>();
+    const kv: KeyValue = { get: (k) => m.get(k) ?? null, set: (k, v) => void m.set(k, v) };
+    let id = 0;
+    const portal = new SyntriqPortalService(async (fn) => (fn === "public_clubkey_book_golfbil" ? { ok: true, id: `b${log.length}-${++id}`, nokkel: "n" } : null), { now: () => 0 }, kv);
+    const account = new SyntriqAccountService(api, portal, () => ["k", "l"], kv, () => "https://www.clubkey.no", () => true);
+    portal.onBooked = () => void account.sync();
+    const login = async () => (await account.start("google", "/k/logg-inn"), account.finish("kode"));
+    const book = async () => (await portal.bookCart("k", "2027-01-01", "10:00", { name: "Kari", phone: "1", email: "k@x.no" }), await new Promise((r) => setTimeout(r, 0)));
+    return { m, portal, account, login, book, ids: () => portal.receipts("k").map((r) => r.id) };
+  };
+  return { phone, log, net, sessions };
+}
+
+it("bookingene følger med til en ny telefon, også de som ble gjort før innlogging", async () => {
+  const w = world();
+  const [a, b] = [w.phone(), w.phone()];
+  await a.book();
+  await a.login();
+  await a.book();
+  await b.login();
+  expect(b.ids()).toEqual(a.ids());
+  expect(a.ids()).toHaveLength(2);
+  expect(b.portal.contact()).toEqual({ name: "Kari", email: "k@x.no", phone: "" });
+  const last = w.log.filter((x) => x.action === "synk" && (x.bookinger as unknown[]).length);
+  expect(last.map((x) => (x.bookinger as unknown[]).length)).toEqual([1, 1]);
+});
+
+it("utlogging tømmer telefonen, men mister aldri en booking som ikke er lagret i kontoen", async () => {
+  const w = world();
+  const a = w.phone();
+  await a.login();
+  await a.book();
+  const [saved] = a.ids();
+  w.net.up = false;
+  await a.book();
+  await a.account.signOut();
+  expect(a.ids()).toHaveLength(1);
+  expect(a.ids()).not.toContain(saved);
+  expect(a.account.snapshot()).toBeNull();
+  expect(a.portal.contact().name).toBe("");
+});
+
+it("utløpt økt logger ut uten å slette bookingene på telefonen", async () => {
+  const w = world();
+  const a = w.phone();
+  await a.login();
+  await a.book();
+  w.sessions.clear();
+  await a.account.sync();
+  expect(a.account.snapshot()).toBeNull();
+  expect(a.ids()).toHaveLength(1);
+});
+
+it("sletting: kontoen er borte, bookingene kan fortsatt avbestilles fra telefonen", async () => {
+  const w = world();
+  const a = w.phone();
+  await a.login();
+  await a.book();
+  await a.account.remove();
+  expect(a.account.snapshot()).toBeNull();
+  expect(a.ids()).toHaveLength(1);
+});
+
+it("klubbvalget: spørres én gang, og «ikke medlem» er et svar", async () => {
+  const w = world();
+  const a = w.phone();
+  expect((await a.login()).clubs).toBeNull();
+  await a.account.setClubs([]);
+  expect(a.account.snapshot()!.clubs).toEqual([]);
+});
+
+it("koden kan ikke brukes av en annen telefon, og bare Apple og Google åpnes", async () => {
+  const w = world();
+  await expect(w.phone().account.finish("kode")).rejects.toThrow();
+  const kv = { get: () => null, set: () => {} };
+  const evil = new SyntriqAccountService(async () => ({ status: 200, body: { ok: true, url: "https://accounts.google.com.evil.no/" } }), w.phone().portal, () => [], kv, () => "https://x", () => true);
+  await expect(evil.start("google", "/k/logg-inn")).rejects.toThrow();
+});

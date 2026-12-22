@@ -15,6 +15,7 @@ import type { EpochMs } from "@/lib/domain/types";
 import { formatDate, formatKr, formatTime } from "@/lib/format";
 import { useStatusBar } from "@/lib/hooks/useStatusBar";
 import { useT } from "@/lib/i18n/useT";
+import { leaveTo } from "@/lib/leave";
 import { getServices } from "@/lib/services";
 import type { PaymentStart } from "@/lib/services/types";
 
@@ -192,7 +193,7 @@ export function usePay() {
     setError(null);
     try {
       const { id, url } = await start(back);
-      if (url) window.location.href = url;
+      if (url) leaveTo(url);
       if (!url || "Capacitor" in window) router.push(`${back}?id=${id}`);
       // Kommer man tilbake med tilbakeknappen, skal knappen virke igjen.
       setTimeout(() => setBusy(false), 4000);

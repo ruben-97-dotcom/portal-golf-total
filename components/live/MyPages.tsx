@@ -13,9 +13,10 @@ import { SectionHeader } from "@/components/ui/SectionHeader";
 import { BookingRejected, canCancel, type Contact, type PortalBooking } from "@/lib/domain/portal";
 import type { EpochMs } from "@/lib/domain/types";
 import { formatKr } from "@/lib/format";
-import { useNow } from "@/lib/hooks/useServices";
+import { useAccount, useNow } from "@/lib/hooks/useServices";
 import { useT } from "@/lib/i18n/useT";
 import { getServices } from "@/lib/services";
+import { AccountCard } from "./AccountParts";
 import { bookingWhen, LivePage, LoadGate, Note, PayButton, useLoad } from "./parts";
 
 /** Meg → Bookinger mot portalen: det som er booket på denne telefonen, med status fra klubben. */
@@ -25,9 +26,13 @@ export function LiveBookingsPage() {
   const t = useT();
   const s = t.live;
   const now = useNow();
-  const [loaded, reload] = useLoad(slug, () => getServices().portal.mine(slug));
+  const [loaded, reload] = useLoad(slug, async () => {
+    await getServices().account.sync();
+    return getServices().portal.mine(slug);
+  });
+  const account = useAccount();
   return (
-    <LivePage title={s.mine} lead={s.mineSub} back={`/${club.slug}/meg`} bottom="nav">
+    <LivePage title={s.mine} lead={account ? s.mineAccount : s.mineSub} back={`/${club.slug}/meg`} bottom="nav">
       <LoadGate of={loaded} retry={reload}>
         {(list) =>
           now === undefined ? null : list === null ? (
@@ -108,19 +113,22 @@ function BookingCard({ booking: b, now, onChange }: { booking: PortalBooking; no
   );
 }
 
-/** Meg for klubber som er koblet til portalen. Ingen konto ennå (Vipps Login), så ingen oppdiktet medlemsprofil. */
+/** Meg for klubber som er koblet til portalen. Kontoen (Apple/Google) er valgfri, og ingen medlemsprofil diktes opp. */
 export function LiveMePage() {
   const club = useClub();
   const t = useT();
   const s = t.live;
   const [contact, setContact] = useState<Contact | null>(null);
-  useEffect(() => setContact(getServices().portal.contact()), []);
+  const account = useAccount();
+  // Logger man ut, glemmes opplysningene på telefonen også.
+  useEffect(() => setContact(getServices().portal.contact()), [account]);
   return (
     <Screen>
       <PageHeader title={t.me.title} sub={s.meSub} right={null} />
       <main className="flex flex-col gap-3 px-4">
+        <AccountCard />
         <GlassCard className="px-3.5">
-          <GlassRow href={`/${club.slug}/meg/bookinger`} icon={IconCalendar} title={s.mine} sub={s.mineSub} last />
+          <GlassRow href={`/${club.slug}/meg/bookinger`} icon={IconCalendar} title={s.mine} sub={account ? s.mineAccount : s.mineSub} last />
         </GlassCard>
         <GlassCard className="flex flex-col items-start gap-2 p-4 text-[14px]">
           <h2 className="m-0 text-[17px] font-semibold">{s.details}</h2>

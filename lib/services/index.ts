@@ -18,6 +18,7 @@ import { MockWeatherService } from "./mock/mockWeather";
 import { SupabaseAuthService, SupabaseClubMessageService, SupabaseCourseStatusService, SupabaseTodayService } from "./real/supabase";
 import { createPayApi, createRpc } from "./real/syntriqClient";
 import { SyntriqCourseStatusService } from "./real/syntriqCourseStatus";
+import { createAccountApi, SyntriqAccountService } from "./real/syntriqAccount";
 import { SyntriqPortalService } from "./real/syntriqPortal";
 import { SyntriqTodayService } from "./real/syntriqToday";
 import { devicePosition } from "./real/devicePosition";
@@ -38,6 +39,8 @@ function createServices(): Services {
   // Klubber som er koblet til Syntriq-portalen bruker den også i demomodus (testkunden «Golf Test»).
   const rpc = createRpc(env.syntriqUrl, env.syntriqKey);
   const portal = new SyntriqPortalService(rpc, clock, undefined, createPayApi(env.syntriqUrl, env.syntriqKey), () => env.apiBase || window.location.origin);
+  const account = new SyntriqAccountService(createAccountApi(env.syntriqUrl, env.syntriqKey), portal, () => clubs.list().flatMap((c) => (c.syntriq ? [c.syntriq.slug] : [])));
+  portal.onBooked = () => void account.sync();
   const safegolf = new SyntriqSafeGolfService(rpc, clock, devicePosition);
 
   if (!env.demoMode) {
@@ -47,6 +50,7 @@ function createServices(): Services {
       clubs,
       preferences,
       auth: new SupabaseAuthService(),
+      account,
       courseStatus: new SyntriqCourseStatusService(rpc, clubs, new SupabaseCourseStatusService()),
       messages: new SupabaseClubMessageService(),
       today: new SyntriqTodayService(rpc, clock, clubs, new SupabaseTodayService()),
@@ -65,6 +69,7 @@ function createServices(): Services {
     clubs,
     preferences,
     auth,
+    account,
     courseStatus: new SyntriqCourseStatusService(rpc, clubs, new MockCourseStatusService(store, clock)),
     messages: new MockClubMessageService(clock),
     today: new SyntriqTodayService(rpc, clock, clubs, new MockTodayService(clock, clubs)),

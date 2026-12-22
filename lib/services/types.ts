@@ -8,6 +8,7 @@
 import type { AuthSession, ClubConfig, ClubMessage, CourseConditions, EpochMs, LatLng, TodaySummary } from "@/lib/domain/types";
 import type { SafeGolfOverview } from "@/lib/domain/anonymousPosition";
 import type { BallProduct, CartDay, Contact, PortalBooking, PortalCourse, TimeKind, TimeResource, PaymentMode, PaymentStatus } from "@/lib/domain/portal";
+import type { Account, AccountProvider } from "@/lib/domain/account";
 import type { Weather } from "@/lib/domain/weather";
 
 export type Unsubscribe = () => void;
@@ -116,6 +117,28 @@ export interface PortalService {
   forgetContact(): void;
 }
 
+/**
+ * Kontoen hos klubber som er koblet til portalen (Apple og Google). Valgfri: alt kan bookes uten.
+ * Aldri noe om SafeGolf eller posisjon her.
+ */
+export interface AccountService {
+  snapshot(): Account | null;
+  subscribe(cb: () => void): Unsubscribe;
+  /** Det som er satt opp på serveren. Tom = innloggingen vises ikke. */
+  providers(): Promise<AccountProvider[]>;
+  /** Adressen hos Apple eller Google. `returnPath` er innloggingssiden man kommer tilbake til. */
+  start(provider: AccountProvider, returnPath: string): Promise<string>;
+  /** Fullfør med engangskoden man kom tilbake med. */
+  finish(code: string): Promise<Account>;
+  /** Legg bookingene på telefonen i kontoen, og hent dem fra andre telefoner. Feiler aldri. */
+  sync(): Promise<void>;
+  /** Klubbene man sier man er medlem i. Tom = ikke medlem noe sted. */
+  setClubs(clubs: readonly string[]): Promise<void>;
+  signOut(): Promise<void>;
+  /** Sletter kontoen. Bookingene står hos klubben. */
+  remove(): Promise<void>;
+}
+
 export type ShareState = "off" | "starting" | "on" | "outside" | "denied" | "error";
 
 /**
@@ -144,6 +167,7 @@ export interface Services {
   clubs: ClubRepository;
   preferences: PreferenceStore;
   auth: AuthService;
+  account: AccountService;
   courseStatus: CourseStatusService;
   messages: ClubMessageService;
   today: TodayService;

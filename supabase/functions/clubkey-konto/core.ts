@@ -1,0 +1,230 @@
+/**
+ * Innlogging i Clubkey med Google og Apple. Ren logikk over fetch, uten Deno, så den testes i Vitest (core.test.ts).
+ *
+ * Medlemmene er ALDRI brukere i portalen: kontoen ligger i egne tabeller (supabase/syntriq/clubkey-konto-2026-12-22.sql).
+ * Gangen: appen ber om en adresse (`start`) → Google/Apple → hit (`/google`, `/apple`) → tilbake til appen med en
+ * engangskode, som bare telefonen som startet kan bytte i en økt (`fullfor`). Databasen får bare hasher, og nøklene til
+ * bookingene krypteres her, med en hemmelighet databasen ikke har.
+ *
+ * SafeGolf: denne funksjonen skal aldri ta imot eller sende noe om posisjon.
+ */
+export type Provider = "google" | "apple";
+export interface Deps {
+  db: (fn: string, args: object) => Promise<unknown>;
+  fetch: typeof fetch;
+  /** Adressen til denne funksjonen, slik den er registrert hos Google og Apple. */
+  selfUrl: string;
+  origins: string[];
+  /** Krypterer nøklene. Minst 32 tegn, ellers er innloggingen av. */
+  secret: string;
+  google: { id: string; secret: string };
+  /** `key` er innholdet i .p8-filen fra Apple. */
+  apple: { id: string; team: string; keyId: string; key: string };
+  now: () => number;
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const SLUG = /^[a-z0-9-]{1,60}$/;
+const CORS = { "access-control-allow-origin": "*", "access-control-allow-headers": "content-type, apikey", "access-control-allow-methods": "POST, OPTIONS" };
+const json = (status: number, body: object) => new Response(JSON.stringify(body), { status, headers: { ...CORS, "content-type": "application/json", "cache-control": "no-store" } });
+const no = (status: number, error: string) => json(status, { ok: false, error });
+const text = (v: unknown) => (typeof v === "string" ? v : "");
+const enc = new TextEncoder();
+
+const hex = (b: ArrayBuffer) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
+export const sha256 = async (s: string) => hex(await crypto.subtle.digest("SHA-256", enc.encode(s)));
+const random = () => hex(crypto.getRandomValues(new Uint8Array(32)).buffer);
+const b64 = (b: Uint8Array) => btoa(String.fromCharCode(...b));
+const unb64 = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+const b64url = (b: Uint8Array) => b64(b).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+
+async function aesKey(secret: string) {
+  const raw = await crypto.subtle.importKey("raw", enc.encode(secret), "HKDF", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey({ name: "HKDF", hash: "SHA-256", salt: new Uint8Array(), info: enc.encode("clubkey-konto") }, raw, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+}
+/** `bind` låser teksten til raden den hører til, så den ikke kan flyttes til en annen. */
+export async function seal(secret: string, value: string, bind: string): Promise<string> {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const c = await crypto.subtle.encrypt({ name: "AES-GCM", iv, additionalData: enc.encode(bind) }, await aesKey(secret), enc.encode(value));
+  return `${b64(iv)}.${b64(new Uint8Array(c))}`;
+}
+export async function open(secret: string, sealed: string, bind: string): Promise<string | null> {
+  try {
+    const [iv, c] = sealed.split(".");
+    return new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(iv!), additionalData: enc.encode(bind) }, await aesKey(secret), unb64(c!)));
+  } catch {
+    return null;
+  }
+}
+
+/** Bare innloggingssiden på våre egne adresser, ellers kunne engangskoden havnet på et fremmed nettsted. */
+export function returnUrl(raw: string, origins: string[]): string | null {
+  try {
+    const u = new URL(raw);
+    return origins.includes(u.origin) && /^\/[a-z0-9-]+\/logg-inn$/.test(u.pathname) ? u.origin + u.pathname : null;
+  } catch {
+    return null;
+  }
+}
+
+export function providers(d: Deps): Provider[] {
+  if (d.secret.length < 32) return [];
+  const list: Provider[] = [];
+  if (d.apple.id && d.apple.team && d.apple.keyId && d.apple.key) list.push("apple");
+  if (d.google.id && d.google.secret) list.push("google");
+  return list;
+}
+
+/** Apple bruker en kortlivet signert nøkkel (ES256) i stedet for et fast passord. */
+async function clientSecret(d: Deps, p: Provider): Promise<string> {
+  if (p === "google") return d.google.secret;
+  const der = unb64(d.apple.key.replace(/-----[^-]+-----|\\n|\s/g, ""));
+  const key = await crypto.subtle.importKey("pkcs8", der, { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"]);
+  const part = (o: object) => b64url(enc.encode(JSON.stringify(o)));
+  const iat = Math.floor(d.now() / 1000);
+  const body = `${part({ alg: "ES256", kid: d.apple.keyId })}.${part({ iss: d.apple.team, iat, exp: iat + 300, aud: "https://appleid.apple.com", sub: d.apple.id })}`;
+  return `${body}.${b64url(new Uint8Array(await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, key, enc.encode(body))))}`;
+}
+
+const TOKEN_URL = { google: "https://oauth2.googleapis.com/token", apple: "https://appleid.apple.com/auth/token" };
+const post = (d: Deps, url: string, form: Record<string, string>) =>
+  d.fetch(url, { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: new URLSearchParams(form).toString() });
+
+export function authorizeUrl(d: Deps, p: Provider, state: string, nonce: string): string {
+  const u = new URL(p === "google" ? "https://accounts.google.com/o/oauth2/v2/auth" : "https://appleid.apple.com/auth/authorize");
+  const q: Record<string, string> = { client_id: d[p].id, redirect_uri: `${d.selfUrl}/${p}`, response_type: "code", state, nonce };
+  // Apple gir navn og e-post bare med form_post.
+  Object.assign(q, p === "google" ? { scope: "openid email profile", prompt: "select_account" } : { scope: "name email", response_mode: "form_post" });
+  u.search = new URLSearchParams(q).toString().replace(/\+/g, "%20");
+  return u.toString();
+}
+
+/**
+ * Hvem det er. id_token kommer rett fra Google/Apple over TLS (aldri via nettleseren), så avsenderen er kjent
+ * (OpenID Connect Core 3.1.3.7 nr. 6). Mottaker, utsteder, tid og nonce sjekkes her.
+ */
+async function identify(d: Deps, p: Provider, code: string, nonce: string) {
+  const res = await post(d, TOKEN_URL[p], { grant_type: "authorization_code", code, client_id: d[p].id, client_secret: await clientSecret(d, p), redirect_uri: `${d.selfUrl}/${p}` });
+  const body = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+  if (!res.ok) throw new Error(`${p} svarte ${res.status} ${text(body.error)}`);
+  const payload = text(body.id_token).split(".")[1] ?? "";
+  const c = JSON.parse(new TextDecoder().decode(unb64(payload.replace(/-/g, "+").replace(/_/g, "/")))) as Record<string, unknown>;
+  const issuers = p === "google" ? ["https://accounts.google.com", "accounts.google.com"] : ["https://appleid.apple.com"];
+  if (!issuers.includes(text(c.iss)) || c.aud !== d[p].id || !(Number(c.exp) * 1000 > d.now()) || c.nonce !== nonce || !text(c.sub)) throw new Error(`${p}: ugyldig id_token`);
+  const verified = c.email_verified === true || c.email_verified === "true";
+  return { sub: text(c.sub), email: verified ? text(c.email) : "", name: text(c.name), refresh: p === "apple" ? text(body.refresh_token) : "" };
+}
+
+/** Navnet Apple sender med første gang. Kommer via nettleseren, så det er bare et forslag til visning. */
+function appleName(raw: string): string {
+  try {
+    const n = (JSON.parse(raw) as { name?: { firstName?: unknown; lastName?: unknown } }).name;
+    return `${text(n?.firstName)} ${text(n?.lastName)}`.trim();
+  } catch {
+    return "";
+  }
+}
+
+const plain = (status: number, msg: string) => new Response(msg, { status, headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" } });
+
+async function callback(req: Request, d: Deps, p: Provider): Promise<Response> {
+  const q = p === "apple" ? new URLSearchParams(await req.text()) : new URL(req.url).searchParams;
+  const stateHash = await sha256(q.get("state") ?? "");
+  const login = (await d.db("clubkey_konto_tilbake", { p_state_hash: stateHash, p_leverandor: p })) as { nonce: string; retur: string } | null;
+  if (!login) return plain(400, "Innloggingen er utløpt. Gå tilbake til Clubkey og prøv igjen.");
+  // Etter # sendes ikke til noen server, så engangskoden havner ikke i logger.
+  const back = (hash: string) => new Response(null, { status: 303, headers: { location: `${login.retur}#${hash}`, "cache-control": "no-store", "referrer-policy": "no-referrer" } });
+  if (!q.get("code")) return back("feil=avbrutt");
+  try {
+    const who = await identify(d, p, q.get("code")!, login.nonce);
+    const code = random();
+    const ok = await d.db("clubkey_konto_godkjent", {
+      p_state_hash: stateHash,
+      p_leverandor: p,
+      p_subjekt: who.sub,
+      p_navn: who.name || appleName(q.get("user") ?? ""),
+      p_epost: who.email,
+      p_apple_token: who.refresh ? await seal(d.secret, who.refresh, "apple") : null,
+      p_kode_hash: await sha256(code),
+    });
+    return back(ok === true ? `kode=${code}` : "feil=feilet");
+  } catch (e) {
+    console.error("[clubkey-konto]", (e as Error).message);
+    return back("feil=feilet");
+  }
+}
+
+async function sync(d: Deps, tokenHash: string, raw: unknown): Promise<Response> {
+  const added = [];
+  for (const b of (Array.isArray(raw) ? raw : []).slice(0, 100) as Record<string, unknown>[]) {
+    const [slug, id, key] = [text(b?.slug), text(b?.id), text(b?.nokkel)];
+    if (SLUG.test(slug) && UUID.test(id) && key && key.length <= 200) added.push({ slug, id, nokkel_hash: await sha256(key), kryptert: await seal(d.secret, key, id) });
+  }
+  const r = (await d.db("clubkey_konto_synk", { p_token_hash: tokenHash, p_nye: added })) as { profil: object; bookinger: { slug: string; id: string; kryptert: string }[] } | null;
+  if (!r) return no(401, "Du er logget ut");
+  const list = await Promise.all(r.bookinger.map(async (b) => ({ slug: b.slug, id: b.id, nokkel: await open(d.secret, b.kryptert, b.id) })));
+  return json(200, { ok: true, profil: r.profil, bookinger: list.filter((b) => b.nokkel !== null) });
+}
+
+async function remove(d: Deps, tokenHash: string): Promise<Response> {
+  const r = (await d.db("clubkey_konto_slett", { p_token_hash: tokenHash })) as { apple: string[] } | null;
+  if (!r) return no(401, "Du er logget ut");
+  // Kontoen er slettet. Apple krever at tilgangen også trekkes tilbake hos dem.
+  for (const sealed of r.apple) {
+    const token = await open(d.secret, sealed, "apple");
+    if (!token) continue;
+    try {
+      const res = await post(d, "https://appleid.apple.com/auth/revoke", { client_id: d.apple.id, client_secret: await clientSecret(d, "apple"), token, token_type_hint: "refresh_token" });
+      if (!res.ok) console.error("[clubkey-konto] Apple trakk ikke tilbake tilgangen:", res.status);
+    } catch (e) {
+      console.error("[clubkey-konto] Apple trakk ikke tilbake tilgangen:", (e as Error).message);
+    }
+  }
+  return json(200, { ok: true });
+}
+
+export async function handle(req: Request, d: Deps): Promise<Response> {
+  if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
+  const path = new URL(req.url).pathname.split("/").pop();
+  try {
+    if (path === "google" && req.method === "GET") return await callback(req, d, "google");
+    if (path === "apple" && req.method === "POST") return await callback(req, d, "apple");
+    if (req.method !== "POST") return no(405, "Metoden er ikke tillatt");
+    const body = (await req.json().catch(() => ({}))) as Record<string, unknown>;
+    if (body.action === "status") return json(200, { ok: true, leverandorer: providers(d) });
+    if (d.secret.length < 32) return no(503, "Innlogging er ikke satt opp ennå");
+
+    if (body.action === "start") {
+      const p = providers(d).find((x) => x === body.leverandor);
+      const retur = returnUrl(text(body.retur), d.origins);
+      if (!p || !retur || !/^[0-9a-f]{64}$/.test(text(body.utfordring))) return no(400, "Innloggingen kunne ikke startes");
+      const [state, nonce] = [random(), random()];
+      const ip = (req.headers.get("x-forwarded-for") ?? "").split(",")[0]!.trim();
+      const ok = await d.db("clubkey_konto_start", { p_state_hash: await sha256(state), p_leverandor: p, p_nonce: nonce, p_utfordring: body.utfordring, p_retur: retur, p_ip: ip });
+      return ok === true ? json(200, { ok: true, url: authorizeUrl(d, p, state, nonce) }) : no(429, "For mange forsøk. Prøv igjen om en time.");
+    }
+    if (body.action === "fullfor") {
+      const token = random();
+      const profil = await d.db("clubkey_konto_fullfor", { p_kode_hash: await sha256(text(body.kode)), p_utfordring: await sha256(text(body.bevis)), p_token_hash: await sha256(token) });
+      return profil ? json(200, { ok: true, okt: token, profil }) : no(400, "Innloggingen er utløpt. Prøv igjen.");
+    }
+
+    const tokenHash = await sha256(text(body.okt));
+    if (body.action === "synk") return await sync(d, tokenHash, body.bookinger);
+    if (body.action === "klubber") {
+      const k = body.klubber;
+      if (!Array.isArray(k) || k.length > 20 || !k.every((x) => SLUG.test(text(x)))) return no(400, "Ugyldige klubber");
+      const profil = await d.db("clubkey_konto_klubber", { p_token_hash: tokenHash, p_klubber: k });
+      return profil ? json(200, { ok: true, profil }) : no(401, "Du er logget ut");
+    }
+    if (body.action === "loggut") {
+      await d.db("clubkey_konto_loggut", { p_token_hash: tokenHash });
+      return json(200, { ok: true });
+    }
+    if (body.action === "slett") return await remove(d, tokenHash);
+    return no(400, "Ukjent handling");
+  } catch (e) {
+    console.error("[clubkey-konto]", (e as Error).message);
+    return no(502, "Innloggingen virker ikke akkurat nå. Prøv igjen om litt.");
+  }
+}

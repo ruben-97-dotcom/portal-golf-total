@@ -18,7 +18,7 @@ export function ProfileButton() {
   const session = useAuth();
   const [busy, setBusy] = useState(false);
 
-  // Klubber som er koblet til portalen har ingen (simulert) innlogging: man booker med navn og telefon.
+  // Klubber som er koblet til portalen har ingen (simulert) innlogging her. Kontoen ligger under Meg.
   if (club.syntriq) {
     return (
       <Link href={`/${club.slug}/meg`} aria-label={t.me.title} className="glass grid h-10 w-10 place-items-center rounded-full">
