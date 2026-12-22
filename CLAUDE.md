@@ -247,7 +247,10 @@ Etter Stripe-oppsettet, avtalt med eieren (som ser over rapportene før noen klu
   gjesten bestiller og betaler i forbindelse med måltidet, uten at appen snakker med et godkjent kassasystem (prinsipputtalelsen om
   ladestasjoner; bare lest i utdrag 22.12.2026). Salg under runden og betaling ved henting må derfor regnes som kontantsalg og inn i
   selgerens egen kasse. Forhåndsbestilt og forhåndsbetalt er uklart. Clubkey er ikke et kassasystem og skal ikke bli det: kassen er
-  fasit og tar dagsoppgjøret. Regnskapsfører må bekrefte. Gjelder også golfbilskjermene og SafeGolf.
+  fasit og tar dagsoppgjøret. Regnskapsfører må bekrefte. Eieren har bestemt (22.12.2026): ikke føring for
+  hånd, men en modul som kobler klubben til kassasystemet i restauranten og i proshopen hver for seg. Hver kasse får sin del, og
+  kvitteringen derfra legges i posen (to kvitteringer når det er to bedrifter). Kunden betaler én gang, og gebyret følger
+  hver bedrifts beløp. Hvilke kassasystemer klubbene har, må avklares før koblingen bygges: ikke alle tar imot salg utenfra. Gjelder også golfbilskjermene og SafeGolf.
 - **Restaurant og proshop som to selskaper:** i dag går hele betalingen til klubbens ene Stripe-konto. Hver linje i en butikkbestilling
   har sitt eget beløp (også i menyer). Hver selger må ha sitt salg i sin egen kasse, så et oppgjør dem imellom er ikke nok alene.
   Målet er én betaling per selger rett på hver sin konto. Med én betaling som deles (separate charges and transfers) blir Syntriq
