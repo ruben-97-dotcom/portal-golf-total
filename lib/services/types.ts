@@ -5,6 +5,8 @@
  * Mønster: data UI-et viser hele tiden (banestatus, innlogging, meldinger) har en synkron `snapshot`
  * og `subscribe`, så de kan leses med useSyncExternalStore. Handlinger er asynkrone (nettverk).
  */
+import type { PortalShop, ShopOrder } from "@/lib/domain/shop";
+import type { StoreAction, StoreFeed } from "@/lib/domain/storeScreen";
 import type { AuthSession, ClubConfig, ClubMessage, CourseConditions, EpochMs, LatLng, TodaySummary } from "@/lib/domain/types";
 import type { SafeGolfOverview } from "@/lib/domain/anonymousPosition";
 import type { BallProduct, CartDay, Contact, PortalBooking, PortalCourse, TimeKind, TimeResource, PaymentMode, PaymentStatus } from "@/lib/domain/portal";
@@ -112,9 +114,28 @@ export interface PortalService {
   /** Kjøp baller. Koden kommer først når betalingen er bekreftet. */
   payBalls(portalSlug: string, productId: string, returnPath: string): Promise<PaymentStart>;
   paymentStatus(paymentId: string): Promise<{ status: PaymentStatus; bookingId: string }>;
+  /** Butikken: det klubben selger i appen nå. */
+  shop(portalSlug: string): Promise<PortalShop>;
+  /** Klubber uten kortbetaling i appen: bestill nå, betal når du henter. */
+  orderShop(portalSlug: string, order: ShopOrder, contact: Contact): Promise<PortalBooking>;
+  /** Bestill og betal med Stripe. Klubben får bestillingen når den er betalt. */
+  payShop(portalSlug: string, order: ShopOrder, contact: Contact, returnPath: string): Promise<PaymentStart>;
+  /** Man gikk tilbake fra Stripe: gi varene fra seg med en gang. Svaret er statusen etterpå, null når det ikke er vår. */
+  releaseShop(portalSlug: string, bookingId: string): Promise<PaymentStatus | null>;
+  /** Sier fra når noe er booket eller kjøpt på telefonen. */
+  subscribe(cb: () => void): Unsubscribe;
   /** Navn, telefon og e-post fra forrige booking, husket på telefonen. */
   contact(): Contact;
   forgetContact(): void;
+}
+
+/** Bestillingsskjermen i klubben (/store). Kobles til med en engangskode fra portalen, ingen innlogging. */
+export interface StoreScreenService {
+  paired(): boolean;
+  pair(code: string): Promise<void>;
+  /** null når klubben har koblet fra skjermen. Da må den kobles til på nytt. */
+  load(): Promise<StoreFeed | null>;
+  act(orderId: string, action: StoreAction, lineId?: string): Promise<StoreFeed | null>;
 }
 
 /**
@@ -174,5 +195,6 @@ export interface Services {
   weather: WeatherService;
   portal: PortalService;
   safegolf: SafeGolfService;
+  storeScreen: StoreScreenService;
   demo: DemoControls | null;
 }

@@ -62,3 +62,8 @@ export function formatKr(nok: number, decimals = 0): string {
   const n = new Intl.NumberFormat("nb-NO", { minimumFractionDigits: decimals, maximumFractionDigits: decimals, useGrouping: true }).format(nok);
   return `${n.replace(/[  ]/g, " ").replace("−", "-")} kr`;
 }
+
+/** Pris med ører bare når det er noen: «49 kr», «49,90 kr». */
+export function formatPrice(nok: number): string {
+  return formatKr(nok, Math.round(nok * 100) % 100 ? 2 : 0);
+}

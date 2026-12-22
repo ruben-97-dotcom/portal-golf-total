@@ -12,8 +12,10 @@ import { SectionHeader } from "@/components/ui/SectionHeader";
 import { StickyActionBar } from "@/components/ui/StickyActionBar";
 import { BookingRejected, contactProblem, type Contact, type PortalBooking, type PaymentMode } from "@/lib/domain/portal";
 import type { EpochMs } from "@/lib/domain/types";
+import type { ShopOrderInfo } from "@/lib/domain/shop";
 import { formatDate, formatKr, formatTime } from "@/lib/format";
 import { useStatusBar } from "@/lib/hooks/useStatusBar";
+import { fmt } from "@/lib/i18n";
 import { useT } from "@/lib/i18n/useT";
 import { leaveTo } from "@/lib/leave";
 import { getServices } from "@/lib/services";
@@ -79,7 +81,7 @@ export function Note({ children }: { children: ReactNode }) {
 }
 
 /** Navn, mobil og e-post. Lagres på telefonen først når en booking er gjort. */
-export function ContactFields({ value, onChange }: { value: Contact; onChange: (c: Contact) => void }) {
+export function ContactFields({ value, onChange, title, note }: { value: Contact; onChange: (c: Contact) => void; title?: string; note?: string }) {
   const t = useT();
   const field = (k: keyof Contact, type: string, autoComplete: string) => (
     <label className="flex flex-col gap-1 text-[13px] text-muted">
@@ -96,12 +98,12 @@ export function ContactFields({ value, onChange }: { value: Contact; onChange: (
   );
   return (
     <>
-      <SectionHeader title={t.live.contact} className="mt-1" />
+      <SectionHeader title={title ?? t.live.contact} className="mt-1" />
       <GlassCard className="flex flex-col gap-3 p-4">
         {field("name", "text", "name")}
         {field("phone", "tel", "tel")}
         {field("email", "email", "email")}
-        <p className="m-0 text-[12px] text-muted">{t.live.contactNote}</p>
+        <p className="m-0 text-[12px] text-muted">{note ?? t.live.contactNote}</p>
       </GlassCard>
     </>
   );
@@ -218,8 +220,21 @@ export function PayButton({ start, label }: { start: (returnPath: string) => Pro
   );
 }
 
+/** Hentenummeret, stort og lett å vise frem. */
+export function PickupNumber({ order }: { order: ShopOrderInfo }) {
+  const s = useT().live.butikk;
+  return (
+    <div className="flex flex-col items-center gap-1 rounded-[22px] bg-sg-signal p-4 text-sg-green-deep">
+      <span className="text-[13px] font-bold">{s.number}</span>
+      <span className="text-[56px] leading-none font-bold tabular">{order.nr}</span>
+      {order.pickupPlace && <span className="text-[13px] font-semibold">{fmt(s.pickAt, { place: order.pickupPlace })}</span>}
+    </div>
+  );
+}
+
 /** «I morgen 19:00–20:00». */
 export function bookingWhen(b: PortalBooking, now: EpochMs, labels: Parameters<typeof formatDate>[2]): string {
+  if (b.order?.pickupAt) return `${formatDate(new Date(b.order.pickupAt), now, labels)} ${formatTime(b.order.pickupAt)}`;
   if (b.startsAt === null) return "";
   const day = formatDate(new Date(b.startsAt), now, labels);
   if (b.type === "kurs") return day;

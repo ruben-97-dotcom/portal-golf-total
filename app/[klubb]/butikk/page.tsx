@@ -7,7 +7,7 @@ import { CLUBS } from "@/config/clubs";
 export const dynamicParams = false;
 export const generateStaticParams = () => CLUBS.map((c) => ({ klubb: c.slug }));
 
-/** Butikk: saldo, klippekort og pakker (forhåndsvisning med demodata). `?vis=range` viser bare rangeballer. Koblede klubber: «Kommer snart». */
+/** Butikk: saldo, klippekort og pakker (forhåndsvisning med demodata). `?vis=range` viser bare rangeballer. Koblede klubber: varene klubben har lagt inn i portalen. */
 export default function Page() {
   return (
     <Suspense>

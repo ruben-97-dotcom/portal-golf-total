@@ -11,13 +11,14 @@ import { IconCalendar, IconCourse } from "@/components/ui/icons";
 import { PillButton, PillLink } from "@/components/ui/PillButton";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { BookingRejected, canCancel, type Contact, type PortalBooking } from "@/lib/domain/portal";
+import { followedOrders } from "@/lib/domain/shop";
 import type { EpochMs } from "@/lib/domain/types";
-import { formatKr } from "@/lib/format";
+import { formatPrice } from "@/lib/format";
 import { useAccount, useNow } from "@/lib/hooks/useServices";
 import { useT } from "@/lib/i18n/useT";
 import { getServices } from "@/lib/services";
 import { AccountCard } from "./AccountParts";
-import { bookingWhen, LivePage, LoadGate, Note, PayButton, useLoad } from "./parts";
+import { bookingWhen, LivePage, LoadGate, Note, PayButton, PickupNumber, useLoad } from "./parts";
 
 /** Meg → Bookinger mot portalen: det som er booket på denne telefonen, med status fra klubben. */
 export function LiveBookingsPage() {
@@ -31,6 +32,13 @@ export function LiveBookingsPage() {
     return getServices().portal.mine(slug);
   });
   const account = useAccount();
+  // Følg med til bestillingen i butikken er hentet.
+  const following = loaded.state === "ready" && loaded.data !== null && followedOrders(loaded.data).length > 0;
+  useEffect(() => {
+    if (!following) return;
+    const timer = setInterval(() => document.visibilityState === "visible" && reload(), 20_000);
+    return () => clearInterval(timer);
+  }, [following, reload]);
   return (
     <LivePage title={s.mine} lead={account ? s.mineAccount : s.mineSub} back={`/${club.slug}/meg`} bottom="nav">
       <LoadGate of={loaded} retry={reload}>
@@ -79,10 +87,11 @@ function BookingCard({ booking: b, now, onChange }: { booking: PortalBooking; no
       <div className="flex items-start justify-between gap-3">
         <span className="flex min-w-0 flex-col gap-0.5">
           <b className="text-[17px] font-semibold">{b.title}</b>
-          <span className="text-[13px] text-muted">{[bookingWhen(b, now, t.common), b.priceNok === null ? "" : formatKr(b.priceNok)].filter(Boolean).join(" · ")}</span>
+          <span className="text-[13px] text-muted">{[bookingWhen(b, now, t.common), b.priceNok === null ? "" : formatPrice(b.priceNok)].filter(Boolean).join(" · ")}</span>
         </span>
-        <span className={`flex-none text-[13px] font-semibold ${b.status === "bekreftet" ? "text-sg-signal-soft" : "text-muted"}`}>{s.status[b.status]}</span>
+        <span className={`flex-none text-[13px] font-semibold ${b.status === "bekreftet" ? "text-sg-signal-soft" : "text-muted"}`}>{b.order ? s.butikk.status[b.order.status] : s.status[b.status]}</span>
       </div>
+      {b.order && b.status === "bekreftet" && b.order.status !== "venter" && <PickupNumber order={b.order} />}
       {b.payment && b.payment !== "avbrutt" && <span className="text-[13px] font-semibold">{s.pay.states[b.payment]}</span>}
       {b.canPay && <PayButton start={(back) => getServices().portal.pay(club.syntriq!.slug, b.id, back)} label={s.pay.now} />}
       {b.code && b.status === "bekreftet" && (
@@ -103,7 +112,7 @@ function BookingCard({ booking: b, now, onChange }: { booking: PortalBooking; no
         )
       ) : (
         b.status === "bekreftet" &&
-        (b.type === "kurs" ? (
+        (b.type === "kurs" || b.type === "butikk" ? (
           <span className="text-[12px] text-muted">{s.askClub}</span>
         ) : (
           b.type !== "baller" && b.payment === "betalt" && b.startsAt !== null && b.startsAt > now && <span className="text-[12px] text-muted">{s.pay.tooLate}</span>

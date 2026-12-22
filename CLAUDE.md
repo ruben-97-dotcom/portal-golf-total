@@ -111,6 +111,15 @@ supabase/functions/clubkey-betaling/    Betaling med Stripe Connect (Edge Functi
   og Apples egen innlogging (bygges før App Store). SQL-en og funksjonen er lagt ut i portalen 22.12.2026.
   Google og Apple settes opp med hemmelighetene i Supabase; til det er gjort, vises ingen knapper.
 - **Sider utenfor appen** (Stripe, Apple, Google) åpnes med `leaveTo()` (`lib/leave.ts`), ellers stopper de i telefonrammen på PC.
+- **Butikken:** varer, menyer, lager og bestillinger ligger i portalen (`supabase/syntriq/clubkey-butikk-2026-12-22.sql`), og klubben
+  styrer dem i kundeportalen (portal-syntriq: `page-golf-butikk.jsx`, `db/golf-butikk-*.sql`). Kjøres i rekkefølgen
+  `tilgang-per-person`, `clubkey-butikk`, `golf-butikk`. Pris og lager avgjøres alltid i databasen. `steder` på varen sier hvor den
+  selges (appen, nettsiden, golfbilskjermen, SafeGolf; bare appen er koblet til ennå), `anledninger` når den kan bestilles til.
+  Regler: `lib/domain/shop.ts`. Handlekurven: `lib/hooks/useCart.ts`.
+- **Bestillingsskjermen** (`/store`, `components/store/`, bare web, tenkt på store.clubkey.no): kobles til med en engangskode fra
+  portalen, uten innlogging. Stasjonene er kjøkken (mat og drikke), proshop (resten), alle og tavle (bare numre). Når den siste
+  stasjonen trykker ferdig, blir bestillingen «klar», og kunden får beskjed med hentenummeret (`OrderReadyAlert`), så lenge
+  appen er åpen. Ordentlige push-varsler kommer med App Store-appen. Skjermene får aldri telefon eller e-post, tavla aldri navn.
 - **Klubbene holdes adskilt:** hver spørring er bundet til klubbens id OG nøkkelen til bookingen. Nye funksjoner skal testes
   med to klubber, som i `clubkey-betaling.test.sql` (kjøres i en tom lokal Postgres, aldri mot portalen).
 - **ABSOLUTT REGEL: ikke rør golfbilbookingen Haugaland Golfklubb bruker i portalen** (bookinger, innstillinger,
@@ -254,6 +263,6 @@ Modulene som ikke er bygd ennå viser `ComingSoon` med fasenummeret. Disse er fo
   rett til betalingen (`/butikk/kjop?tilbud=rangekort`, OfferCheckoutPage).
 - Meg → Bookinger (`/meg/bookinger`): kommende bookinger; golfbilen har «Legg til mat og drikke»
   (`/meg/bookinger/mat?id=`) til 24 timer før start, etter det står det at det er for sent.
-- Butikk hos koblede klubber (Golf Test): fanen er i menyen, men siden (`LiveShopPage`) viser «Kommer snart». Salg via
-  portalen bygges i et senere steg (sammen med betaling).
+- Butikk hos koblede klubber (Golf Test): `LiveShopPage` og kassen (`/butikk/kjop`, `ShopCheckoutPage`), se «Butikken» over. Til
+  portalen har funksjonene, eller når klubben har stengt, viser siden «Kommer snart».
 Kafé og proshop (fase 3) ligger på `/kafe`; Kafé-kortet på forsiden går dit.

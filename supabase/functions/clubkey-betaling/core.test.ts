@@ -157,3 +157,51 @@ it("en konto er klar bare når Stripe sier det, og stenges når klubben kobler f
   await send({ type: "account.application.deauthorized", account: "acct_A" });
   expect(rpc[2]).toEqual({ fn: "clubkey_stripe_klar", args: { p_konto: "acct_A", p_klar: false } });
 });
+
+describe("butikken", () => {
+  const cart = { action: "butikk", slug: "golf-test", linjer: [{ id: BOOKING, antall: 1 }], belop_ore: 33300, anledning: "naa", navn: "Test Person", telefon: "40000000", epost: "a@b.no", retur: RETUR };
+  beforeEach(() => {
+    db.golf_butikk_bestill = { ok: true, id: BOOKING, nokkel: "n1" };
+    db.clubkey_betaling_min = ID;
+  });
+
+  it("bestiller i databasen og gir nøkkelen sammen med betalingssiden", async () => {
+    expect((await post(cart, "", { "x-forwarded-for": "1.2.3.4" })).body).toEqual({ ok: true, status: "venter", url: "https://checkout.stripe.com/x", betaling_id: ID, id: BOOKING, nokkel: "n1" });
+    expect(rpc[0]).toMatchObject({ fn: "golf_butikk_bestill", args: { p_betal: true, p_sted: "clubkey", p_belop_ore: 33300, p_ip: "1.2.3.4", p_hentes: null } });
+  });
+
+  it("utsolgt gir beskjed, og Stripe spørres aldri", async () => {
+    db.golf_butikk_bestill = { ok: false, error: "Brus er utsolgt" };
+    expect(await post(cart)).toEqual({ status: 400, body: { ok: false, error: "Brus er utsolgt" } });
+    expect(calls).toEqual([]);
+  });
+
+  it("svarer ikke Stripe, får appen likevel nøkkelen til bestillingen", async () => {
+    stripe["checkout/sessions"] = { status: 500, body: {} };
+    expect(await post(cart)).toMatchObject({ status: 502, body: { ok: false, id: BOOKING, nokkel: "n1" } });
+  });
+
+  it("bestiller ikke når returadressen er fremmed", async () => {
+    expect((await post({ ...cart, retur: "https://ond.no/golf-test/betaling" })).status).toBe(400);
+    expect(rpc).toEqual([]);
+  });
+
+  it("avbryt stenger betalingssiden og gir varene tilbake", async () => {
+    stripe["checkout/sessions/cs_1/expire"] = { body: {} };
+    stripe["checkout/sessions/cs_1"] = { body: { status: "expired", payment_status: "unpaid" } };
+    expect((await post({ action: "avbryt", slug: "golf-test", bestilling: BOOKING, nokkel: "n1" })).body).toEqual({ ok: true, status: "avbrutt" });
+    expect(rpc.at(-1)!.fn).toBe("clubkey_betaling_avbrutt");
+  });
+
+  it("avbryt fører betalingen når den gikk gjennom likevel", async () => {
+    stripe["checkout/sessions/cs_1/expire"] = { status: 400, body: { error: { message: "complete" } } };
+    stripe["checkout/sessions/cs_1"] = { body: paid };
+    expect((await post({ action: "avbryt", slug: "golf-test", bestilling: BOOKING, nokkel: "n1" })).body.status).toBe("betalt");
+  });
+
+  it("avbryt med feil nøkkel gjør ingenting", async () => {
+    db.clubkey_betaling_min = null;
+    expect((await post({ action: "avbryt", slug: "golf-test", bestilling: BOOKING, nokkel: "x" })).body).toEqual({ ok: true });
+    expect(calls).toEqual([]);
+  });
+});

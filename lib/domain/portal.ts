@@ -3,6 +3,7 @@
  * svarene). Portalen er fasiten; databasen avgjør alltid om en tid faktisk er ledig når man booker.
  */
 import { clockMin } from "./booking";
+import type { Occasion, ShopOrderInfo } from "./shop";
 import type { CourseConditions, EpochMs } from "./types";
 
 /** Den som booker. Klubben trenger dette for å nå folk. Sendes ALDRI sammen med en SafeGolf-posisjon. */
@@ -58,7 +59,7 @@ export interface BallProduct {
   priceNok: number;
 }
 
-export type PortalBookingType = "tid" | "golfbil" | "kurs" | "baller";
+export type PortalBookingType = "tid" | "golfbil" | "kurs" | "baller" | "butikk";
 export type PortalBookingStatus = "bekreftet" | "avbestilt" | "brukt";
 export interface PortalBooking {
   id: string;
@@ -73,6 +74,8 @@ export interface PortalBooking {
   payment: PaymentStatus | null;
   /** Klubben tar betalt i appen, og bookingen er ikke gjort opp. Databasen avgjør. */
   canPay: boolean;
+  /** Bare for kjøp i butikken: hentenummeret og hvor langt klubben har kommet. */
+  order: ShopOrderInfo | null;
 }
 
 export type PaymentStatus = "venter" | "betalt" | "avbrutt" | "refunderes" | "refundert";
@@ -219,7 +222,7 @@ export function parseBalls(raw: unknown): BallProduct[] {
   return list(obj(raw).produkter).map((p) => ({ id: str(p.id), title: str(p.navn), balls: num(p.antall_baller) ?? 0, priceNok: (num(p.pris_ore) ?? 0) / 100 }));
 }
 
-const TYPES: readonly string[] = ["tid", "golfbil", "kurs", "baller"];
+const TYPES: readonly string[] = ["tid", "golfbil", "kurs", "baller", "butikk"];
 
 const PAYMENTS: readonly string[] = ["venter", "betalt", "avbrutt", "refunderes", "refundert"];
 export function parsePayment(raw: unknown): PaymentStatus | null {
@@ -230,6 +233,16 @@ export function parsePaymentMode(raw: unknown): PaymentMode {
   const k = obj(raw);
   if (k.aktiv !== true) return "club";
   return k.betaling === true ? "app" : k.testbetaling === true ? "test" : "club";
+}
+
+const ORDER_STATUS: readonly string[] = ["venter", "ny", "klar", "hentet", "avbrutt"];
+const OCCASION: readonly string[] = ["naa", "runden", "simulator"];
+
+function parseOrder(raw: unknown): ShopOrderInfo | null {
+  const o = obj(raw);
+  const nr = num(o.nr);
+  if (nr === null || !ORDER_STATUS.includes(str(o.status))) return null;
+  return { nr, status: o.status as ShopOrderInfo["status"], occasion: (OCCASION.includes(str(o.anledning)) ? o.anledning : "naa") as Occasion, pickupAt: time(o.hentes), pickupPlace: str(o.hentested) };
 }
 
 export function parseBooking(raw: unknown): PortalBooking {
@@ -246,6 +259,7 @@ export function parseBooking(raw: unknown): PortalBooking {
     code: str(b.kode) || null,
     payment: parsePayment(b.betaling),
     canPay: b.kan_betales === true,
+    order: parseOrder(b.ordre),
   };
 }
 

@@ -9,12 +9,13 @@ describe("telefonen på PC", () => {
     expect(framesPath("/demo")).toBe(false);
     expect(framesPath("/demo/x")).toBe(false);
     expect(framesPath("/api/vaer")).toBe(false);
+    expect(framesPath("/store")).toBe(false);
     expect(framesPath("/demonstrasjon")).toBe(true);
   });
 
   it("skriptet i <head> bruker samme regel", () => {
     expect(phoneFrameScript).toContain(JSON.stringify(PHONE_FRAME_QUERY));
     const re = new RegExp(phoneFrameScript.match(/!\/(.*?)\/\.test/)![1]!);
-    for (const p of ["/demo", "/api/vaer", "/nordvegen", "/"]) expect(!re.test(p)).toBe(framesPath(p));
+    for (const p of ["/demo", "/api/vaer", "/store", "/nordvegen", "/"]) expect(!re.test(p)).toBe(framesPath(p));
   });
 });

@@ -37,7 +37,7 @@ it("betaling: husker nøkkelen, åpner bare Stripe, og avbestiller betalte booki
   await portal.pay("k", "b1", "/k/betaling");
   expect(sent[1]).toEqual({ action: "start", slug: "k", bestilling: "b1", nokkel: "hemmelig", retur: "https://www.clubkey.no/k/betaling" });
 
-  const booking = { id: "b1", type: "tid", title: "", startsAt: 1, endsAt: 2, priceNok: 1, status: "bekreftet", code: null, payment: "betalt", canPay: false } as const;
+  const booking = { id: "b1", type: "tid", title: "", startsAt: 1, endsAt: 2, priceNok: 1, status: "bekreftet", code: null, payment: "betalt", canPay: false, order: null } as const;
   await portal.cancel("k", booking);
   expect(sent[2]).toMatchObject({ action: "avbestill", bestilling: "b1", nokkel: "hemmelig" });
   await portal.cancel("k", { ...booking, payment: null });

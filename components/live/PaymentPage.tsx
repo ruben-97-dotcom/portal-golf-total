@@ -6,9 +6,11 @@ import { GlassCard } from "@/components/ui/GlassCard";
 import { IconCheck } from "@/components/ui/icons";
 import { PillLink } from "@/components/ui/PillButton";
 import { BookingRejected, type PaymentStatus } from "@/lib/domain/portal";
+import type { ShopOrderInfo } from "@/lib/domain/shop";
+import { clearCart } from "@/lib/hooks/useCart";
 import { useT } from "@/lib/i18n/useT";
 import { getServices } from "@/lib/services";
-import { LivePage } from "./parts";
+import { LivePage, PickupNumber } from "./parts";
 
 const POLL_MS = 3000;
 /** Stripe-siden er åpen i 35 minutter. */
@@ -27,6 +29,7 @@ export function PaymentPage() {
   const cancelled = params.get("avbrutt") === "1";
   const [state, setState] = useState<PaymentStatus | "checking" | "error">("checking");
   const [code, setCode] = useState<string | null>(null);
+  const [order, setOrder] = useState<ShopOrderInfo | null>(null);
   const [known, setKnown] = useState(true);
 
   useEffect(() => {
@@ -36,7 +39,12 @@ export function PaymentPage() {
     const started = getServices().clock.now();
     async function check() {
       try {
-        const { status, bookingId } = await portal.paymentStatus(id);
+        const got = await portal.paymentStatus(id);
+        const bookingId = got.bookingId;
+        let status = got.status;
+        if (!on) return;
+        // Man gikk tilbake uten å betale: slipp varene i butikken, så andre kan kjøpe dem.
+        if (status === "venter" && cancelled) status = (await portal.releaseShop(slug, bookingId).catch(() => null)) ?? status;
         if (!on) return;
         setState(status === "venter" && cancelled ? "avbrutt" : status);
         if (status === "betalt") {
@@ -44,6 +52,8 @@ export function PaymentPage() {
           if (!on) return;
           setKnown(!!mine);
           setCode(mine?.code ?? null);
+          setOrder(mine?.order ?? null);
+          if (mine?.type === "butikk") clearCart(slug);
         }
         if (status !== "venter" || cancelled) return;
       } catch (e) {
@@ -74,8 +84,10 @@ export function PaymentPage() {
           <span className="text-[44px] leading-none font-bold tracking-[0.14em] tabular">{code}</span>
         </div>
       )}
+      {order && <PickupNumber order={order} />}
       <GlassCard className="flex flex-col gap-2 p-4 text-[14px]">
         <p aria-live="polite" className="m-0">{text.text}</p>
+        {order && <p className="m-0 text-muted">{s.butikk.follow}</p>}
         {state === "betalt" && !known && <p className="m-0 text-muted">{s.pay.page.inApp}</p>}
       </GlassCard>
       <PillLink href={`/${club.slug}/meg/bookinger`}>{s.seeMine}</PillLink>

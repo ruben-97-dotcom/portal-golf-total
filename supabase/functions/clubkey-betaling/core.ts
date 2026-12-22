@@ -219,6 +219,39 @@ export async function handle(req: Request, d: Deps): Promise<Response> {
       const res = await start(d, { ...body, bestilling: o.id, nokkel: o.nokkel });
       return json(res.status, { ...((await res.json()) as object), id: o.id, nokkel: o.nokkel });
     }
+    if (body.action === "butikk") {
+      if (!returnUrl(text(body.retur), d.origins)) return json(400, { ok: false, error: "Ugyldig returadresse" });
+      const ip = (req.headers.get("x-forwarded-for") ?? "").split(",")[0]!.trim();
+      // Prisene og lageret sjekkes i databasen. Beløpet er bare det kunden så, og må være likt.
+      const o = (await d.db("golf_butikk_bestill", {
+        p_slug: text(body.slug), p_sted: "clubkey", p_linjer: body.linjer ?? null, p_belop_ore: Number.isInteger(body.belop_ore) ? body.belop_ore : null,
+        p_anledning: text(body.anledning), p_hentes: Number.isFinite(Date.parse(text(body.hentes))) ? text(body.hentes) : null,
+        p_navn: text(body.navn), p_telefon: text(body.telefon), p_epost: text(body.epost), p_betal: true, p_ip: ip,
+      })) as { ok: true; id: string; nokkel: string } | Rejected;
+      if (!o.ok) return json(400, { ok: false, error: o.error });
+      const keys = { id: o.id, nokkel: o.nokkel };
+      try {
+        const res = await start(d, { ...body, bestilling: o.id, nokkel: o.nokkel });
+        return json(res.status, { ...((await res.json()) as object), ...keys });
+      } catch (e) {
+        // Bestillingen finnes, og varene er holdt av. Appen må få nøkkelen, så kunden kan betale den i stedet for å lage en ny.
+        console.error("[clubkey-betaling] butikk", o.id, (e as Error).message);
+        return json(502, { ok: false, error: "Betalingen kunne ikke åpnes. Bestillingen ligger under Bookinger, prøv å betale den der.", ...keys });
+      }
+    }
+    if (body.action === "avbryt") {
+      // Kunden gikk tilbake fra Stripe uten å betale. Steng betalingssiden, så varene blir ledige med en gang.
+      const id = UUID.test(text(body.bestilling)) ? await d.db("clubkey_betaling_min", { p_slug: text(body.slug), p_bestilling: body.bestilling, p_nokkel: text(body.nokkel) }) : null;
+      const p = id ? await get(d, text(id)) : null;
+      if (!p) return json(200, { ok: true });
+      if (p.okt) {
+        // Er den nettopp betalt, sier Stripe nei, og settle fører betalingen.
+        await stripe(d, p.konto, `checkout/sessions/${encodeURIComponent(p.okt)}/expire`, {}).catch((e: unknown) => {
+          if (!(e instanceof StripeError)) throw e;
+        });
+      }
+      return json(200, { ok: true, status: (await settle(d, p)).status });
+    }
     if (body.action === "status") {
       const p = UUID.test(text(body.betaling)) ? await get(d, text(body.betaling)) : null;
       if (!p) return json(404, { ok: false, error: "Fant ikke betalingen" });

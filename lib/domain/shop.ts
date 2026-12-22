@@ -1,0 +1,126 @@
+/**
+ * Klubbens butikk (varene og prisene styres i Syntriq-portalen): hva som kan kjøpes til hvilken anledning, menyer,
+ * handlekurven og når det hentes. Ren logikk. Databasen er fasiten for pris og hvor mange som er igjen.
+ */
+import { changeQty, type Basket } from "./basket";
+import type { PortalBooking } from "./portal";
+import type { EpochMs } from "./types";
+
+/** Når man skal ha varene: nå, før runden eller til simulatortimen. Klubben velger per vare. */
+export type Occasion = "naa" | "runden" | "simulator";
+export const OCCASIONS: readonly Occasion[] = ["naa", "runden", "simulator"];
+
+export type ShopGroup = "mat" | "drikke" | "golfballer" | "utstyr" | "klaer" | "annet";
+/** Rekkefølgen i butikken. Menyene står først. */
+export const SHOP_SECTIONS: readonly ("meny" | ShopGroup)[] = ["meny", "mat", "drikke", "golfballer", "utstyr", "klaer", "annet"];
+
+export interface ShopItem {
+  id: string;
+  section: "meny" | ShopGroup;
+  name: string;
+  text: string;
+  image: string | undefined;
+  priceNok: number;
+  occasions: readonly Occasion[];
+  /** Flest man kan ta. 0 = utsolgt. */
+  max: number;
+  few: boolean;
+  /** Det en meny består av. Tom for vanlige varer. */
+  contents: readonly { name: string; qty: number }[];
+  /** Hvor mye man sparer på menyen, 0 når den ikke er billigere. */
+  savesNok: number;
+}
+
+export interface PortalShop {
+  open: boolean;
+  pickupPlace: string;
+  items: readonly ShopItem[];
+}
+
+export type ShopOrderStatus = "venter" | "ny" | "klar" | "hentet" | "avbrutt";
+export interface ShopOrderInfo {
+  /** Hentenummeret kunden og klubben ser. */
+  nr: number;
+  status: ShopOrderStatus;
+  occasion: Occasion;
+  /** null = så snart den er klar. */
+  pickupAt: EpochMs | null;
+  pickupPlace: string;
+}
+
+/** Det som sendes når man kjøper. `totalNok` er summen kunden så; er prisen endret, sier databasen nei. */
+export interface ShopOrder {
+  lines: readonly { id: string; qty: number }[];
+  totalNok: number;
+  occasion: Occasion;
+  pickupAt: EpochMs | null;
+}
+
+type Json = Record<string, unknown>;
+const obj = (v: unknown): Json => (v && typeof v === "object" && !Array.isArray(v) ? (v as Json) : {});
+const str = (v: unknown): string => (typeof v === "string" ? v : "");
+const kr = (v: unknown): number => (Number.isFinite(Number(v)) ? Number(v) / 100 : 0);
+
+export const CLOSED_SHOP: PortalShop = { open: false, pickupPlace: "", items: [] };
+
+export function parseShop(raw: unknown): PortalShop {
+  const r = obj(raw);
+  if (r.apen !== true) return CLOSED_SHOP;
+  return {
+    open: true,
+    pickupPlace: str(r.hentested),
+    items: (Array.isArray(r.varer) ? r.varer.map(obj) : []).flatMap((v): ShopItem[] => {
+      const priceNok = kr(v.pris_ore);
+      if (!str(v.id) || priceNok <= 0) return [];
+      const section = v.type === "meny" ? "meny" : (SHOP_SECTIONS.find((s) => s !== "meny" && s === v.gruppe) ?? "annet");
+      return [
+        {
+          id: str(v.id),
+          section,
+          name: str(v.navn),
+          text: str(v.beskrivelse),
+          image: str(v.bilde).startsWith("https://") ? str(v.bilde) : undefined,
+          priceNok,
+          occasions: OCCASIONS.filter((o) => Array.isArray(v.anledninger) && v.anledninger.includes(o)),
+          max: Math.max(0, Math.min(10, Math.floor(Number(v.maks) || 0))),
+          few: v.faa_igjen === true,
+          contents: (Array.isArray(v.innhold) ? v.innhold.map(obj) : []).map((i) => ({ name: str(i.navn), qty: Number(i.antall) || 1 })),
+          savesNok: section === "meny" ? Math.max(0, kr(v.for_ore) - priceNok) : 0,
+        },
+      ];
+    }),
+  };
+}
+
+/** Anledningene klubben faktisk selger noe til. */
+export function occasionsIn(items: readonly ShopItem[]): Occasion[] {
+  return OCCASIONS.filter((o) => items.some((i) => i.occasions.includes(o)));
+}
+
+export function itemsFor(items: readonly ShopItem[], occasion: Occasion): ShopItem[] {
+  return items.filter((i) => i.occasions.includes(occasion));
+}
+
+/** Tar ut det som ikke selges til anledningen, og kutter ned til det som er igjen. */
+export function fitBasket(basket: Basket, items: readonly ShopItem[], occasion: Occasion): Basket {
+  let next: Basket = {};
+  for (const i of itemsFor(items, occasion)) if (basket[i.id]) next = changeQty(next, i.id, basket[i.id]!, i.max);
+  return next;
+}
+
+/** Hentetider fra det man alt har booket: simulator- og protimer til simulatoren, golfbil til runden. Nærmeste først. */
+export function pickupSuggestions(bookings: readonly PortalBooking[], occasion: Occasion, now: EpochMs): { at: EpochMs; title: string }[] {
+  const type = occasion === "simulator" ? "tid" : occasion === "runden" ? "golfbil" : null;
+  return bookings
+    .flatMap((b) => (b.type === type && b.status === "bekreftet" && b.startsAt !== null && b.startsAt > now ? [{ at: b.startsAt, title: b.title }] : []))
+    .sort((a, b) => a.at - b.at)
+    .slice(0, 3);
+}
+
+/** Bestillinger appen må følge med på, så man får beskjed når de er klare. */
+export function followedOrders(bookings: readonly PortalBooking[]): PortalBooking[] {
+  return bookings.filter((b) => b.status === "bekreftet" && (b.order?.status === "venter" || b.order?.status === "ny" || b.order?.status === "klar"));
+}
+export function readyOrders(bookings: readonly PortalBooking[]): PortalBooking[] {
+  return followedOrders(bookings).filter((b) => b.order!.status === "klar");
+}

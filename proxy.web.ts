@@ -4,7 +4,9 @@ import { NextResponse, type NextRequest } from "next/server";
  * Demosiden (/demo) med kontrollpanelet skal ikke kunne nås i produksjon. Demomodus er når Supabase ikke er
  * satt opp, eller NEXT_PUBLIC_DEMO_MODE=true (samme regel som lib/config/env.ts).
  */
-export function proxy(_req: NextRequest) {
+export function proxy(req: NextRequest) {
+  // store.clubkey.no er skjermen i klubben. En videresending, så siden vet at den ikke er appen (lib/phoneFrame.ts).
+  if (req.nextUrl.pathname === "/") return NextResponse.redirect(new URL("/store", req.url));
   const demo =
     process.env.NEXT_PUBLIC_DEMO_MODE === "true" ||
     !process.env.NEXT_PUBLIC_SUPABASE_URL ||
@@ -13,4 +15,4 @@ export function proxy(_req: NextRequest) {
   return NextResponse.next();
 }
 
-export const config = { matcher: ["/demo", "/demo/:path*"] };
+export const config = { matcher: ["/demo", "/demo/:path*", { source: "/", has: [{ type: "host", value: "store\\..*" }] }] };

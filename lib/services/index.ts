@@ -23,6 +23,7 @@ import { SyntriqPortalService } from "./real/syntriqPortal";
 import { SyntriqTodayService } from "./real/syntriqToday";
 import { devicePosition } from "./real/devicePosition";
 import { SyntriqSafeGolfService } from "./real/syntriqSafeGolf";
+import { SyntriqStoreScreenService } from "./real/syntriqStoreScreen";
 import { systemClock } from "./real/systemClock";
 import { YrWeatherService } from "./real/yrWeather";
 import type { Services } from "./types";
@@ -43,6 +44,8 @@ function createServices(): Services {
   portal.onBooked = () => void account.sync();
   const safegolf = new SyntriqSafeGolfService(rpc, clock, devicePosition);
 
+  const storeScreen = new SyntriqStoreScreenService(rpc);
+
   if (!env.demoMode) {
     return {
       mode: "production",
@@ -57,6 +60,7 @@ function createServices(): Services {
       weather,
       portal,
       safegolf,
+      storeScreen,
       demo: null,
     };
   }
@@ -76,6 +80,7 @@ function createServices(): Services {
     weather,
     portal,
     safegolf,
+    storeScreen,
     demo: { reset: () => store.clear(), setMember: (slug, member) => auth.setMembership(slug, member) },
   };
 }
