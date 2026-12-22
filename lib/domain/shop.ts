@@ -24,6 +24,8 @@ export interface ShopItem {
   occasions: readonly Occasion[];
   /** Flest man kan ta. 0 = utsolgt. */
   max: number;
+  /** Hvem som gjør den klar. En meny kan komme fra begge. */
+  madeBy: "kjokken" | "proshop" | "begge";
   few: boolean;
   /** Det en meny består av. Tom for vanlige varer. */
   contents: readonly { name: string; qty: number }[];
@@ -34,6 +36,10 @@ export interface ShopItem {
 export interface PortalShop {
   open: boolean;
   pickupPlace: string;
+  /** Der proshopen leverer ut det den har ansvaret for. */
+  pickupPlaceProshop: string;
+  /** Proshopen samler også bestillinger som kommer fra begge steder. */
+  proshopGathers: boolean;
   items: readonly ShopItem[];
 }
 
@@ -61,7 +67,7 @@ const obj = (v: unknown): Json => (v && typeof v === "object" && !Array.isArray(
 const str = (v: unknown): string => (typeof v === "string" ? v : "");
 const kr = (v: unknown): number => (Number.isFinite(Number(v)) ? Number(v) / 100 : 0);
 
-export const CLOSED_SHOP: PortalShop = { open: false, pickupPlace: "", items: [] };
+export const CLOSED_SHOP: PortalShop = { open: false, pickupPlace: "", pickupPlaceProshop: "", proshopGathers: false, items: [] };
 
 export function parseShop(raw: unknown): PortalShop {
   const r = obj(raw);
@@ -69,6 +75,8 @@ export function parseShop(raw: unknown): PortalShop {
   return {
     open: true,
     pickupPlace: str(r.hentested),
+    pickupPlaceProshop: str(r.hentested_proshop) || str(r.hentested),
+    proshopGathers: r.samling === "proshop",
     items: (Array.isArray(r.varer) ? r.varer.map(obj) : []).flatMap((v): ShopItem[] => {
       const priceNok = kr(v.pris_ore);
       if (!str(v.id) || priceNok <= 0) return [];
@@ -84,12 +92,21 @@ export function parseShop(raw: unknown): PortalShop {
           occasions: OCCASIONS.filter((o) => Array.isArray(v.anledninger) && v.anledninger.includes(o)),
           max: Math.max(0, Math.min(10, Math.floor(Number(v.maks) || 0))),
           few: v.faa_igjen === true,
+          madeBy: v.stasjon === "proshop" || v.stasjon === "begge" ? v.stasjon : "kjokken",
           contents: (Array.isArray(v.innhold) ? v.innhold.map(obj) : []).map((i) => ({ name: str(i.navn), qty: Number(i.antall) || 1 })),
           savesNok: section === "meny" ? Math.max(0, kr(v.for_ore) - priceNok) : 0,
         },
       ];
     }),
   };
+}
+
+/** Hvor denne handlekurven hentes. Samme regel som golf_butikk_utlever i databasen. */
+export function pickupPlaceFor(shop: PortalShop, basket: Basket): string {
+  const makers = new Set(shop.items.filter((i) => basket[i.id]).map((i) => i.madeBy));
+  const proshop = makers.size === 1 && makers.has("proshop");
+  const mixed = makers.has("begge") || makers.size > 1;
+  return proshop || (mixed && shop.proshopGathers) ? shop.pickupPlaceProshop : shop.pickupPlace;
 }
 
 /** Anledningene klubben faktisk selger noe til. */

@@ -6,7 +6,7 @@ import { PillLink } from "@/components/ui/PillButton";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { basketLines, basketTotal, changeQty } from "@/lib/domain/basket";
 import { contactProblem, isoDate, osloTime, parseClock, type PortalBooking } from "@/lib/domain/portal";
-import { fitBasket, itemsFor, occasionsIn, pickupSuggestions, type PortalShop, type ShopOrder } from "@/lib/domain/shop";
+import { fitBasket, itemsFor, occasionsIn, pickupPlaceFor, pickupSuggestions, type PortalShop, type ShopOrder } from "@/lib/domain/shop";
 import type { EpochMs } from "@/lib/domain/types";
 import { formatDate, formatPrice, formatTime } from "@/lib/format";
 import { clearCart, setCart, useCart } from "@/lib/hooks/useCart";
@@ -92,6 +92,7 @@ function Checkout({ shop, mine, now, onRejected, onDone }: { shop: PortalShop; m
   }
 
   const total = basketTotal(basket, items);
+  const place = pickupPlaceFor(shop, basket);
   const changed = Object.entries(cart.basket).some(([id, qty]) => qty !== lines.find((l) => l.item.id === id)?.qty);
   const suggestions = pickupSuggestions(mine, occasion, now);
   const choice = picked ?? suggestions[0]?.at ?? "other";
@@ -172,7 +173,7 @@ function Checkout({ shop, mine, now, onRejected, onDone }: { shop: PortalShop; m
             )}
           </>
         )}
-        {shop.pickupPlace && <span className="text-muted">{fmt(s.pickAt, { place: shop.pickupPlace })}</span>}
+        {place && <span className="text-muted">{fmt(s.pickAt, { place })}</span>}
       </GlassCard>
 
       <ContactFields

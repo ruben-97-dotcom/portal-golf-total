@@ -1,19 +1,23 @@
 import { IconCheck } from "@/components/ui/icons";
 import { PillButton } from "@/components/ui/PillButton";
-import { splitLines, type Station, type StoreAction, type StoreLine, type StoreOrder } from "@/lib/domain/storeScreen";
+import { handsOut, readyToPack, splitLines, type Place, type Station, type StoreAction, type StoreLine, type StoreOrder } from "@/lib/domain/storeScreen";
 import type { EpochMs } from "@/lib/domain/types";
-import { formatDate, formatPrice, formatTime } from "@/lib/format";
+import { capitalize, formatDate, formatPrice, formatTime } from "@/lib/format";
 import { fmt } from "@/lib/i18n";
 import { useT } from "@/lib/i18n/useT";
 
 /** En bestilling på skjermen. Trykk på en vare for å krysse den av, og på den grønne knappen når alt er klart. */
-export function OrderTicket({ order: o, station, now, fresh, busy, onSeen, onAct }: { order: StoreOrder; station: Station; now: EpochMs; fresh: boolean; busy: boolean; onSeen: () => void; onAct: (action: StoreAction, line?: string) => void }) {
+export function OrderTicket({ order: o, station, names, now, fresh, busy, onSeen, onAct }: { order: StoreOrder; station: Station; names: Record<Place, string>; now: EpochMs; fresh: boolean; busy: boolean; onSeen: () => void; onAct: (action: StoreAction, line?: string) => void }) {
   const t = useT();
   const s = t.store;
   const { mine, others } = splitLines(o, station);
   const minutes = o.orderedAt === null ? 0 : Math.max(0, Math.floor((now - o.orderedAt) / 60_000));
-  const othersDone = others.every((l) => l.picked);
-  const partDone = !o.ready && !othersDone && mine.every((l) => l.picked);
+  const mineDone = mine.every((l) => l.done);
+  const missing = others.filter((l) => !l.done);
+  const out = handsOut(o, station);
+  const packing = readyToPack(o, station);
+  // Uten et fast sted (o.handOut er null) er det andre stedet ferdig uten å ha levert noe hit.
+  const other = others[0] ? capitalize(names[others[0].station]) : "";
   const when = o.pickupAt === null ? (minutes < 1 ? s.justNow : fmt(s.minutes, { n: minutes })) : `${formatDate(new Date(o.pickupAt), now, t.common)} ${fmt(s.at, { time: formatTime(o.pickupAt) }).toLowerCase()}`;
 
   return (
@@ -21,7 +25,7 @@ export function OrderTicket({ order: o, station, now, fresh, busy, onSeen, onAct
       <div className="flex items-start justify-between gap-3">
         <b className="text-[52px] leading-none font-bold tabular">{o.nr}</b>
         <span className="flex min-w-0 flex-col items-end gap-0.5 text-right">
-          {fresh && <b className="rounded-full bg-warn px-3 py-1 text-[14px] leading-none text-on-white">{s.isNew}</b>}
+          {fresh && <b className="rounded-full bg-warn px-3 py-1 text-[14px] leading-none text-on-white">{packing ? s.arrived : s.isNew}</b>}
           <b className="max-w-full truncate text-[18px] font-semibold">{o.name}</b>
           <span className="text-[15px] text-white/80">{s.occasion[o.occasion]}</span>
           <span className="text-[15px] font-semibold">{when}</span>
@@ -46,8 +50,8 @@ export function OrderTicket({ order: o, station, now, fresh, busy, onSeen, onAct
       </ul>
       {others.length > 0 && !o.ready && (
         <div className="flex flex-col gap-0.5 border-t border-divider pt-2 text-[16px] text-white/80">
-          <span className="font-semibold">{fmt(othersDone ? s.andDone : s.stillMissing, { who: s.who[others[0]!.station] })}</span>
-          {!othersDone && others.filter((l) => !l.picked).map((l) => <span key={l.id}>{l.qty} × {l.name}</span>)}
+          <span className="font-semibold">{!out ? fmt(s.theyMake, { who: other }) : missing.length ? fmt(s.stillMissing, { who: other }) : fmt(o.handOut ? s.delivered : s.andDone, { who: other })}</span>
+          {(out && !missing.length ? others : out ? missing : others).map((l) => <span key={l.id}>{l.qty} × {l.name}</span>)}
         </div>
       )}
       {o.ready ? (
@@ -56,10 +60,13 @@ export function OrderTicket({ order: o, station, now, fresh, busy, onSeen, onAct
           <PillButton size="lg" disabled={busy} onClick={() => onAct("hentet")} className="!text-[19px]">{s.handOut}</PillButton>
           <button type="button" disabled={busy} onClick={() => onAct("angre")} className="min-h-11 text-[15px] text-white/80 underline">{s.undo}</button>
         </>
-      ) : partDone ? (
-        <span className="flex items-center justify-center gap-2 py-2 text-[17px] font-semibold text-sg-signal-soft"><IconCheck size={18} strokeWidth={3} />{s.donePart}</span>
+      ) : mineDone && !packing && others.length > 0 ? (
+        <>
+          <span className="flex items-center justify-center gap-2 py-2 text-center text-[17px] font-semibold text-sg-signal-soft"><IconCheck size={18} strokeWidth={3} className="flex-none" />{out ? s.donePart : fmt(s.deliveredTo, { place: names[o.handOut!] })}</span>
+          {out && o.handOut && <button type="button" disabled={busy} onClick={() => onAct("samlet")} className="min-h-11 text-[15px] text-white/80 underline">{s.haveAll}</button>}
+        </>
       ) : (
-        <PillButton variant="green" size="lg" disabled={busy} onClick={() => onAct("ferdig")} className="!text-[19px]">{othersDone ? s.doneAll : s.done}</PillButton>
+        <PillButton variant="green" size="lg" disabled={busy} onClick={() => onAct("ferdig")} className="!text-[19px]">{!out ? fmt(s.deliver, { place: names[o.handOut!] }) : missing.length ? s.done : s.doneAll}</PillButton>
       )}
     </article>
   );

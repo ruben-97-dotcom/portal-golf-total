@@ -117,8 +117,10 @@ supabase/functions/clubkey-betaling/    Betaling med Stripe Connect (Edge Functi
   selges (appen, nettsiden, golfbilskjermen, SafeGolf; bare appen er koblet til ennå), `anledninger` når den kan bestilles til.
   Regler: `lib/domain/shop.ts`. Handlekurven: `lib/hooks/useCart.ts`.
 - **Bestillingsskjermen** (`/store`, `components/store/`, bare web, tenkt på store.clubkey.no): kobles til med en engangskode fra
-  portalen, uten innlogging. Stasjonene er kjøkken (mat og drikke), proshop (resten), alle og tavle (bare numre). Når den siste
-  stasjonen trykker ferdig, blir bestillingen «klar», og kunden får beskjed med hentenummeret (`OrderReadyAlert`), så lenge
+  portalen, uten innlogging. Stasjonene er kjøkken (mat og drikke), proshop (resten), alle og tavle (bare numre). Arbeidsflyten
+  er klubbens egen (portalen: Butikk → Åpning og skjermer → «Slik jobber vi»): hva stedene heter, hvor kunden henter, og hvem som
+  samler bestillinger fra begge (`samling`: kjokken, proshop eller felles disk). Det andre stedet trykker «Levert til …», og bare den
+  som samler, gir kunden beskjed med hentenummeret (`OrderReadyAlert`). Er alt fra ett sted, leverer det ut selv. Kunden får beskjed så lenge
   appen er åpen. Ordentlige push-varsler kommer med App Store-appen. Skjermene får aldri telefon eller e-post, tavla aldri navn.
 - **Klubbene holdes adskilt:** hver spørring er bundet til klubbens id OG nøkkelen til bookingen. Nye funksjoner skal testes
   med to klubber, som i `clubkey-betaling.test.sql` (kjøres i en tom lokal Postgres, aldri mot portalen).
@@ -241,6 +243,10 @@ Etter Stripe-oppsettet, avtalt med eieren (som ser over rapportene før noen klu
 - **Kobling til regnskapssystemene** (Tripletex, Fiken, PowerOffice Go, Visma): salgene overføres automatisk. Vilkår og API må
   sjekkes per system. Ikke bygg kassaoppgjør eller daglig signering: det skal være enkelt. Åpent spørsmål til eieren: salg som
   leveres samme dag, f.eks. rangeballer.
+- **Restaurant og proshop som to selskaper:** i dag går hele betalingen til klubbens ene Stripe-konto. Hver linje i en butikkbestilling
+  har sitt eget beløp (også i menyer), så Økonomi viser Kafé og Proshop hver for seg, og de kan gjøre opp seg imellom. Automatisk deling er ikke
+  bygd og må avklares med Stripe og regnskapsfører først. Helst én betaling per selger rett på hver sin konto; med én betaling som
+  deles (separate charges and transfers) blir Syntriq selger og ansvarlig for refusjon og tvister.
 - **Nettsidene** tar betalt med den samme Stripe-koblingen.
 - **Gebyr til Syntriq per salg:** sats per klubb som Syntriq endrer i admin-portalen (0 % til den settes), sendt til Stripe som
   `application_fee_amount`. Klubben ser satsen under Innstillinger → Betaling og gebyret i månedsrapporten, men kan ikke endre

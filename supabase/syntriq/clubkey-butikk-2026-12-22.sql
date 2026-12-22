@@ -16,6 +16,16 @@ create table if not exists public.golf_butikk (
   tenant_id uuid primary key references public.tenants(id) on delete cascade,
   apen boolean not null default false,
   hentested text not null default '' check (length(hentested) <= 200),
+  -- Arbeidsflyten er klubbens egen. `samling` er stedet som samler og leverer ut det som kommer fra begge: kjøkkenet,
+  -- proshopen, eller «felles» når de deler disk (da gir den som blir ferdig sist, kunden beskjed). Gjelder bestillingen
+  -- bare ett sted, leverer det stedet ut selv, og da kan proshopen ha sitt eget hentested.
+  samling text not null default 'kjokken' check (samling in ('kjokken', 'proshop', 'felles')),
+  hentested_proshop text not null default '' check (length(hentested_proshop) <= 200),
+  navn_kjokken text not null default 'kjøkkenet' check (length(btrim(navn_kjokken)) between 1 and 40),
+  navn_proshop text not null default 'proshopen' check (length(btrim(navn_proshop)) between 1 and 40),
+  -- Hvor lenge før hentetiden en bestilling skal frem på skjermen til hvert av stedene.
+  minutter_kjokken integer not null default 45 check (minutter_kjokken between 5 and 240),
+  minutter_proshop integer not null default 45 check (minutter_proshop between 5 and 240),
   siste_nr integer not null default 0
 );
 
@@ -87,7 +97,9 @@ create table if not exists public.golf_butikk_linjer (
   antall integer not null,
   belop_ore integer not null check (belop_ore >= 0),
   fra_lager boolean not null,
-  plukket_tid timestamptz
+  plukket_tid timestamptz,
+  -- Stedet har meldt sin del ferdig (og levert den dit bestillingen samles).
+  levert_tid timestamptz
 );
 create index if not exists golf_butikk_linjer_ordre_idx on public.golf_butikk_linjer (ordre_id);
 create index if not exists golf_butikk_linjer_vare_idx on public.golf_butikk_linjer (vare_id);
@@ -116,6 +128,10 @@ end $$;
 
 alter table public.clubkey_bestillinger drop constraint if exists clubkey_bestillinger_type_check;
 alter table public.clubkey_bestillinger add constraint clubkey_bestillinger_type_check check (type in ('tid', 'golfbil', 'kurs', 'baller', 'butikk'));
+
+-- Hvem som gjør en vare klar.
+create or replace function public.golf_butikk_stasjon(p_gruppe text)
+returns text language sql immutable set search_path = '' as $$ select case when p_gruppe in ('mat', 'drikke') then 'kjokken' else 'proshop' end $$;
 
 -- Hvor mange som kan selges nå. Null = ingen grense.
 create or replace function public.golf_vare_ledig(v public.golf_varer)
@@ -159,15 +175,16 @@ begin
   select * into v_b from public.golf_butikk where tenant_id = v_id;
   if v_id is null or v_b.apen is not true then return jsonb_build_object('ok', true, 'apen', false); end if;
   perform public.golf_butikk_rydd(v_id);
-  return jsonb_build_object('ok', true, 'apen', true, 'hentested', v_b.hentested, 'varer', coalesce((
+  return jsonb_build_object('ok', true, 'apen', true, 'hentested', v_b.hentested, 'hentested_proshop', v_b.hentested_proshop, 'samling', v_b.samling, 'varer', coalesce((
     select jsonb_agg(jsonb_build_object('id', v.id, 'type', v.type, 'gruppe', v.gruppe, 'navn', v.navn, 'beskrivelse', v.beskrivelse,
              'bilde', v.bilde, 'pris_ore', v.pris_ore, 'anledninger', v.anledninger,
              'maks', least(coalesce(l.ledig, 10), 10), 'faa_igjen', coalesce(l.ledig between 1 and 3, false),
-             'innhold', i.innhold, 'for_ore', i.for_ore) order by v.type, v.gruppe, v.navn)
+             'innhold', i.innhold, 'for_ore', i.for_ore, 'stasjon', case when v.type = 'meny' then i.stasjon else public.golf_butikk_stasjon(v.gruppe) end) order by v.type, v.gruppe, v.navn)
       from public.golf_varer v
       cross join lateral (select public.golf_vare_ledig(v) as ledig) l
       left join lateral (select jsonb_agg(jsonb_build_object('navn', x.navn, 'antall', m.antall) order by x.pris_ore desc) innhold,
-                                sum(x.pris_ore * m.antall) for_ore
+                                sum(x.pris_ore * m.antall) for_ore,
+                                case when count(distinct public.golf_butikk_stasjon(x.gruppe)) > 1 then 'begge' else min(public.golf_butikk_stasjon(x.gruppe)) end stasjon
                            from public.golf_meny_innhold m join public.golf_varer x on x.id = m.vare_id where m.meny_id = v.id) i on true
      where v.tenant_id = v_id and v.aktiv and p_sted = any(v.steder)), '[]'::jsonb));
 end $$;
@@ -249,10 +266,23 @@ exception when sqlstate 'P0B01' then
   return jsonb_build_object('ok', false, 'error', sqlerrm); -- alt over er rullet tilbake
 end $$;
 
+-- Hvem som samler og leverer ut: stedet som har alt, ellers det klubben har valgt. Null = den som blir ferdig sist.
+create or replace function public.golf_butikk_utlever(p_ordre uuid)
+returns text language sql stable security definer set search_path = '' as $$
+  select case when count(distinct public.golf_butikk_stasjon(l.gruppe)) = 1 then min(public.golf_butikk_stasjon(l.gruppe)) else nullif(min(b.samling), 'felles') end
+    from public.golf_butikk_ordre o join public.golf_butikk_linjer l on l.ordre_id = o.id join public.golf_butikk b on b.tenant_id = o.tenant_id where o.id = p_ordre;
+$$;
+
+create or replace function public.golf_butikk_hentested(p_ordre uuid)
+returns text language sql stable security definer set search_path = '' as $$
+  select case when public.golf_butikk_utlever(p_ordre) = 'proshop' and b.hentested_proshop <> '' then b.hentested_proshop else b.hentested end
+    from public.golf_butikk_ordre o join public.golf_butikk b on b.tenant_id = o.tenant_id where o.id = p_ordre;
+$$;
+
 create or replace function public.golf_butikk_kvittering(p_ordre uuid)
 returns jsonb language sql stable security definer set search_path = '' as $$
-  select jsonb_build_object('nr', o.nr, 'status', o.status, 'anledning', o.anledning, 'hentes', o.hentes, 'hentested', coalesce(b.hentested, ''))
-    from public.golf_butikk_ordre o left join public.golf_butikk b on b.tenant_id = o.tenant_id where o.id = p_ordre;
+  select jsonb_build_object('nr', o.nr, 'status', o.status, 'anledning', o.anledning, 'hentes', o.hentes, 'hentested', public.golf_butikk_hentested(o.id))
+    from public.golf_butikk_ordre o where o.id = p_ordre;
 $$;
 
 -- Klubber uten Stripe: bestill nå, betal når du henter.
@@ -272,9 +302,6 @@ $$;
 
 /* ------------------------------------------------------------------ gjøre klar og hente: portalen og skjermene */
 
-create or replace function public.golf_butikk_stasjon(p_gruppe text)
-returns text language sql immutable set search_path = '' as $$ select case when p_gruppe in ('mat', 'drikke') then 'kjokken' else 'proshop' end $$;
-
 -- «klar» gir kunden beskjed i appen og på tavla. «hentet» på en bestilling som ikke er betalt i appen, betyr at klubben har tatt betalt.
 create or replace function public.golf_butikk_sett_status(p_tenant uuid, p_id uuid, p_status text)
 returns void language plpgsql security definer set search_path = '' as $$
@@ -287,7 +314,7 @@ begin
   select p.status into v_betaling from public.clubkey_bestillinger b join public.clubkey_betalinger p on p.bestilling_id = b.id
    where b.tenant_id = p_tenant and b.type = 'butikk' and b.ref = p_id::text and p.status in ('venter', 'betalt', 'refunderes') limit 1;
   if p_status = 'hentet' and v_betaling = 'venter' then raise exception 'kunden betaler nå' using errcode = '55006'; end if;
-  if p_status <> 'ny' then update public.golf_butikk_linjer set plukket_tid = coalesce(plukket_tid, now()) where ordre_id = p_id; end if;
+  if p_status <> 'ny' then update public.golf_butikk_linjer set plukket_tid = coalesce(plukket_tid, now()), levert_tid = coalesce(levert_tid, now()) where ordre_id = p_id; end if;
   update public.golf_butikk_ordre set status = p_status,
          klar_tid = case when p_status <> 'ny' then coalesce(klar_tid, now()) end, hentet_tid = case when p_status = 'hentet' then now() end,
          betalt_hos_klubben = p_status = 'hentet' and v_betaling is null
@@ -317,7 +344,7 @@ $$;
 -- Bestillingene til en skjerm. Tavla får bare numre. Ingen skjerm får telefon eller e-post.
 create or replace function public.public_butikkskjerm(p_nokkel text)
 returns jsonb language plpgsql security definer set search_path = '' as $$
-declare v public.golf_butikk_skjermer%rowtype;
+declare v public.golf_butikk_skjermer%rowtype; v_b public.golf_butikk%rowtype;
 begin
   v := public.golf_butikk_skjerm(p_nokkel);
   if v.id is null then return jsonb_build_object('ok', false, 'ukjent', true); end if;
@@ -325,26 +352,31 @@ begin
     update public.golf_butikk_skjermer set sist_sett = now() where id = v.id;
     perform public.golf_butikk_rydd(v.tenant_id);
   end if;
+  select * into v_b from public.golf_butikk where tenant_id = v.tenant_id;
   return jsonb_build_object('ok', true, 'navn', v.navn, 'stasjon', v.stasjon,
+    'steder', jsonb_build_object('kjokken', v_b.navn_kjokken, 'proshop', v_b.navn_proshop),
+    'klargjor', case v.stasjon when 'kjokken' then v_b.minutter_kjokken when 'proshop' then v_b.minutter_proshop else greatest(v_b.minutter_kjokken, v_b.minutter_proshop) end,
     'klubb', (select t.name from public.tenants t where t.id = v.tenant_id),
-    'hentested', coalesce((select b.hentested from public.golf_butikk b where b.tenant_id = v.tenant_id), ''),
+    'hentested', coalesce(v_b.hentested, ''),
     'ordre', coalesce((select jsonb_agg(case when v.stasjon = 'tavle'
-        then jsonb_build_object('id', o.id, 'nr', o.nr, 'status', o.status, 'hentes', o.hentes, 'klar_tid', o.klar_tid)
+        then jsonb_build_object('id', o.id, 'nr', o.nr, 'status', o.status, 'hentes', o.hentes, 'klar_tid', o.klar_tid, 'hentested', public.golf_butikk_hentested(o.id))
         else jsonb_build_object('id', o.id, 'nr', o.nr, 'status', o.status, 'anledning', o.anledning, 'hentes', o.hentes, 'bestilt', o.created_at, 'klar_tid', o.klar_tid,
-          'navn', o.navn, 'belop_ore', o.belop_ore,
+          'navn', o.navn, 'belop_ore', o.belop_ore, 'utlever', u.sted,
           'betalt', exists (select 1 from public.clubkey_bestillinger b join public.clubkey_betalinger p on p.bestilling_id = b.id where b.tenant_id = v.tenant_id and b.type = 'butikk' and b.ref = o.id::text and p.status = 'betalt'),
-          'linjer', (select jsonb_agg(jsonb_build_object('id', l.id, 'navn', l.navn, 'antall', l.antall, 'meny', l.meny, 'stasjon', public.golf_butikk_stasjon(l.gruppe), 'plukket', l.plukket_tid is not null)
+          'linjer', (select jsonb_agg(jsonb_build_object('id', l.id, 'navn', l.navn, 'antall', l.antall, 'meny', l.meny, 'stasjon', public.golf_butikk_stasjon(l.gruppe), 'plukket', l.plukket_tid is not null, 'levert', l.levert_tid is not null)
                        order by public.golf_butikk_stasjon(l.gruppe), l.meny nulls last, l.navn, l.id) from public.golf_butikk_linjer l where l.ordre_id = o.id)) end order by coalesce(o.hentes, o.created_at), o.nr)
-      from public.golf_butikk_ordre o
+      from public.golf_butikk_ordre o cross join lateral (select public.golf_butikk_utlever(o.id) sted) u
      where o.tenant_id = v.tenant_id and o.status in ('ny', 'klar')
+       -- En klar bestilling står bare hos den som leverer den ut.
+       and (o.status = 'ny' or v.stasjon in ('alle', 'tavle') or u.sted is null or u.sted = v.stasjon)
        and (v.stasjon in ('alle', 'tavle') or exists (select 1 from public.golf_butikk_linjer l where l.ordre_id = o.id and public.golf_butikk_stasjon(l.gruppe) = v.stasjon))), '[]'::jsonb));
 end $$;
 
--- Det skjermen kan gjøre: krysse av en vare, melde sin del ferdig, angre og levere ut. Når den siste delen er ferdig, blir
--- bestillingen klar og kunden får beskjed. Tavla kan ingenting.
+-- Det skjermen kan gjøre: krysse av en vare, melde sin del ferdig, angre og levere ut. Bare stedet som samler bestillingen,
+-- gir kunden beskjed og leverer ut. «samlet» er når det stedet har alt selv, f.eks. baller fra eget lager. Tavla kan ingenting.
 create or replace function public.public_butikkskjerm_gjor(p_nokkel text, p_ordre uuid, p_handling text, p_linje uuid default null)
 returns jsonb language plpgsql security definer set search_path = '' as $$
-declare v public.golf_butikk_skjermer%rowtype; v_status text;
+declare v public.golf_butikk_skjermer%rowtype; v_status text; v_utlever text; v_leverer boolean;
 begin
   v := public.golf_butikk_skjerm(p_nokkel);
   if v.id is null then return jsonb_build_object('ok', false, 'ukjent', true); end if;
@@ -355,14 +387,20 @@ begin
   if v_status is null or v_status not in ('ny', 'klar') or (v.stasjon <> 'alle' and not exists (
        select 1 from public.golf_butikk_linjer l where l.ordre_id = p_ordre and public.golf_butikk_stasjon(l.gruppe) = v.stasjon)) then return jsonb_build_object('ok', false, 'error', 'Bestillingen er allerede hentet eller avbestilt'); end if;
 
+  v_utlever := public.golf_butikk_utlever(p_ordre);
+  v_leverer := v.stasjon = 'alle' or v_utlever is null or v_utlever = v.stasjon;
+  if not v_leverer and p_handling in ('samlet', 'angre', 'hentet') then return jsonb_build_object('ok', false, 'error', 'Bestillingen leveres ut et annet sted'); end if;
+
   if p_handling in ('plukk', 'angre_plukk') and v_status = 'ny' then
-    update public.golf_butikk_linjer l set plukket_tid = case when p_handling = 'plukk' then now() end
+    update public.golf_butikk_linjer l set plukket_tid = case when p_handling = 'plukk' then now() end, levert_tid = null
      where l.id = p_linje and l.ordre_id = p_ordre and v.stasjon in ('alle', public.golf_butikk_stasjon(l.gruppe));
   elsif p_handling = 'ferdig' and v_status = 'ny' then
-    update public.golf_butikk_linjer l set plukket_tid = coalesce(plukket_tid, now()) where l.ordre_id = p_ordre and v.stasjon in ('alle', public.golf_butikk_stasjon(l.gruppe));
-    if not exists (select 1 from public.golf_butikk_linjer where ordre_id = p_ordre and plukket_tid is null) then
+    update public.golf_butikk_linjer l set plukket_tid = coalesce(plukket_tid, now()), levert_tid = coalesce(levert_tid, now()) where l.ordre_id = p_ordre and v.stasjon in ('alle', public.golf_butikk_stasjon(l.gruppe));
+    if v_leverer and not exists (select 1 from public.golf_butikk_linjer where ordre_id = p_ordre and levert_tid is null) then
       perform public.golf_butikk_sett_status(v.tenant_id, p_ordre, 'klar');
     end if;
+  elsif p_handling = 'samlet' and v_status = 'ny' then
+    perform public.golf_butikk_sett_status(v.tenant_id, p_ordre, 'klar');
   elsif p_handling = 'angre' and v_status = 'klar' then
     perform public.golf_butikk_sett_status(v.tenant_id, p_ordre, 'ny');
   elsif p_handling = 'hentet' and v_status = 'klar' then
@@ -458,7 +496,7 @@ end $$;
 do $$
 declare f text;
 begin
-  foreach f in array array['golf_vare_ledig(public.golf_varer)', 'golf_butikk_tilbake(uuid)', 'golf_butikk_rydd(uuid)', 'golf_butikk_kvittering(uuid)', 'golf_butikk_betaling()', 'golf_butikk_sett_status(uuid, uuid, text)', 'golf_butikk_skjerm(text)', 'golf_butikk_stasjon(text)',
+  foreach f in array array['golf_vare_ledig(public.golf_varer)', 'golf_butikk_tilbake(uuid)', 'golf_butikk_rydd(uuid)', 'golf_butikk_kvittering(uuid)', 'golf_butikk_utlever(uuid)', 'golf_butikk_hentested(uuid)', 'golf_butikk_betaling()', 'golf_butikk_sett_status(uuid, uuid, text)', 'golf_butikk_skjerm(text)', 'golf_butikk_stasjon(text)',
     'golf_butikk_bestill(text, text, jsonb, integer, text, timestamptz, text, text, text, boolean, text)', 'clubkey_betaling_min(text, uuid, text)',
     'clubkey_booking_status(public.clubkey_bestillinger)', 'clubkey_fort_betalt(public.clubkey_bestillinger)'] loop
     execute 'revoke all on function public.' || f || ' from public, anon, authenticated';

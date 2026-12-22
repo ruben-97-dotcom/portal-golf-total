@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
+import type { Basket } from "./basket";
 import { parseBooking } from "./portal";
-import { CLOSED_SHOP, fitBasket, followedOrders, itemsFor, occasionsIn, parseShop, pickupSuggestions, readyOrders } from "./shop";
+import { CLOSED_SHOP, fitBasket, followedOrders, itemsFor, occasionsIn, parseShop, pickupPlaceFor, pickupSuggestions, readyOrders } from "./shop";
 
 const vare = (id: string, o: object = {}) => ({ id, type: "vare", gruppe: "mat", navn: id, beskrivelse: "", bilde: "", pris_ore: 5000, anledninger: ["naa", "runden"], maks: 10, faa_igjen: false, ...o });
 const shop = parseShop({
@@ -9,14 +10,20 @@ const shop = parseShop({
   hentested: "Kafeen",
   varer: [
     vare("burger", { bilde: "https://x.no/b.jpg" }),
-    vare("baller", { gruppe: "golfballer", maks: 2, faa_igjen: true, anledninger: ["runden"], bilde: "javascript:alert(1)" }),
-    vare("meny", { type: "meny", pris_ore: 8000, for_ore: 10000, anledninger: ["runden"], innhold: [{ navn: "burger", antall: 1 }, { navn: "baller", antall: 1 }] }),
+    vare("baller", { gruppe: "golfballer", stasjon: "proshop", maks: 2, faa_igjen: true, anledninger: ["runden"], bilde: "javascript:alert(1)" }),
+    vare("meny", { type: "meny", stasjon: "begge", pris_ore: 8000, for_ore: 10000, anledninger: ["runden"], innhold: [{ navn: "burger", antall: 1 }, { navn: "baller", antall: 1 }] }),
     vare("rar", { gruppe: "noe nytt" }),
     vare("gratis", { pris_ore: 0 }),
   ],
 });
 
 describe("butikken", () => {
+  it("sier hvor akkurat denne handlekurven hentes", () => {
+    const s = { ...shop, pickupPlaceProshop: "Proshopen" };
+    expect(([{ burger: 1 }, { baller: 1 }, { burger: 1, baller: 1 }, { meny: 1 }] as Basket[]).map((b) => pickupPlaceFor(s, b))).toEqual(["Kafeen", "Proshopen", "Kafeen", "Kafeen"]);
+    expect(pickupPlaceFor({ ...s, proshopGathers: true }, { meny: 1 })).toBe("Proshopen");
+    expect(pickupPlaceFor(shop, { baller: 1 })).toBe("Kafeen"); // eget sted er ikke fylt ut
+  });
   it("er stengt når klubben ikke har åpnet den, eller svaret er ukjent", () => {
     for (const r of [null, {}, { ok: true, apen: false }, "x"]) expect(parseShop(r)).toEqual(CLOSED_SHOP);
   });

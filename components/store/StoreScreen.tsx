@@ -4,7 +4,8 @@ import { ClubkeyLogo } from "@/components/brand/ClubkeyLogo";
 import { PillButton } from "@/components/ui/PillButton";
 import { chime, NEW_ORDER, ORDER_READY, unlockSound } from "@/lib/chime";
 import { BookingRejected } from "@/lib/domain/portal";
-import { storeBoard, unseen, type StoreAction, type StoreFeed, type StoreOrder } from "@/lib/domain/storeScreen";
+import { seenKey, storeBoard, unseen, type StoreAction, type StoreFeed, type StoreOrder } from "@/lib/domain/storeScreen";
+import { capitalize } from "@/lib/format";
 import { useHydrated, useNow } from "@/lib/hooks/useServices";
 import { useT } from "@/lib/i18n/useT";
 import { getServices } from "@/lib/services";
@@ -134,7 +135,7 @@ function Screen({ onUnpaired }: { onUnpaired: () => void }) {
 
   const board = feed && now !== undefined ? storeBoard(feed, now) : null;
   const fresh = feed && board && feed.station !== "tavle" ? unseen(board.now, feed.station, seen) : [];
-  const freshKey = fresh.map((o) => o.id).join();
+  const freshKey = fresh.map((o) => seenKey(o, feed!.station)).join();
   useEffect(() => {
     if (!freshKey) return;
     chime(NEW_ORDER);
@@ -154,7 +155,7 @@ function Screen({ onUnpaired }: { onUnpaired: () => void }) {
     if (acting.current) return;
     acting.current = true;
     setBusy(o.id);
-    setSeen((x) => new Set(x).add(o.id));
+    setSeen((x) => new Set(x).add(feed ? seenKey(o, feed.station) : o.id));
     await take(() => getServices().storeScreen.act(o.id, action, line));
     acting.current = false;
     setBusy(null);
@@ -175,7 +176,7 @@ function Screen({ onUnpaired }: { onUnpaired: () => void }) {
         ) : (
           <div className="grid items-start gap-3" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 310px), 1fr))" }}>
             {orders.map((o) => (
-              <OrderTicket key={o.id} order={o} station={feed.station} now={now} fresh={fresh.includes(o)} busy={busy === o.id} onSeen={() => setSeen((x) => (x.has(o.id) ? x : new Set(x).add(o.id)))} onAct={(a, l) => act(o, a, l)} />
+              <OrderTicket key={o.id} order={o} station={feed.station} names={feed.names} now={now} fresh={fresh.includes(o)} busy={busy === o.id} onSeen={() => setSeen((x) => (x.has(seenKey(o, feed.station)) ? x : new Set(x).add(seenKey(o, feed.station))))} onAct={(a, l) => act(o, a, l)} />
             ))}
           </div>
         )}
@@ -187,7 +188,7 @@ function Screen({ onUnpaired }: { onUnpaired: () => void }) {
       <header className="flex flex-wrap items-center gap-x-5 gap-y-2">
         <ClubkeyLogo variant="negativ" />
         <h1 className="m-0 min-w-0 flex-1 text-[22px] font-semibold">
-          {s.station[feed.station]} <span className="font-normal text-muted">· {feed.club}</span>
+          {feed.station === "kjokken" || feed.station === "proshop" ? capitalize(feed.names[feed.station]) : s.station[feed.station]} <span className="font-normal text-muted">· {feed.club}</span>
         </h1>
         {!sound && <PillButton size="md" onClick={() => void unlockSound().then(setSound)}>{s.soundOn}</PillButton>}
       </header>

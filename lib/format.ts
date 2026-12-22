@@ -67,3 +67,5 @@ export function formatKr(nok: number, decimals = 0): string {
 export function formatPrice(nok: number): string {
   return formatKr(nok, Math.round(nok * 100) % 100 ? 2 : 0);
 }
+
+export const capitalize = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);

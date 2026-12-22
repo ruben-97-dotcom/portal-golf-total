@@ -8,15 +8,20 @@ export function NumberBoard({ preparing, ready, pickupPlace }: { preparing: Stor
   const s = t.store.board;
   // Sist klar først, så det nye nummeret er øverst.
   const newest = [...ready].reverse();
+  // Leveres noe ut et annet sted, står stedet under hvert nummer i stedet for øverst.
+  const split = ready.some((o) => o.pickupPlace !== pickupPlace);
   return (
     <div className="grid flex-1 gap-5 md:grid-cols-[2fr_1fr]">
       <section aria-live="polite" className="flex flex-col gap-4 rounded-[28px] bg-sg-green p-6">
         <h2 className="m-0 text-[clamp(26px,3vw,46px)] font-bold">{s.ready}</h2>
-        {pickupPlace && <p className="m-0 -mt-3 text-[clamp(16px,1.6vw,26px)] text-white/85">{fmt(t.live.butikk.pickAt, { place: pickupPlace })}</p>}
+        {pickupPlace && !split && <p className="m-0 -mt-3 text-[clamp(16px,1.6vw,26px)] text-white/85">{fmt(t.live.butikk.pickAt, { place: pickupPlace })}</p>}
         {newest.length === 0 && <p className="m-0 text-[20px] text-white/75">{s.none}</p>}
         <div className="grid gap-4" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(min(45%, 210px), 1fr))" }}>
           {newest.map((o) => (
-            <span key={o.id} className="grid place-items-center rounded-[24px] bg-sg-signal py-5 text-[clamp(60px,8vw,130px)] leading-none font-bold text-sg-green-deep tabular">{o.nr}</span>
+            <span key={o.id} className="flex flex-col items-center gap-2 rounded-[24px] bg-sg-signal px-3 py-5 text-center text-sg-green-deep">
+              <b className="text-[clamp(60px,8vw,130px)] leading-none font-bold tabular">{o.nr}</b>
+              {split && <span className="text-[clamp(16px,1.6vw,26px)] leading-tight font-semibold">{o.pickupPlace}</span>}
+            </span>
           ))}
         </div>
       </section>
