@@ -242,7 +242,10 @@ function parseOrder(raw: unknown): ShopOrderInfo | null {
   const o = obj(raw);
   const nr = num(o.nr);
   if (nr === null || !ORDER_STATUS.includes(str(o.status))) return null;
-  return { nr, status: o.status as ShopOrderInfo["status"], occasion: (OCCASION.includes(str(o.anledning)) ? o.anledning : "naa") as Occasion, pickupAt: time(o.hentes), pickupPlace: str(o.hentested) };
+  return { nr, status: o.status as ShopOrderInfo["status"], occasion: (OCCASION.includes(str(o.anledning)) ? o.anledning : "naa") as Occasion, pickupAt: time(o.hentes), pickupPlace: str(o.hentested),
+    lines: (Array.isArray(o.linjer) ? o.linjer : []).map(obj).map((l) => ({ name: str(l.navn), qty: num(l.antall) ?? 1, menu: str(l.meny) })),
+    started: o.startet === true, placedAt: time(o.bestilt), collectedAt: time(o.hentet_tid),
+    feedback: typeof o.lukket === "boolean" ? { closed: o.lukket, stars: num(o.stjerner) } : null };
 }
 
 export function parseBooking(raw: unknown): PortalBooking {
@@ -260,6 +263,25 @@ export function parseBooking(raw: unknown): PortalBooking {
     payment: parsePayment(b.betaling),
     canPay: b.kan_betales === true,
     order: parseOrder(b.ordre),
+  };
+}
+
+/** Når bookingen gjelder: når maten hentes, eller når tiden starter. */
+const bookingTime = (b: PortalBooking): EpochMs | null => b.order?.pickupAt ?? b.startsAt;
+
+/** «Bookinger og kjøp»: det som kommer øverst (det nærmeste først), og det som har vært under (det nyeste først). */
+export function splitBookings(list: readonly PortalBooking[], now: EpochMs): { upcoming: PortalBooking[]; past: PortalBooking[] } {
+  const isPast = (b: PortalBooking) => {
+    if (b.status === "avbestilt" || b.status === "brukt") return true;
+    if (b.order || b.startsAt === null) return false;
+    // Kurs har bare en dag, så det gjelder hele dagen.
+    return (b.endsAt ?? b.startsAt + (b.type === "kurs" ? 24 * 3_600_000 : 0)) <= now;
+  };
+  const wentAt = (b: PortalBooking) => b.order?.collectedAt ?? bookingTime(b) ?? b.order?.placedAt ?? 0;
+  return {
+    // Uten tidspunkt er det klart til bruk nå (baller, mat som hentes med en gang).
+    upcoming: list.filter((b) => !isPast(b)).sort((a, b) => (bookingTime(a) ?? 0) - (bookingTime(b) ?? 0)),
+    past: list.filter(isPast).sort((a, b) => wentAt(b) - wentAt(a)),
   };
 }
 

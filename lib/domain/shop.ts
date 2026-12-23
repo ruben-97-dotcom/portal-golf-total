@@ -56,6 +56,14 @@ export interface ShopOrderInfo {
   /** null = så snart den er klar. */
   pickupAt: EpochMs | null;
   pickupPlace: string;
+  /** Det som er bestilt, i lesbar form. Tomt til portalen sender det. */
+  lines: readonly { name: string; qty: number; menu: string }[];
+  /** Klubben har begynt på bestillingen. */
+  started: boolean;
+  placedAt: EpochMs | null;
+  collectedAt: EpochMs | null;
+  /** Tilbakemeldingen fra kunden. null når portalen ikke tar imot tilbakemelding ennå. */
+  feedback: { closed: boolean; stars: number | null } | null;
 }
 
 /** Det som sendes når man kjøper. `totalNok` er summen kunden så; er prisen endret, sier databasen nei. */
@@ -153,6 +161,44 @@ export function pickupSuggestions(bookings: readonly PortalBooking[], occasion: 
 export function followedOrders(bookings: readonly PortalBooking[]): PortalBooking[] {
   return bookings.filter((b) => b.status === "bekreftet" && (b.order?.status === "venter" || b.order?.status === "ny" || b.order?.status === "klar"));
 }
+const HOUR = 3_600_000;
+const DAY = 24 * HOUR;
+/** Boblen følger bestillinger som skal hentes snart. Skal den hentes senere, står den under kommende så lenge. */
+export const BUBBLE_BEFORE_MS = 2 * HOUR;
+/** Så lenge kan man gi tilbakemelding. Samme grense som i databasen. */
+const FEEDBACK_MS = 30 * DAY;
+
+/** Ligger bestillingen i boblen nå? Den blir der til kunden lukker den, men aldri mer enn et døgn på overtid. */
+export function inBubble(b: PortalBooking, now: EpochMs): boolean {
+  const o = b.order;
+  if (!o) return false;
+  if (o.status === "hentet") return !!o.feedback && !o.feedback.closed && o.collectedAt !== null && now - o.collectedAt < DAY;
+  if (b.status !== "bekreftet" || (o.status !== "ny" && o.status !== "klar")) return false;
+  const due = o.pickupAt ?? o.placedAt;
+  if (due !== null && now - due > DAY) return false;
+  return o.status === "klar" || o.started || o.pickupAt === null || o.pickupAt - now <= BUBBLE_BEFORE_MS;
+}
+
+const URGENT: Record<string, number> = { klar: 0, ny: 1, hentet: 2 };
+/** Bestillingene i boblen, det som haster mest først. */
+export function bubbleOrders(bookings: readonly PortalBooking[], now: EpochMs): (PortalBooking & { order: ShopOrderInfo })[] {
+  return bookings
+    .filter((b): b is PortalBooking & { order: ShopOrderInfo } => inBubble(b, now))
+    .sort((a, b) => URGENT[a.order.status]! - URGENT[b.order.status]! || a.order.nr - b.order.nr);
+}
+
+export const ORDER_STEPS = ["mottatt", "gjores", "klar", "hentet"] as const;
+export type OrderStep = (typeof ORDER_STEPS)[number];
+export function orderStep(o: ShopOrderInfo): OrderStep {
+  if (o.status === "klar" || o.status === "hentet") return o.status;
+  return o.started ? "gjores" : "mottatt";
+}
+
+/** Kan kunden fortsatt gi stjerner, også etter at boblen er lukket? */
+export function canRate(o: ShopOrderInfo, now: EpochMs): boolean {
+  return o.status === "hentet" && !!o.feedback && o.feedback.stars === null && o.collectedAt !== null && now - o.collectedAt < FEEDBACK_MS;
+}
+
 export function readyOrders(bookings: readonly PortalBooking[]): PortalBooking[] {
   return followedOrders(bookings).filter((b) => b.order!.status === "klar");
 }

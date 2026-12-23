@@ -45,7 +45,7 @@ export function ShopCheckoutPage() {
           <span className="text-muted">{s.payAtClub}</span>
           <span className="text-muted">{s.follow}</span>
         </GlassCard>
-        <PillLink href={`/${club.slug}/meg/bookinger`}>{t.live.seeMine}</PillLink>
+        <PillLink href={`/${club.slug}`}>{s.toHome}</PillLink>
       </LivePage>
     );
   }

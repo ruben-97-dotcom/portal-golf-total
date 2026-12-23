@@ -144,6 +144,9 @@ export const IconPlus = ({ size, ...p }: P) => (
 export const IconMinus = ({ size, ...p }: P) => (
   <svg {...base(size)} {...p}><path d="M5 12h14" /></svg>
 );
+export const IconStar = ({ size, ...p }: P) => (
+  <svg {...base(size)} {...p}><path d="m12 3.5 2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.9-5.2 2.9 1-5.9-4.3-4.1 5.9-.8z" /></svg>
+);
 export const IconClose = ({ size, ...p }: P) => (
   <svg {...base(size)} {...p}><path d="M6 6l12 12M18 6 6 18" /></svg>
 );

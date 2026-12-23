@@ -235,6 +235,7 @@ export function PickupNumber({ order }: { order: ShopOrderInfo }) {
 /** «I morgen 19:00–20:00». */
 export function bookingWhen(b: PortalBooking, now: EpochMs, labels: Parameters<typeof formatDate>[2]): string {
   if (b.order?.pickupAt) return `${formatDate(new Date(b.order.pickupAt), now, labels)} ${formatTime(b.order.pickupAt)}`;
+  if (b.order?.collectedAt) return `${formatDate(new Date(b.order.collectedAt), now, labels)} ${formatTime(b.order.collectedAt)}`;
   if (b.startsAt === null) return "";
   const day = formatDate(new Date(b.startsAt), now, labels);
   if (b.type === "kurs") return day;

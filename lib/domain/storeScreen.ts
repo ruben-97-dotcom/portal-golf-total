@@ -1,5 +1,5 @@
 /**
- * Bestillingsskjermen i klubben (store.clubkey.no). Kjøkkenet ser mat og drikke, proshopen resten, «alle» alt, og
+ * Bestillingsskjermen i klubben (www.clubkey.no/store). Kjøkkenet ser mat og drikke, proshopen resten, «alle» alt, og
  * tavla er den kundene ser: bare numrene. Ren logikk; databasen avgjør hva en skjerm får se og gjøre.
  */
 import type { Occasion } from "./shop";

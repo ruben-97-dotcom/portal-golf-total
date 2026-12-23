@@ -2,7 +2,7 @@
 import { useEffect, type CSSProperties, type ReactNode } from "react";
 import type { ClubConfig } from "@/lib/domain/types";
 import { getServices } from "@/lib/services";
-import { OrderReadyAlert } from "@/components/live/OrderReadyAlert";
+import { OrderBubble } from "@/components/live/OrderBubble";
 import { FloatingTabBar } from "./TabBar";
 import { ClubProvider } from "./ClubContext";
 
@@ -26,7 +26,7 @@ export function ClubShell({ club, children }: { club: ClubConfig; children: Reac
       <div style={style} className="min-h-dvh bg-bg font-sans text-text">
         {children}
         <FloatingTabBar />
-        {club.syntriq && <OrderReadyAlert slug={club.syntriq.slug} />}
+        {club.syntriq && <OrderBubble key={club.syntriq.slug} slug={club.syntriq.slug} />}
       </div>
     </ClubProvider>
   );

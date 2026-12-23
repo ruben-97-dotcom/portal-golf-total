@@ -90,7 +90,8 @@ export function PaymentPage() {
         {order && <p className="m-0 text-muted">{s.butikk.follow}</p>}
         {state === "betalt" && !known && <p className="m-0 text-muted">{s.pay.page.inApp}</p>}
       </GlassCard>
-      <PillLink href={`/${club.slug}/meg/bookinger`}>{s.seeMine}</PillLink>
+      {/* En bestilling i butikken følges i boblen, og står ikke i listen før den er hentet. */}
+      {order ? <PillLink href={`/${club.slug}`}>{s.butikk.toHome}</PillLink> : <PillLink href={`/${club.slug}/meg/bookinger`}>{s.seeMine}</PillLink>}
     </LivePage>
   );
 }

@@ -106,7 +106,7 @@ create table if not exists public.golf_butikk_linjer (
 create index if not exists golf_butikk_linjer_ordre_idx on public.golf_butikk_linjer (ordre_id);
 create index if not exists golf_butikk_linjer_vare_idx on public.golf_butikk_linjer (vare_id);
 
--- Skjermene i klubben (store.clubkey.no). «kjokken» ser mat og drikke, «proshop» resten, «alle» alt. «tavle» er skjermen
+-- Skjermene i klubben (www.clubkey.no/store). «kjokken» ser mat og drikke, «proshop» resten, «alle» alt. «tavle» er skjermen
 -- kundene ser: bare numre. En skjerm kobles til med en engangskode fra portalen, og har siden sin egen nøkkel.
 create table if not exists public.golf_butikk_skjermer (
   id uuid primary key default gen_random_uuid(),

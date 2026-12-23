@@ -222,6 +222,11 @@ export class SyntriqPortalService implements PortalService {
     this.setContact(c);
     return this.started(r);
   }
+  async orderFeedback(slug: string, id: string, stars: number | null, comment: string) {
+    const r = (await this.rpc("public_clubkey_butikk_tilbakemelding", { p_slug: slug, p_id: id, p_nokkel: this.key(slug, id), p_stjerner: stars, p_kommentar: comment.trim() || null })) as { ok?: boolean; error?: string } | null;
+    if (!r?.ok) throw r?.error ? new BookingRejected(r.error) : new PortalUnavailable("tilbakemelding");
+    this.listeners.forEach((cb) => cb());
+  }
   async releaseShop(slug: string, id: string) {
     const nokkel = this.key(slug, id);
     if (!nokkel) return null;

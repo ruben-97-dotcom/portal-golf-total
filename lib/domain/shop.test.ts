@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Basket } from "./basket";
-import { parseBooking } from "./portal";
-import { CLOSED_SHOP, fitBasket, followedOrders, itemsFor, occasionsIn, parseShop, pickupPlaceFor, pickupSuggestions, readyOrders, withMemberPrices } from "./shop";
+import { parseBooking, splitBookings } from "./portal";
+import { CLOSED_SHOP, fitBasket, bubbleOrders, canRate, followedOrders, itemsFor, occasionsIn, orderStep, parseShop, pickupPlaceFor, pickupSuggestions, readyOrders, withMemberPrices } from "./shop";
 
 const vare = (id: string, o: object = {}) => ({ id, type: "vare", gruppe: "mat", navn: id, beskrivelse: "", bilde: "", pris_ore: 5000, anledninger: ["naa", "runden"], maks: 10, faa_igjen: false, ...o });
 const shop = parseShop({
@@ -67,6 +67,37 @@ describe("henting", () => {
     const o = (status: string, booking = "bekreftet") => b({ id: status, type: "butikk", status: booking, ordre: { nr: 42, status, anledning: "naa", hentes: null, hentested: "Kafeen" } });
     const all = [b({}), o("venter"), o("ny"), o("klar"), o("hentet", "brukt"), o("avbrutt", "avbestilt")];
     expect(followedOrders(all).map((x) => x.id)).toEqual(["venter", "ny", "klar"]);
-    expect(readyOrders(all).map((x) => x.order)).toEqual([{ nr: 42, status: "klar", occasion: "naa", pickupAt: null, pickupPlace: "Kafeen" }]);
+    expect(readyOrders(all).map((x) => x.order)).toMatchObject([{ nr: 42, status: "klar", occasion: "naa", pickupAt: null, pickupPlace: "Kafeen", lines: [], feedback: null }]);
+  });
+  const at = (h: number) => new Date(now + h * 3_600_000).toISOString();
+  const o = (id: string, status: string, ordre: object = {}) =>
+    b({ id, type: "butikk", status: status === "hentet" ? "brukt" : status === "avbrutt" ? "avbestilt" : "bekreftet", ordre: { nr: 42, status, anledning: "naa", hentes: null, hentested: "Kafeen", bestilt: at(-0.1), hentet_tid: status === "hentet" ? at(-0.05) : null, lukket: false, stjerner: null, startet: false, linjer: [{ navn: "Burger", antall: 2, meny: null }], ...ordre } });
+  it("legger bestillinger som er på vei i boblen, det som haster først", () => {
+    const all = [o("hentet", "hentet"), o("ny", "ny"), o("klar", "klar"), o("betales", "venter"), o("avbrutt", "avbrutt"), b({ id: "tid" })];
+    expect(bubbleOrders(all, now).map((x) => x.id)).toEqual(["klar", "ny", "hentet"]);
+    expect(all[1]!.order!.lines).toEqual([{ name: "Burger", qty: 2, menu: "" }]);
+  });
+  it("lar bestillinger til senere vente i listen til det nærmer seg eller klubben har begynt", () => {
+    const later = { anledning: "runden", hentes: at(30) };
+    expect(bubbleOrders([o("a", "ny", later)], now)).toEqual([]);
+    expect(bubbleOrders([o("a", "ny", { ...later, hentes: at(1.5) }), o("b", "ny", { ...later, startet: true }), o("c", "klar", later)], now)).toHaveLength(3);
+  });
+  it("tar boblen bort når den er lukket, er gammel, eller portalen ikke tar imot tilbakemelding", () => {
+    expect(bubbleOrders([o("a", "hentet", { lukket: true }), o("b", "hentet", { hentet_tid: at(-25) }), o("c", "hentet", { lukket: undefined }), o("d", "ny", { bestilt: at(-25) })], now)).toEqual([]);
+  });
+  it("viser hvor langt klubben er kommet", () => {
+    expect([o("a", "ny"), o("a", "ny", { startet: true }), o("a", "klar"), o("a", "hentet")].map((x) => orderStep(x.order!))).toEqual(["mottatt", "gjores", "klar", "hentet"]);
+  });
+  it("tar imot stjerner én gang, i 30 dager", () => {
+    expect([o("a", "hentet", { lukket: true }), o("a", "hentet", { stjerner: 3 }), o("a", "hentet", { hentet_tid: at(-24 * 31) }), o("a", "klar"), o("a", "hentet", { lukket: undefined })].map((x) => canRate(x.order!, now))).toEqual([true, false, false, false, false]);
+  });
+  it("viser det som kommer først, og det som har vært etterpå", () => {
+    const list = [
+      b({ id: "gammel", starter: at(-50), slutter: at(-49) }), o("hentet", "hentet"), b({ id: "om to dager", starter: at(48), slutter: at(49) }), b({ id: "avbestilt", status: "avbestilt", starter: at(-60), slutter: at(-59) }),
+      b({ id: "pågår", starter: at(-0.5), slutter: at(0.5) }), b({ id: "kurs i dag", type: "kurs", starter: at(-5), slutter: null }), o("i morgen", "ny", { hentes: at(24) }), b({ id: "ble ferdig", starter: at(-2), slutter: at(0) }),
+    ];
+    const { upcoming, past } = splitBookings(list, now);
+    expect(upcoming.map((x) => x.id)).toEqual(["kurs i dag", "pågår", "i morgen", "om to dager"]);
+    expect(past.map((x) => x.id)).toEqual(["hentet", "ble ferdig", "gammel", "avbestilt"]);
   });
 });

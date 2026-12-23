@@ -5,7 +5,7 @@ import { NextResponse, type NextRequest } from "next/server";
  * satt opp, eller NEXT_PUBLIC_DEMO_MODE=true (samme regel som lib/config/env.ts).
  */
 export function proxy(req: NextRequest) {
-  // store.clubkey.no er skjermen i klubben. En videresending, så siden vet at den ikke er appen (lib/phoneFrame.ts).
+  // Settes store.clubkey.no opp senere, går den til /store (skjermen i klubben). En videresending, så siden vet at den ikke er appen (lib/phoneFrame.ts).
   if (req.nextUrl.pathname === "/") return NextResponse.redirect(new URL("/store", req.url));
   const demo =
     process.env.NEXT_PUBLIC_DEMO_MODE === "true" ||
