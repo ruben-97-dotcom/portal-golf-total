@@ -116,7 +116,8 @@ supabase/functions/clubkey-betaling/    Betaling med Stripe Connect (Edge Functi
   kan laste opp medlemslisten å sammenligne med. Ingen bekreftes automatisk. Bare «bekreftet» gir medlemspris (`medlemspris_ore` på varen,
   `withMemberPrices`), og databasen avgjør det på nytt ved kjøp ut fra økten. Appen sender økten bare for bekreftede medlemmer
   (`memberKey`), og bare med kjøp i butikken. SafeGolf har sin egen klient. Rekkefølge i portalen: `tilgang-per-person`,
-  `clubkey-butikk`, `clubkey-medlem`, `golf-butikk`, `golf-medlemmer`, så serverfunksjonene, så kundeportalen. Ikke lagt ut ennå (23.12.2026).
+  `clubkey-butikk`, `clubkey-medlem`, `golf-butikk`, `golf-medlemmer`, så serverfunksjonene, så kundeportalen. SQL-en og serverfunksjonene er lagt ut 23.12.2026; siden i
+  kundeportalen venter på at PR-en i portal-syntriq slås sammen. Prøves med en ekte forespørsel når Google eller Apple er satt opp.
 - **Sider utenfor appen** (Stripe, Apple, Google) åpnes med `leaveTo()` (`lib/leave.ts`), ellers stopper de i telefonrammen på PC.
 - **Butikken:** varer, menyer, lager og bestillinger ligger i portalen (`supabase/syntriq/clubkey-butikk-2026-12-22.sql`), og klubben
   styrer dem i kundeportalen (portal-syntriq: `page-golf-butikk.jsx`, `db/golf-butikk-*.sql`). Kjøres i rekkefølgen
@@ -227,7 +228,7 @@ også i `standalone/routes.tsx`.
 8. Klubbadmin og «Meg».
 **Plan 23.12.2026** (foreslått til eieren, i denne rekkefølgen; alt først på Golf Test):
 1. Butikken: SQL og `clubkey-betaling` er lagt ut 23.12.2026, og Golf Test har åtte eksempelvarer. Kundeportalen (portal-syntriq nr. 311) er slått sammen.
-Etterpå: prøv AI-tekst, og refusjon når Stripe er koblet til. 2. Medlemslisten: bygget, venter på utlegging (se «Medlemskap»). 3. Meld fra og meldinger fra klubben mot portalen (i dag plassholder og demodata). 4. Personvernerklæring og
+Etterpå: prøv AI-tekst, og refusjon når Stripe er koblet til. 2. Medlemslisten: databasen og serverfunksjonene er lagt ut (se «Medlemskap»). 3. Meld fra og meldinger fra klubben mot portalen (i dag plassholder og demodata). 4. Personvernerklæring og
 vilkår (utkast, og sider i appen). 5. Gebyr til Syntriq per klubb (0 % til det settes). 6. Samlet gjennomgang på telefon.
 Utsatt: kassamodulen. Venter på andre: ballmaskin (maskintype), SafeGolf-kart og kameraer, GolfBox.
 
@@ -245,11 +246,11 @@ Etter Stripe-oppsettet, avtalt med eieren (som ser over rapportene før noen klu
   deler ført i salgsboken. Kortbetaling av simulatortime er også prøvd. Kjøp i butikken er ikke prøvd ennå.
 - **Alt nytt vises bare hos Golf Test** til eieren har prøvd det og bestemt noe annet, også for demokundene (Gjøvik-Toten, Ålesund): lås det til
   `golf_clubkey`, og la den gamle siden stå urørt for de andre.
-- **Simulatorer og Protimer i kundeportalen** (SQL kjørt 23.12.2026, sidene venter på portal-syntriq nr. 312): to sider i stedet for «Simulator og pro»
+- **Simulatorer og Protimer i kundeportalen** (lagt ut 23.12.2026): to sider i stedet for «Simulator og pro»
   (`page-golf-tider.jsx`, utregninger i `page-golf-tider.js`), med kalender, kommende bookinger og analyse av når det er stille.
   Hver pro får en privat lenke til sin egen kalender (`/protimer`, `db/golf-protimer-*.sql`). Egen pris på rolige tider er ikke bygd: prisen
   avgjøres i databasen og må gjelde likt i appen og på nettsiden.
-- **Oppfølging fra proen** (SQL kjørt 23.12.2026, sidene venter på portal-syntriq nr. 312; prøv videoopplasting fra en ekte telefon etterpå): proen bruker den private siden sin (`/protimer` i kundeportalen) med en
+- **Oppfølging fra proen** (lagt ut 23.12.2026; videoopplasting fra en ekte telefon er ikke prøvd ennå): proen bruker den private siden sin (`/protimer` i kundeportalen) med en
   egen kode, og har elever, notater, svingvideo med tegning og øvelser (`db/golf-oppfolging-*.sql`, `api/_lib/ovelser-handler.js`). Eleven ser
   det som er delt, på `/[klubb]/ovelser` (`TrainingPage`, `lib/domain/training.ts`), med inngang fra Meg og Rangeballer når det finnes noe. Tilgangen er
   nøkkelen til en protime booket i appen, og proen knytter selv timen til eleven. **Proens notater og videoer som ikke er delt, skal aldri ut i appen.**
