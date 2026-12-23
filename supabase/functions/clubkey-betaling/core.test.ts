@@ -251,3 +251,26 @@ describe("gebyret til Syntriq", () => {
     expect(calls).toEqual([]);
   });
 });
+
+describe("gebyret til Stripe", () => {
+  const url = (ref: string) => `payment_intents/${ref}?expand[]=latest_charge.balance_transaction`;
+  const pi = (bt: object | null) => ({ body: { latest_charge: { balance_transaction: bt } } });
+
+  it("hentes fra klubbens konto, uten vårt eget gebyr", async () => {
+    db.clubkey_gebyr_mangler = [{ id: ID, konto: "acct_A", betalingsref: "pi_1" }];
+    stripe[url("pi_1")] = pi({ currency: "nok", fee: 1230, fee_details: [{ type: "stripe_fee", amount: 730 }, { type: "application_fee", amount: 500 }] });
+    expect((await post({ action: "gebyrer" })).body).toEqual({ ok: true });
+    expect((calls[0]!.init.headers as Record<string, string>)["stripe-account"]).toBe("acct_A");
+    expect(rpc).toEqual([{ fn: "clubkey_gebyr_mangler", args: { p_live: false } }, { fn: "clubkey_stripe_gebyr", args: { p_id: ID, p_ore: 730 } }]);
+  });
+
+  it("er det ikke klart, i en annen valuta eller feiler, føres ingenting, og de andre går sin gang", async () => {
+    db.clubkey_gebyr_mangler = ["pi_1", "pi_2", "pi_3", "pi_4"].map((betalingsref) => ({ id: betalingsref, konto: "acct_A", betalingsref }));
+    stripe[url("pi_1")] = pi(null);
+    stripe[url("pi_2")] = pi({ currency: "eur", fee_details: [{ type: "stripe_fee", amount: 5 }] });
+    stripe[url("pi_3")] = { status: 404, body: { error: { message: "nei" } } };
+    stripe[url("pi_4")] = pi({ currency: "nok", fee_details: [{ type: "stripe_fee", amount: 9 }] });
+    await post({ action: "gebyrer" });
+    expect(rpc.slice(1).map((r) => r.args)).toEqual([{ p_id: "pi_4", p_ore: 9 }]);
+  });
+});

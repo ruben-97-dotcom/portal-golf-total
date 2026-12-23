@@ -5,7 +5,9 @@
 -- starter og låses på den, så en ny sats aldri gjelder bakover. Stripe trekker det fra klubbens beløp (application_fee_amount),
 -- kunden betaler det samme som før. Blir betalingen refundert, får klubben hele gebyret tilbake.
 --
--- BARE TILLEGG: én ny tabell, én ny kolonne, nye funksjoner, og nye versjoner av clubkey_betaling_start og _hent.
+-- Stripe sitt eget gebyr hentes fra Stripe for hver betaling (clubkey_gebyr_mangler, hvert kvarter), så regnskapet får det eksakte beløpet.
+--
+-- BARE TILLEGG: én ny tabell, tre nye kolonner, nye funksjoner, én jobb, og nye versjoner av clubkey_betaling_start og _hent.
 -- Kan kjøres flere ganger.
 
 -- Historikken er satsen: den siste raden gjelder. Rader endres aldri.
@@ -22,6 +24,21 @@ alter table public.clubkey_gebyr enable row level security;
 revoke all on public.clubkey_gebyr from public, anon, authenticated;
 
 alter table public.clubkey_betalinger add column if not exists gebyr_ore integer not null default 0 check (gebyr_ore >= 0 and (gebyr_ore = 0 or gebyr_ore < belop_ore));
+alter table public.clubkey_betalinger add column if not exists stripe_gebyr_ore integer check (stripe_gebyr_ore >= 0);   -- tom = ikke hentet ennå
+alter table public.clubkey_betalinger add column if not exists stripe_gebyr_sjekket timestamptz;
+
+-- Betalingene der Stripe-gebyret mangler. Hver betaling gis ut høyst hvert tiende minutt, så kallet ikke kan misbrukes.
+create or replace function public.clubkey_gebyr_mangler(p_live boolean)
+returns jsonb language sql security definer set search_path = '' as $$
+  with v as (select id from public.clubkey_betalinger where betalt_tid is not null and betalingsref is not null and stripe_gebyr_ore is null and live = p_live
+               and (stripe_gebyr_sjekket is null or stripe_gebyr_sjekket < now() - interval '10 minutes') order by stripe_gebyr_sjekket nulls first, betalt_tid limit 20 for update skip locked),
+  u as (update public.clubkey_betalinger b set stripe_gebyr_sjekket = now() from v where b.id = v.id returning b.id, b.konto, b.betalingsref)
+  select coalesce(jsonb_agg(jsonb_build_object('id', id, 'konto', konto, 'betalingsref', betalingsref)), '[]'::jsonb) from u;
+$$;
+create or replace function public.clubkey_stripe_gebyr(p_id uuid, p_ore integer)
+returns void language sql security definer set search_path = '' as $$
+  update public.clubkey_betalinger set stripe_gebyr_ore = p_ore where id = p_id and stripe_gebyr_ore is null and betalt_tid is not null;
+$$;
 
 -- Aldri mer enn halvparten av kjøpet, så et fast gebyr ikke spiser opp små beløp. Stripe krever også mindre enn hele beløpet.
 create or replace function public.clubkey_gebyr_regn(p_tenant uuid, p_belop_ore integer)
@@ -123,8 +140,19 @@ begin
   insert into public.clubkey_gebyr (tenant_id, prosent, fast_ore, satt_av) values (p_tenant_id, p_prosent, p_fast_ore, auth.uid());
 end $$;
 
-revoke all on function public.clubkey_gebyr_regn(uuid, integer), public.clubkey_gebyr_maaneder(uuid), public.golf_gebyr(uuid),
+revoke all on function public.clubkey_gebyr_mangler(boolean), public.clubkey_stripe_gebyr(uuid, integer), public.clubkey_gebyr_regn(uuid, integer), public.clubkey_gebyr_maaneder(uuid), public.golf_gebyr(uuid),
   public.admin_clubkey_gebyr(), public.admin_clubkey_gebyr_sett(uuid, numeric, integer),
   public.clubkey_betaling_start(text, uuid, text, boolean), public.clubkey_betaling_hent(uuid) from public, anon, authenticated;
-grant execute on function public.clubkey_betaling_start(text, uuid, text, boolean), public.clubkey_betaling_hent(uuid) to service_role;
+grant execute on function public.clubkey_gebyr_mangler(boolean), public.clubkey_stripe_gebyr(uuid, integer), public.clubkey_betaling_start(text, uuid, text, boolean), public.clubkey_betaling_hent(uuid) to service_role;
 grant execute on function public.golf_gebyr(uuid), public.admin_clubkey_gebyr(), public.admin_clubkey_gebyr_sett(uuid, numeric, integer) to authenticated;
+
+-- Ber serverfunksjonen hente gebyrene, bare når noen mangler. Kallet trenger ingen hemmelighet: det gir ingenting tilbake og velger ingenting selv.
+do $do$
+begin
+  if to_regclass('cron.job') is null then return; end if;
+  perform cron.schedule('clubkey-stripe-gebyr', '*/15 * * * *', $cmd$
+    select net.http_post(url := 'https://mwbhevrybjlhzgsyrrwy.supabase.co/functions/v1/clubkey-betaling', body := '{"action":"gebyrer"}'::jsonb,
+      headers := '{"Content-Type":"application/json"}'::jsonb, timeout_milliseconds := 55000)
+     where exists (select 1 from public.clubkey_betalinger where betalt_tid is not null and betalingsref is not null and stripe_gebyr_ore is null);
+  $cmd$);
+end $do$;

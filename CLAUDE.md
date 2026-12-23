@@ -293,6 +293,8 @@ Etter Stripe-oppsettet, avtalt med eieren (som ser over rapportene før noen klu
   `api/_lib/regnskap-*.js`, `docs/REGNSKAP.md` der): Økonomi → Regnskap, bare med `golf_clubkey`. Ett bilag per dag fra den låste salgsboken `golf_salg`,
   ført i Tripletex, PowerOffice Go eller Fiken, eller lastet ned som fil for andre systemer. En dag føres bare én gang, og et svar som uteblir, må klubben
   avgjøre. Demokunder når bare testmiljøene. Koblingene er bare prøvd mot falske systemer: Syntriq må først få avtale og nøkler hos hvert av dem.
+  Gebyrene til Stripe og Syntriq for betalinger i appen føres på hver sin kostnadskonto. Stripe-gebyret hentes per betaling (`stripe_gebyr_ore`, handlingen
+  `gebyrer` i `clubkey-betaling`, hvert kvarter), og dagen venter til det er på plass. Rekkefølge: `clubkey-gebyr`, `clubkey-betaling`, `golf-regnskap`.
   Betalingssteder som alt føres fra en kasse, skal ikke krysses av. Ikke bygg kassaoppgjør eller daglig signering.
 - **Kassasystem (må løses før en ekte klubb åpner butikken):** Skatteetaten har uttalt at en restaurant ikke kan basere seg på en app der
   gjesten bestiller og betaler i forbindelse med måltidet, uten at appen snakker med et godkjent kassasystem (prinsipputtalelsen om

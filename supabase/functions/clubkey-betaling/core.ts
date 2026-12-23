@@ -102,6 +102,21 @@ async function returnFee(d: Deps, fee: string): Promise<void> {
   if (Number(f.amount_refunded) < Number(f.amount)) await stripe(d, null, `application_fees/${encodeURIComponent(fee)}/refunds`, {}, `clubkey-gebyr-${fee}`);
 }
 
+/** Hva Stripe selv tok for betalingene, til regnskapet. Vårt eget gebyr er ikke med. Feiler én, prøves den igjen senere. */
+async function collectFees(d: Deps): Promise<void> {
+  const missing = (await d.db("clubkey_gebyr_mangler", { p_live: /^(sk|rk)_live_/.test(d.key) })) as { id: string; konto: string; betalingsref: string }[];
+  for (const m of missing) {
+    try {
+      const pi = await stripe(d, m.konto, `payment_intents/${encodeURIComponent(m.betalingsref)}?expand[]=latest_charge.balance_transaction`);
+      const bt = (pi.latest_charge as { balance_transaction?: { currency?: string; fee_details?: { type: string; amount: number }[] } | null } | null)?.balance_transaction;
+      if (!bt?.fee_details || bt.currency !== "nok") continue;
+      await d.db("clubkey_stripe_gebyr", { p_id: m.id, p_ore: bt.fee_details.reduce((sum, f) => sum + (f.type === "application_fee" ? 0 : f.amount), 0) });
+    } catch (e) {
+      console.error("[clubkey-betaling] stripe-gebyr", m.id, (e as Error).message);
+    }
+  }
+}
+
 /** Spør Stripe hva som har skjedd, og fører det. Trygg å kalle så mange ganger man vil. */
 async function settle(d: Deps, p: Payment): Promise<{ status: Payment["status"]; url: string | null }> {
   if (p.status === "refunderes" && p.betalingsref) return { status: await refund(d, p, p.betalingsref), url: null };
@@ -222,6 +237,10 @@ export async function handle(req: Request, d: Deps): Promise<Response> {
     if (new URL(req.url).pathname.endsWith("/webhook")) return await webhook(d, req);
     const body = (await req.json().catch(() => ({}))) as Record<string, unknown>;
 
+    if (body.action === "gebyrer") {
+      await collectFees(d);
+      return json(200, { ok: true });
+    }
     if (body.action === "start") {
       if (!UUID.test(text(body.bestilling))) return json(400, { ok: false, error: "Fant ikke bookingen" });
       return await start(d, body);
