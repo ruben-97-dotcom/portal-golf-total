@@ -324,6 +324,11 @@ Etter Stripe-oppsettet, avtalt med eieren (som ser over rapportene før noen klu
   det er ikke bekreftet at kontotypen vår hos Stripe tillater gebyr. Avklar også avtalen. Gebyret føres foreløpig uten mva (eieren 23.12.2026).
   **Må dobbeltsjekkes med regnskapsfører før en ekte klubb betaler gebyr:** mva på gebyrene til Syntriq og Stripe, og kontoene 1920 og 7770.
 
+**Forsiden før man går inn i en klubb** (`components/picker/`, `HomeShell` har menyen): Klubber (`/?velg=1`), Spill (`/spill`: velg hva, så hvor),
+Turneringer (`/turneringer`) og Meg (`/meg`: bookingene fra alle koblede klubber). Har man valgt klubb, åpner `/` den rett. Turneringene er eksempler
+(`lib/preview/tournaments.ts`) hos oppdiktede klubber og Golf Test; det neste er at klubbene legger dem inn i portalen (bak `golf_clubkey`), med påmelding.
+Posisjonen (`usePosition`) er bare i minnet og sendes ikke noe sted.
+
 Modulene som ikke er bygd ennå viser `ComingSoon` med fasenummeret. Disse er forhåndsvisninger med demodata fra
 `lib/preview/` (ingenting lagres):
 - Simulator (`/book/simulator`, `/bekreftet`): kalender til og med neste måned, 06–23, tre simulatorer i demoen

@@ -44,6 +44,20 @@ export function nearestClub(clubs: ClubConfig[], position: LatLng): NearestClub 
   return best;
 }
 
+/** Klubbene med avstand, nærmest først. Uten posisjon står rekkefølgen, og testkunden har aldri noen avstand å vise. */
+export function byDistance(clubs: readonly ClubConfig[], position: LatLng | null): { club: ClubConfig; meters: number | null }[] {
+  const rows = clubs.map((club) => ({ club, meters: position ? haversine(position, club.location) : null }));
+  return position ? rows.sort((a, b) => Number(!!a.club.test) - Number(!!b.club.test) || a.meters! - b.meters!) : rows;
+}
+
+/** Det man kan gjøre hos en klubb man ikke er medlem i (Spill-fanen på forsiden). */
+export const PLAY_MODULES: readonly ModuleId[] = ["startid", "simulator", "ballmaskin", "protime", "kurs", "golfbil", "scooter"];
+
+/** Klubbene som har modulen, alfabetisk. */
+export function clubsWith(clubs: readonly ClubConfig[], m: ModuleId): ClubConfig[] {
+  return clubs.filter((c) => c.features.modules[m]).sort((a, b) => a.name.localeCompare(b.name, "nb"));
+}
+
 /** Er du lenger unna enn dette, åpner vi ikke klubben av oss selv – du står neppe på banen. */
 export const NEAREST_AUTO_OPEN_METERS = 30_000;
 

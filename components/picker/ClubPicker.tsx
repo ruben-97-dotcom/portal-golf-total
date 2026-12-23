@@ -2,20 +2,22 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
-import { ClubkeyLogo } from "@/components/brand/ClubkeyLogo";
-import { BackButton } from "@/components/ui/BackButton";
 import { ClubLogo } from "@/components/club/ClubLogo";
-import { PillButton } from "@/components/ui/PillButton";
-import { DemoBadge } from "@/components/ui/DemoBadge";
 import { IconChevronRight, IconLocate, IconSearch } from "@/components/ui/icons";
-import { nearestClub, NEAREST_AUTO_OPEN_METERS, searchClubs } from "@/lib/domain/clubs";
-import { useSelectedClub } from "@/lib/hooks/useServices";
+import { SectionHeader } from "@/components/ui/SectionHeader";
+import { byDistance, nearestClub, NEAREST_AUTO_OPEN_METERS, searchClubs } from "@/lib/domain/clubs";
+import { upcomingTournaments } from "@/lib/domain/tournaments";
+import { locate, usePosition } from "@/lib/hooks/usePosition";
+import { useNow, useSelectedClub } from "@/lib/hooks/useServices";
 import { fmt } from "@/lib/i18n";
 import { useT } from "@/lib/i18n/useT";
+import { demoTournaments } from "@/lib/preview/tournaments";
 import { getServices } from "@/lib/services";
+import { HomeShell } from "./HomeShell";
+import { TournamentTeaser } from "./TournamentsPage";
 
 /**
- * Forsiden: velg klubb – nærmeste med posisjon, eller søk (som i SafeGolf-appen).
+ * Forsiden: velg klubb – nærmeste med posisjon, eller søk (som i SafeGolf-appen) – og de neste turneringene.
  * Valgt klubb huskes: neste gang åpner appen rett på klubben. «Bytt klubb» kommer hit med ?velg=1.
  */
 export function ClubPicker() {
@@ -26,105 +28,75 @@ export function ClubPicker() {
   const clubs = services.clubs.list();
   const remembered = useSelectedClub();
   const choosing = params.get("velg") === "1";
+  const now = useNow();
+  const { state, position } = usePosition();
 
   const [query, setQuery] = useState("");
-  const [locating, setLocating] = useState(false);
-  const [note, setNote] = useState<{ text: string; error: boolean } | null>(null);
+  const [note, setNote] = useState<string | null>(null);
 
   useEffect(() => {
     if (!choosing && remembered && services.clubs.get(remembered)) router.replace(`/${remembered}`);
   }, [choosing, remembered, router, services.clubs]);
 
-  const hits = useMemo(() => searchClubs([...clubs], query), [clubs, query]);
+  const hits = useMemo(() => byDistance(searchClubs([...clubs], query), position), [clubs, query, position]);
 
-  function findNearest() {
-    if (typeof navigator === "undefined" || !("geolocation" in navigator)) {
-      setNote({ text: t.picker.noGeo, error: true });
-      return;
-    }
-    setLocating(true);
-    setNote({ text: t.picker.locating, error: false });
-    navigator.geolocation.getCurrentPosition(
-      (p) => {
-        setLocating(false);
-        const best = nearestClub([...clubs], { lat: p.coords.latitude, lng: p.coords.longitude });
-        if (!best) return;
-        if (best.meters > NEAREST_AUTO_OPEN_METERS) {
-          setNote({ text: fmt(t.picker.farAway, { name: best.club.name, km: Math.round(best.meters / 1000) }), error: false });
-          return;
-        }
-        router.push(`/${best.club.slug}`);
-      },
-      () => {
-        setLocating(false);
-        setNote({ text: t.picker.geoFailed, error: true });
-      },
-      { enableHighAccuracy: false, timeout: 12_000, maximumAge: 60_000 },
-    );
+  async function findNearest() {
+    setNote(null);
+    const here = await locate();
+    const best = here && nearestClub([...clubs], here);
+    if (!best) return setNote(t.picker.geoFailed);
+    if (best.meters > NEAREST_AUTO_OPEN_METERS) return setNote(fmt(t.picker.farAway, { name: best.club.name, km: Math.round(best.meters / 1000) }));
+    router.push(`/${best.club.slug}`);
   }
 
   // Unngå at lista blinker forbi før vi sender brukeren til klubben de valgte sist.
   if (remembered === undefined || (!choosing && remembered && services.clubs.get(remembered))) {
-    return <div className="min-h-dvh bg-canvas" aria-busy />;
+    return <div className="min-h-dvh bg-bg" aria-busy />;
   }
 
+  const next = now === undefined ? [] : upcomingTournaments(demoTournaments(now), now, { position }).slice(0, 5);
   return (
-    <main className="mx-auto min-h-dvh max-w-xl bg-surface px-5 pb-12 text-ink" style={{ paddingTop: "calc(1.25rem + env(safe-area-inset-top))" }}>
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          {/* Kom man hit med «Bytt klubb», kan man gå tilbake til klubben man var i. */}
-          {choosing && remembered && services.clubs.get(remembered) && <BackButton href={`/${remembered}`} />}
-          <ClubkeyLogo variant="negativ" height={28} />
-        </div>
-        <DemoBadge />
+    <HomeShell title={t.picker.title} lead={t.picker.intro}>
+      <div className="flex gap-2">
+        <label className="glass flex h-[52px] min-w-0 flex-1 items-center gap-3 rounded-full px-5 focus-within:outline-2 focus-within:outline-white">
+          <IconSearch size={20} className="flex-none text-muted" />
+          <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t.picker.search} aria-label={t.picker.search} className="h-full min-w-0 flex-1 bg-transparent text-[16px] outline-none placeholder:text-muted" />
+        </label>
+        <button type="button" onClick={findNearest} disabled={state === "locating"} aria-label={state === "locating" ? t.picker.locating : t.picker.nearest} className="grid h-[52px] w-[52px] flex-none place-items-center rounded-full bg-sg-signal text-sg-green-deep disabled:opacity-60">
+          <IconLocate size={22} />
+        </button>
       </div>
+      <p className={note ? "m-0 text-[14px] text-white/85" : "sr-only"} aria-live="polite">{note ?? ""}</p>
 
-      <h1 className="mt-12 text-[40px] leading-[1.02] font-extrabold tight">{t.picker.title}</h1>
-      <p className="mt-3 text-lg text-ink-2">{t.picker.intro}</p>
-
-      <PillButton onClick={findNearest} disabled={locating} className="mt-8 w-full">
-        <IconLocate size={22} />
-        {locating ? t.picker.locating : t.picker.nearest}
-      </PillButton>
-
-      <label className="mt-3 flex h-14 items-center gap-3 rounded-full bg-soft px-5 focus-within:outline-2 focus-within:outline-accent">
-        <IconSearch size={22} className="text-muted" />
-        <input
-          type="search"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder={t.picker.search}
-          aria-label={t.picker.search}
-          className="h-full flex-1 bg-transparent text-[17px] outline-none placeholder:text-muted"
-        />
-      </label>
-
-      <p className={`mt-3 min-h-6 text-[15px] ${note?.error ? "text-stop" : "text-ink-2"}`} aria-live="polite">
-        {note?.text ?? ""}
-      </p>
-
-      <h2 className="label mt-6 mb-3">{t.picker.clubs}</h2>
       {hits.length === 0 ? (
-        <p className="text-ink-2">{t.picker.none}</p>
+        <p className="m-0 text-muted">{t.picker.none}</p>
       ) : (
-        <ul className="space-y-3">
-          {hits.map((c) => (
+        <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
+          {hits.map(({ club: c, meters }) => (
             <li key={c.slug}>
-              <Link href={`/${c.slug}`} className="flex min-h-[84px] items-center gap-4 rounded-[18px] bg-soft p-3 pr-4 active:opacity-80">
-                <ClubLogo club={c} size={60} />
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[17px] font-extrabold tight">{c.name}</span>
-                  <span className="block text-sm text-ink-2">
-                    {c.address.city} · {fmt(t.picker.holes, { n: c.facts.holes })}
-                    {remembered === c.slug && <> · {t.picker.remembered}</>}
+              <Link href={`/${c.slug}`} className="glass flex min-h-[76px] items-center gap-3.5 rounded-[22px] p-2.5 pr-4 active:opacity-80">
+                <ClubLogo club={c} size={56} />
+                <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                  <b className="truncate text-[17px] font-semibold">{c.name}</b>
+                  <span className="truncate text-[13px] text-muted">
+                    {[c.address.city, meters === null || c.test ? fmt(t.picker.holes, { n: c.facts.holes }) : fmt(t.front.km, { km: Math.round(meters / 1000) }), remembered === c.slug && t.picker.remembered].filter(Boolean).join(" · ")}
                   </span>
                 </span>
-                <IconChevronRight size={20} className="text-muted" />
+                <IconChevronRight size={18} className="flex-none text-white/50" />
               </Link>
             </li>
           ))}
         </ul>
       )}
-    </main>
+
+      {!query && next.length > 0 && now !== undefined && (
+        <section className="mt-3 flex flex-col gap-3">
+          <SectionHeader title={t.front.tournaments.next} href="/turneringer" linkLabel={t.front.seeAll} arrow />
+          <div className="-mx-4 flex snap-x gap-2.5 overflow-x-auto px-4 [scroll-padding-inline:16px] [scrollbar-width:none]">
+            {next.map((h) => <TournamentTeaser key={h.tournament.id} hit={h} />)}
+          </div>
+        </section>
+      )}
+    </HomeShell>
   );
 }

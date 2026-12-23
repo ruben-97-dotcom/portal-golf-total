@@ -30,6 +30,9 @@ import { ShopCheckoutPage } from "@/components/live/ShopCheckoutPage";
 import { LiveShopPage } from "@/components/live/LiveShopPage";
 import { LiveSafeGolfPage } from "@/components/live/LiveSafeGolfPage";
 import { ClubPicker } from "@/components/picker/ClubPicker";
+import { MyPage } from "@/components/picker/MyPage";
+import { PlayPage } from "@/components/picker/PlayPage";
+import { TournamentsPage } from "@/components/picker/TournamentsPage";
 import { findClub } from "@/config/clubs";
 import type { ModuleId } from "@/lib/domain/types";
 
@@ -42,6 +45,9 @@ const BOOK_TYPES = ["simulator", "golfbil", "scooter", "protime"] as const;
 export function resolveRoute(path: string): ReactNode {
   const [slug, section, sub, sub2] = path.split("/").filter(Boolean);
   if (!slug) return <ClubPicker />;
+  if (slug === "spill") return <PlayPage />;
+  if (slug === "turneringer") return <TournamentsPage />;
+  if (slug === "meg") return <MyPage />;
   const club = findClub(slug);
   if (!club) return <ClubPicker />;
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CLUBS } from "@/config/clubs";
-import { clubPlaceName, enabledModules, initialsOf, navTabs, navTabsInBar, nearestClub, normalizeQuery, searchClubs } from "./clubs";
+import { clubPlaceName, enabledModules, initialsOf, navTabs, navTabsInBar, nearestClub, normalizeQuery, searchClubs, byDistance, clubsWith, PLAY_MODULES } from "./clubs";
 import type { ClubConfig } from "./types";
 
 const clubs = [...CLUBS];
@@ -75,5 +75,21 @@ describe("forsiden", () => {
 
   it("lager initialer", () => {
     expect(initialsOf("Ola", "Nordmann")).toBe("ON");
+  });
+});
+
+describe("forsiden på tvers av klubbene", () => {
+  it("sorterer nærmest først, med testkunden sist", () => {
+    const sola = CLUBS.find((c) => c.slug.includes("sola"))!;
+    const rows = byDistance(CLUBS, sola.location);
+    expect(rows[0]?.club.slug).toBe(sola.slug);
+    expect(rows.at(-1)?.club.test).toBe(true);
+    expect(byDistance(CLUBS, null).every((r) => r.meters === null)).toBe(true);
+  });
+  it("viser bare klubber som har det man vil gjøre", () => {
+    for (const m of PLAY_MODULES) expect(clubsWith(CLUBS, m).every((c) => c.features.modules[m])).toBe(true);
+  });
+  it("ingen klubb har adressen til en av fanene", () => {
+    expect(CLUBS.some((c) => ["spill", "turneringer", "meg", "store", "demo", "api"].includes(c.slug))).toBe(false);
   });
 });
