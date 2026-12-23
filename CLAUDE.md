@@ -110,7 +110,7 @@ supabase/functions/clubkey-betaling/    Betaling med Stripe Connect (Edge Functi
   Knappene vises bare for det som er satt opp (hemmelighetene står i `clubkey-konto/index.ts`). `CLUBKEY_KONTO_SECRET` byttes aldri.
   Apple og Google med samme e-post er to kontoer. I Capacitor-appen er innloggingen skjult: den trenger en lenke tilbake til appen
   og Apples egen innlogging (bygges før App Store). SQL-en og funksjonen er lagt ut i portalen 22.12.2026.
-  Google og Apple settes opp med hemmelighetene i Supabase; til det er gjort, vises ingen knapper.
+  Google er satt opp 23.12.2026, foreløpig bare for testbrukere hos Google. Apple gjenstår; til hemmelighetene er lagt inn, vises ikke den knappen.
 - **Medlemskap:** velger man en koblet klubb, får klubben en forespørsel (`clubkey_medlemskap`,
   `supabase/syntriq/clubkey-medlem-2026-12-23.sql`), og svarer i kundeportalen (Medlemmer, `db/golf-medlemmer-*.sql`), der den også
   kan laste opp medlemslisten å sammenligne med. Ingen bekreftes automatisk. Bare «bekreftet» gir medlemspris (`medlemspris_ore` på varen,
@@ -266,6 +266,10 @@ Etter Stripe-oppsettet, avtalt med eieren (som ser over rapportene før noen klu
   Haugaland og alle andre beholder den gamle siden urørt. Utlevering, kalender, statistikk, feil og service, og 3D-kart (`bane3d`, kopiert fra Sola-siden)
   med bilene på. Skjermen i bilen kobles til med engangskode og sender posisjon (`public_golf_bil_posisjon`); `skjermergolfbil` er ikke koblet til ennå. Bare siste
   posisjon lagres, den slettes etter 12 timer, og kartet viser aldri hvem som leier.
+  Siden viser også én dag om gangen, med når hver bil er booket.
+- **Flaggplassering i kundeportalen** (databasen lagt ut 23.12.2026, siden kommer når portal-syntriq nr. 319 slås sammen): GPS-moduler i flaggene (LoRaWAN → The Things
+  Network → serverfunksjonen `ttn-webhook`), 3D-kart, pinneark, varsler og flytting for hånd (`page-golf-flagg.jsx`, `db/flaggplassering-*.sql`,
+  `docs/FLAGGPLASSERING.md` der). Bare med `golf_clubkey`. Golf Test har eksempelmoduler (DevEUI `DE30…`). `TTN_WEBHOOK_SECRET` settes når den første ekte modulen kommer.
 - **Protimer på ukenivå** (lagt ut 23.12.2026): alle proene samlet, én rad per pro og én kolonne per dag.
 - **Oppfølging fra proen** (lagt ut 23.12.2026; videoopplasting fra en ekte telefon er ikke prøvd ennå): proen bruker den private siden sin (`/protimer` i kundeportalen) med en
   egen kode, og har elever, notater, svingvideo med tegning og øvelser (`db/golf-oppfolging-*.sql`, `api/_lib/ovelser-handler.js`). Eleven ser
