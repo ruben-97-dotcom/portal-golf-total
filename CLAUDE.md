@@ -316,7 +316,8 @@ Etter Stripe-oppsettet, avtalt med eieren (som ser over rapportene før noen klu
   (Økonomi → Clubkey-gebyr). 0 til det settes, høyst 10 % + 20 kr og aldri mer enn halve kjøpet. Satsen låses på hver betaling
   (`clubkey_betalinger.gebyr_ore`) og sendes til Stripe som `application_fee_amount`. Refunderes kjøpet, refunderes gebyret også. Klubben ser satsen under
   Betaling og summen i Økonomi, men kan ikke endre den. SQL: `clubkey-gebyr-2026-12-23.sql`, før `clubkey-betaling` legges ut. Må prøves med testpenger:
-  det er ikke bekreftet at kontotypen vår hos Stripe tillater gebyr. Avklar også avtalen. Gebyret føres uten mva (bestemt av eieren 23.12.2026).
+  det er ikke bekreftet at kontotypen vår hos Stripe tillater gebyr. Avklar også avtalen. Gebyret føres foreløpig uten mva (eieren 23.12.2026).
+  **Må dobbeltsjekkes med regnskapsfører før en ekte klubb betaler gebyr:** mva på gebyrene til Syntriq og Stripe, og kontoene 1920 og 7770.
 
 Modulene som ikke er bygd ennå viser `ComingSoon` med fasenummeret. Disse er forhåndsvisninger med demodata fra
 `lib/preview/` (ingenting lagres):
