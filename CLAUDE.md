@@ -267,7 +267,7 @@ Etter Stripe-oppsettet, avtalt med eieren (som ser over rapportene før noen klu
   med bilene på. Skjermen i bilen kobles til med engangskode og sender posisjon (`public_golf_bil_posisjon`); `skjermergolfbil` er ikke koblet til ennå. Bare siste
   posisjon lagres, den slettes etter 12 timer, og kartet viser aldri hvem som leier.
   Siden viser også én dag om gangen, med når hver bil er booket.
-- **Flaggplassering i kundeportalen** (databasen lagt ut 23.12.2026, siden kommer når portal-syntriq nr. 319 slås sammen): GPS-moduler i flaggene (LoRaWAN → The Things
+- **Flaggplassering i kundeportalen** (lagt ut 23.12.2026): GPS-moduler i flaggene (LoRaWAN → The Things
   Network → serverfunksjonen `ttn-webhook`), 3D-kart, pinneark, varsler og flytting for hånd (`page-golf-flagg.jsx`, `db/flaggplassering-*.sql`,
   `docs/FLAGGPLASSERING.md` der). Bare med `golf_clubkey`. Golf Test har eksempelmoduler (DevEUI `DE30…`). `TTN_WEBHOOK_SECRET` settes når den første ekte modulen kommer.
 - **Protimer på ukenivå** (lagt ut 23.12.2026): alle proene samlet, én rad per pro og én kolonne per dag.
@@ -292,7 +292,7 @@ Etter Stripe-oppsettet, avtalt med eieren (som ser over rapportene før noen klu
   avklares med NGF. Klubben må godkjenne, og det trengs databehandleravtale. Lagre bare det som trengs for å sjekke. Reserve:
   klubben laster opp medlemslisten, eller godkjenner enkeltvis i portalen.
 - **Send faktura** (VTG-kurs o.l.) fra Økonomi: fakturaen lages i klubbens eget regnskapssystem. Bygges sammen med koblingen under.
-- **Regnskap i kundeportalen** (databasen lagt ut 23.12.2026, siden kommer når PR-en i portal-syntriq slås sammen: `page-golf-regnskap.jsx`, `db/golf-regnskap-*.sql`,
+- **Regnskap i kundeportalen** (lagt ut 23.12.2026; portal-syntriq: `page-golf-regnskap.jsx`, `db/golf-regnskap-*.sql`,
   `api/_lib/regnskap-*.js`, `docs/REGNSKAP.md` der): Økonomi → Regnskap, bare med `golf_clubkey`. Ett bilag per dag fra den låste salgsboken `golf_salg`,
   ført i Tripletex, PowerOffice Go eller Fiken, eller lastet ned som fil for andre systemer. En dag føres bare én gang, og et svar som uteblir, må klubben
   avgjøre. Demokunder når bare testmiljøene. Koblingene er bare prøvd mot falske systemer: Syntriq må først få avtale og nøkler hos hvert av dem.
@@ -312,7 +312,7 @@ Etter Stripe-oppsettet, avtalt med eieren (som ser over rapportene før noen klu
   Målet er én betaling per selger rett på hver sin konto. Med én betaling som deles (separate charges and transfers) blir Syntriq
   selger og ansvarlig for refusjon og tvister. Må avklares med Stripe og regnskapsfører.
 - **Nettsidene** tar betalt med den samme Stripe-koblingen.
-- **Gebyr til Syntriq per betaling** (databasen og `clubkey-betaling` lagt ut 23.12.2026, siden i admin-portalen venter på PR-en): prosent og fast beløp per klubb, som Syntriq endrer i admin-portalen
+- **Gebyr til Syntriq per betaling** (lagt ut 23.12.2026): prosent og fast beløp per klubb, som Syntriq endrer i admin-portalen
   (Økonomi → Clubkey-gebyr). 0 til det settes, høyst 10 % + 20 kr og aldri mer enn halve kjøpet. Satsen låses på hver betaling
   (`clubkey_betalinger.gebyr_ore`) og sendes til Stripe som `application_fee_amount`. Refunderes kjøpet, refunderes gebyret også. Klubben ser satsen under
   Betaling og summen i Økonomi, men kan ikke endre den. SQL: `clubkey-gebyr-2026-12-23.sql`, før `clubkey-betaling` legges ut. Må prøves med testpenger:
