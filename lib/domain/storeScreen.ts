@@ -25,6 +25,8 @@ export interface StoreOrder {
   ready: boolean;
   occasion: Occasion;
   pickupAt: EpochMs | null;
+  /** Omtrent hvor lang tid den tar å gjøre klar. */
+  prepMin: number;
   orderedAt: EpochMs | null;
   name: string;
   totalNok: number;
@@ -69,6 +71,7 @@ export function parseStoreFeed(raw: unknown): StoreFeed {
       ready: o.status === "klar",
       occasion: o.anledning === "runden" || o.anledning === "simulator" ? o.anledning : "naa",
       pickupAt: time(o.hentes),
+      prepMin: Number(o.lagetid) || 0,
       orderedAt: time(o.bestilt),
       name: str(o.navn),
       totalNok: (Number(o.belop_ore) || 0) / 100,
@@ -106,13 +109,16 @@ export interface StoreBoard {
   later: StoreOrder[];
 }
 
+/** Så lenge før kjøkkenet må begynne, skal en bestilling med klokkeslett senest frem på skjermen. */
+const PREP_SLACK_MIN = 10;
+
 export function storeBoard(feed: StoreFeed, now: EpochMs): StoreBoard {
   const board: StoreBoard = { now: [], waiting: [], ready: [], later: [] };
   const due = (o: StoreOrder) => o.pickupAt ?? o.orderedAt ?? 0;
   for (const o of [...feed.orders].sort((a, b) => due(a) - due(b) || a.nr - b.nr)) {
     const { mine, others } = splitLines(o, feed.station);
     if (o.ready) board.ready.push(o);
-    else if (o.pickupAt !== null && o.pickupAt > now + feed.prepareMs) board.later.push(o);
+    else if (o.pickupAt !== null && o.pickupAt > now + Math.max(feed.prepareMs, (o.prepMin + PREP_SLACK_MIN) * 60_000)) board.later.push(o);
     else if (feed.station !== "tavle" && mine.every((l) => l.done) && (others.some((l) => !l.done) || !handsOut(o, feed.station))) board.waiting.push(o);
     else board.now.push(o);
   }

@@ -20,6 +20,7 @@ import { useT } from "@/lib/i18n/useT";
 import { getServices } from "@/lib/services";
 import { AccountCard } from "./AccountParts";
 import { OrderLines } from "./OrderBubble";
+import { ChangePickup } from "./PickupTime";
 import { OrderFeedbackForm, useOrderFeedback } from "./OrderFeedback";
 import { TrainingRow } from "./TrainingPage";
 import { bookingWhen, LivePage, LoadGate, Note, PayButton, PickupNumber, useLoad } from "./parts";
@@ -115,6 +116,7 @@ function BookingCard({ booking: b, now, onChange }: { booking: PortalBooking; no
       </div>
       {b.order && b.order.lines.length > 0 && <OrderLines booking={{ ...b, order: b.order }} />}
       {b.order && b.status === "bekreftet" && b.order.status !== "venter" && <PickupNumber order={b.order} />}
+      {b.order?.change && b.status === "bekreftet" && <ChangePickup slug={club.syntriq!.slug} booking={{ ...b, order: b.order }} now={now} />}
       {b.order?.status === "hentet" && <span className="text-[12px] text-muted">{s.butikk.wrong}</span>}
       {b.order?.feedback?.stars && <span className="text-[13px] text-muted">{fmt(s.butikk.feedback.given, { n: b.order.feedback.stars })}</span>}
       {b.order && canRate(b.order, now) && <LateFeedback bookingId={b.id} />}

@@ -28,6 +28,8 @@ export interface ShopItem {
   occasions: readonly Occasion[];
   /** Flest man kan ta. 0 = utsolgt. */
   max: number;
+  /** Omtrent hvor mange minutter den tar å gjøre klar. 0 = med en gang. */
+  prepMin: number;
   /** Hvem som gjør den klar. En meny kan komme fra begge. */
   madeBy: "kjokken" | "proshop" | "begge";
   few: boolean;
@@ -44,6 +46,8 @@ export interface PortalShop {
   pickupPlaceProshop: string;
   /** Proshopen samler også bestillinger som kommer fra begge steder. */
   proshopGathers: boolean;
+  /** Portalen tar imot klokkeslett også når man bestiller til «nå». */
+  pickTime: boolean;
   items: readonly ShopItem[];
 }
 
@@ -56,6 +60,11 @@ export interface ShopOrderInfo {
   /** null = så snart den er klar. */
   pickupAt: EpochMs | null;
   pickupPlace: string;
+  /** Når den omtrent er klar, for den som henter så fort den er klar. null = ikke anslått. */
+  readyAbout: EpochMs | null;
+  prepMin: number;
+  /** Kunden kan endre hentetiden til klubben har begynt. `asap`: også til så fort den er klar. */
+  change: { asap: boolean } | null;
   /** Det som er bestilt, i lesbar form. Tomt til portalen sender det. */
   lines: readonly { name: string; qty: number; menu: string }[];
   /** Klubben har begynt på bestillingen. */
@@ -79,7 +88,7 @@ const obj = (v: unknown): Json => (v && typeof v === "object" && !Array.isArray(
 const str = (v: unknown): string => (typeof v === "string" ? v : "");
 const kr = (v: unknown): number => (Number.isFinite(Number(v)) ? Number(v) / 100 : 0);
 
-export const CLOSED_SHOP: PortalShop = { open: false, pickupPlace: "", pickupPlaceProshop: "", proshopGathers: false, items: [] };
+export const CLOSED_SHOP: PortalShop = { open: false, pickupPlace: "", pickupPlaceProshop: "", proshopGathers: false, pickTime: false, items: [] };
 
 export function parseShop(raw: unknown): PortalShop {
   const r = obj(raw);
@@ -89,6 +98,7 @@ export function parseShop(raw: unknown): PortalShop {
     pickupPlace: str(r.hentested),
     pickupPlaceProshop: str(r.hentested_proshop) || str(r.hentested),
     proshopGathers: r.samling === "proshop",
+    pickTime: r.hentetid === true,
     items: (Array.isArray(r.varer) ? r.varer.map(obj) : []).flatMap((v): ShopItem[] => {
       const priceNok = kr(v.pris_ore);
       if (!str(v.id) || priceNok <= 0) return [];
@@ -106,6 +116,7 @@ export function parseShop(raw: unknown): PortalShop {
           occasions: OCCASIONS.filter((o) => Array.isArray(v.anledninger) && v.anledninger.includes(o)),
           max: Math.max(0, Math.min(10, Math.floor(Number(v.maks) || 0))),
           few: v.faa_igjen === true,
+          prepMin: Math.max(0, Math.floor(Number(v.lagetid) || 0)),
           madeBy: v.stasjon === "proshop" || v.stasjon === "begge" ? v.stasjon : "kjokken",
           contents: (Array.isArray(v.innhold) ? v.innhold.map(obj) : []).map((i) => ({ name: str(i.navn), qty: Number(i.antall) || 1 })),
           savesNok: section === "meny" ? Math.max(0, kr(v.for_ore) - priceNok) : 0,
@@ -157,11 +168,36 @@ export function pickupSuggestions(bookings: readonly PortalBooking[], occasion: 
     .slice(0, 3);
 }
 
+const MINUTE = 60_000;
+const HOUR = 60 * MINUTE;
+/** Hvor lang tid handlekurven tar: det som tar lengst. Samme regel som golf_butikk_bestill i databasen. */
+export function basketPrepMin(items: readonly ShopItem[], basket: Basket): number {
+  return Math.max(0, ...items.filter((i) => basket[i.id]).map((i) => i.prepMin));
+}
+
+/** Tidligste klokkeslett å tilby, rundet opp til nærmeste fem minutter. */
+export function earliestPickup(now: EpochMs, prepMin: number): EpochMs {
+  const step = 5 * MINUTE;
+  return Math.ceil((now + prepMin * MINUTE) / step) * step;
+}
+
+/** Rekker ikke klubben det? To minutters slakk, som i databasen, så tiden ikke går ut mens man fyller ut kassen. */
+export function pickupTooSoon(at: EpochMs, now: EpochMs, prepMin: number): boolean {
+  return at <= now || at < now + (prepMin - 2) * MINUTE;
+}
+
+/** Kan alt i kurven hentes så fort det er klart? Klubben kan ha varer som må bestilles til runden. */
+export function canCollectAsap(items: readonly ShopItem[], basket: Basket): boolean {
+  return items.filter((i) => basket[i.id]).every((i) => i.occasions.includes("naa"));
+}
+
+/** Så langt frem kan man velge klokkeslett når man bestiller til «nå». */
+export const NOW_WINDOW_MS = 12 * HOUR;
+
 /** Bestillinger appen må følge med på, så man får beskjed når de er klare. */
 export function followedOrders(bookings: readonly PortalBooking[]): PortalBooking[] {
   return bookings.filter((b) => b.status === "bekreftet" && (b.order?.status === "venter" || b.order?.status === "ny" || b.order?.status === "klar"));
 }
-const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
 /** Boblen følger bestillinger som skal hentes snart. Skal den hentes senere, står den under kommende så lenge. */
 export const BUBBLE_BEFORE_MS = 2 * HOUR;
@@ -180,10 +216,14 @@ export function inBubble(b: PortalBooking, now: EpochMs): boolean {
 }
 
 const URGENT: Record<string, number> = { klar: 0, ny: 1, hentet: 2 };
-/** Bestillingene i boblen, det som haster mest først. */
+/**
+ * Bestillingene i boblen, det som haster mest først. Bare den siste bestillingen spør om tilbakemelding: har man bestilt på
+ * nytt, skal ikke «Takk for handelen» fra forrige gang dukke opp. Den kan man fortsatt svare på under «Bookinger og kjøp».
+ */
 export function bubbleOrders(bookings: readonly PortalBooking[], now: EpochMs): (PortalBooking & { order: ShopOrderInfo })[] {
+  const latest = Math.max(0, ...bookings.map((b) => (b.order && b.order.status !== "avbrutt" ? b.order.nr : 0)));
   return bookings
-    .filter((b): b is PortalBooking & { order: ShopOrderInfo } => inBubble(b, now))
+    .filter((b): b is PortalBooking & { order: ShopOrderInfo } => inBubble(b, now) && (b.order!.status !== "hentet" || b.order!.nr === latest))
     .sort((a, b) => URGENT[a.order.status]! - URGENT[b.order.status]! || a.order.nr - b.order.nr);
 }
 

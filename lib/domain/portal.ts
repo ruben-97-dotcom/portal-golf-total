@@ -243,6 +243,7 @@ function parseOrder(raw: unknown): ShopOrderInfo | null {
   const nr = num(o.nr);
   if (nr === null || !ORDER_STATUS.includes(str(o.status))) return null;
   return { nr, status: o.status as ShopOrderInfo["status"], occasion: (OCCASION.includes(str(o.anledning)) ? o.anledning : "naa") as Occasion, pickupAt: time(o.hentes), pickupPlace: str(o.hentested),
+    readyAbout: time(o.klar_ca), prepMin: num(o.lagetid) ?? 0, change: o.kan_endre === true ? { asap: o.kan_naa === true } : null,
     lines: (Array.isArray(o.linjer) ? o.linjer : []).map(obj).map((l) => ({ name: str(l.navn), qty: num(l.antall) ?? 1, menu: str(l.meny) })),
     started: o.startet === true, placedAt: time(o.bestilt), collectedAt: time(o.hentet_tid),
     feedback: typeof o.lukket === "boolean" ? { closed: o.lukket, stars: num(o.stjerner) } : null };

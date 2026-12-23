@@ -127,7 +127,12 @@ supabase/functions/clubkey-betaling/    Betaling med Stripe Connect (Edge Functi
 - **Boblen** (`OrderBubble`, `inBubble` i `lib/domain/shop.ts`): en bestilling som er på vei, ligger i en boble som kan flyttes, på alle sider:
   mottatt, gjøres klar, klar, hentet, og så 1–5 stjerner og kommentar. Når kunden avslutter, står kjøpet under «Bookinger og kjøp»
   (kommende øverst, tidligere under, `splitBookings`). Skal den hentes om mer enn to timer, står den der så lenge. Klubben ser svaret på bestillingen i
-  kundeportalen. SQL: `clubkey-butikk-tilbakemelding-2026-12-23.sql`, etter `clubkey-butikk`. Appen virker også uten den.
+  kundeportalen. SQL: `clubkey-butikk-tilbakemelding-2026-12-23.sql` (kjørt 23.12.2026), etter `clubkey-butikk`. Bare den
+  siste bestillingen spør om tilbakemelding i boblen; eldre kan besvares under «Bookinger og kjøp».
+- **Hentetid:** klubben skriver hvor mange minutter hver vare tar å lage (`lagetid_min`, det som tar lengst gjelder). Kunden velger «Så fort den
+  er klar» med et anslag, eller et klokkeslett som ikke er tidligere, og kan endre det til klubben har begynt (`components/live/PickupTime.tsx`,
+  `public_clubkey_butikk_hentetid`). Databasen avgjør. Anslaget tar ikke hensyn til kø. SQL-en står i `clubkey-butikk`, `clubkey-butikk-tilbakemelding` og
+  portalens `golf-butikk`; appen virker også uten. **Ikke kjørt i portalen ennå.**
 - **Bestillingsskjermen** (`/store`, `components/store/`, bare web, tenkt på www.clubkey.no/store): kobles til med en engangskode fra
   portalen, uten innlogging. Stasjonene er kjøkken (mat og drikke), proshop (resten), alle og tavle (bare numre). Arbeidsflyten
   er klubbens egen (portalen: Butikk → Åpning og skjermer → «Slik jobber vi»): hva stedene heter, hvor kunden henter, og hvem som
@@ -257,7 +262,7 @@ Etter Stripe-oppsettet, avtalt med eieren (som ser over rapportene før noen klu
 - **Rangeballmaskin i kundeportalen** (bygget 23.12.2026, ikke lagt ut): erstatter «Betalingsterminal» bare når klubben har `golf_clubkey`
   (`page-golf-ballmaskin.jsx`, `db/golf-ballmaskin-*.sql`). Status, anslått beholdning, priser og statistikk, oppå terminalkoblingen som alt finnes
   (Verifone UX700, `docs/BETALINGSTERMINAL.md` i portalen). Kontrakten med terminalen skal ikke endres. Beholdningen er et anslag.
-- **Golfbiler i kundeportalen** (bygget 23.12.2026, ikke lagt ut): egen side bare med `golf_clubkey` (`page-golf-biler.jsx`, `db/golf-biler-*.sql`).
+- **Golfbiler i kundeportalen** (SQL-en er kjørt 23.12.2026, siden venter på at portal-syntriq nr. 316 slås sammen): egen side bare med `golf_clubkey` (`page-golf-biler.jsx`, `db/golf-biler-*.sql`).
   Haugaland og alle andre beholder den gamle siden urørt. Utlevering, kalender, statistikk, feil og service, og 3D-kart (`bane3d`, kopiert fra Sola-siden)
   med bilene på. Skjermen i bilen kobles til med engangskode og sender posisjon (`public_golf_bil_posisjon`); `skjermergolfbil` er ikke koblet til ennå. Bare siste
   posisjon lagres, den slettes etter 12 timer, og kartet viser aldri hvem som leier.

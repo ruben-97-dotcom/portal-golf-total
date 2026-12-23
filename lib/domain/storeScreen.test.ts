@@ -15,6 +15,10 @@ describe("bestillingsskjermen", () => {
     expect(splitLines(o!, "kjokken").others.map((l) => l.name)).toEqual(["baller"]);
     expect(splitLines(o!, "alle").mine).toHaveLength(2);
   });
+  it("viser en bestilling som tar lang tid, i god tid før den må begynnes på", () => {
+    const board = storeBoard(feed("kjokken", ordre(1, { hentes: min(85), lagetid: 80 }), ordre(2, { hentes: min(100), lagetid: 80 }), ordre(3, { hentes: min(60), lagetid: 5 })), now);
+    expect([nrs(board.now), nrs(board.later)]).toEqual([[1], [3, 2]]);
+  });
   it("sorterer i nå, venter på andre, klar og senere", () => {
     const orders = [
       ordre(1),

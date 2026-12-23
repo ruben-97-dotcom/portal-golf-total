@@ -127,6 +127,8 @@ export interface PortalService {
   payShop(portalSlug: string, order: ShopOrder, contact: Contact, returnPath: string): Promise<PaymentStart>;
   /** Man gikk tilbake fra Stripe: gi varene fra seg med en gang. Svaret er statusen etterpå, null når det ikke er vår. */
   releaseShop(portalSlug: string, bookingId: string): Promise<PaymentStatus | null>;
+  /** Endre når bestillingen hentes. null = så fort den er klar. Går til klubben har begynt på den. */
+  changePickup(portalSlug: string, bookingId: string, at: EpochMs | null): Promise<void>;
   /** Kunden er ferdig med en hentet bestilling. Uten stjerner lukkes bare boblen. */
   orderFeedback(portalSlug: string, bookingId: string, stars: number | null, comment: string): Promise<void>;
   /** Sier fra når noe er booket, kjøpt eller lukket på telefonen. */

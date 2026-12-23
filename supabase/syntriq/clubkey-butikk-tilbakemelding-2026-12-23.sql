@@ -16,6 +16,8 @@ create or replace function public.golf_butikk_kvittering(p_ordre uuid)
 returns jsonb language sql stable security definer set search_path = '' as $$
   select jsonb_build_object('nr', o.nr, 'status', o.status, 'anledning', o.anledning, 'hentes', o.hentes, 'hentested', public.golf_butikk_hentested(o.id),
       'bestilt', o.created_at, 'hentet_tid', o.hentet_tid, 'lukket', o.lukket_tid is not null, 'stjerner', o.stjerner,
+      'lagetid', o.lagetid_min, 'klar_ca', case when o.hentes is null and o.lagetid_min > 0 then coalesce(o.fra_tid, o.created_at) + make_interval(mins => o.lagetid_min) end,
+      'kan_endre', public.golf_butikk_kan_endre(o), 'kan_naa', public.golf_butikk_kan_naa(o),
       'startet', exists (select 1 from public.golf_butikk_linjer l where l.ordre_id = o.id and l.plukket_tid is not null),
       'linjer', coalesce((select jsonb_agg(jsonb_build_object('navn', l.navn, 'antall', l.antall, 'meny', l.meny) order by l.meny nulls last, l.navn, l.id)
                             from public.golf_butikk_linjer l where l.ordre_id = o.id), '[]'::jsonb))

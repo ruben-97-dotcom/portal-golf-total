@@ -29,6 +29,7 @@ export function OrderTicket({ order: o, station, names, now, fresh, busy, onSeen
           <b className="max-w-full truncate text-[18px] font-semibold">{o.name}</b>
           <span className="text-[15px] text-white/80">{s.occasion[o.occasion]}</span>
           <span className="text-[15px] font-semibold">{when}</span>
+          {!o.ready && o.pickupAt === null && o.orderedAt !== null && o.prepMin > 0 && <b className="text-[15px] font-semibold">{fmt(s.promised, { time: formatTime(o.orderedAt + o.prepMin * 60_000) })}</b>}
         </span>
       </div>
       <ul className="m-0 flex list-none flex-col gap-2 p-0">

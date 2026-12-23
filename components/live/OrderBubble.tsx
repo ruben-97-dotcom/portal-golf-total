@@ -10,6 +10,7 @@ import { formatDate, formatTime } from "@/lib/format";
 import { fmt } from "@/lib/i18n";
 import { useT } from "@/lib/i18n/useT";
 import { getServices } from "@/lib/services";
+import { ChangePickup } from "./PickupTime";
 import { OrderFeedbackForm, useOrderFeedback } from "./OrderFeedback";
 import { PickupNumber } from "./parts";
 
@@ -221,8 +222,10 @@ function OrderCard({ booking: b, now, slug, onHide }: { booking: Order; now: Epo
         <>
           <p className="m-0 text-[13px] text-muted">
             {o.pickupAt !== null && `${fmt(s.bubble.when, { when: `${formatDate(new Date(o.pickupAt), now, t.common).toLowerCase()} ${formatTime(o.pickupAt)}` })}. `}
+            {o.readyAbout !== null && step !== "klar" && `${fmt(s.readyAbout, { time: formatTime(o.readyAbout) })} `}
             {s.bubble.text[step as keyof typeof s.bubble.text]}
           </p>
+          {o.change && <ChangePickup slug={slug} booking={b} now={now} />}
           <PillButton size="lg" onClick={onHide}>{step === "klar" ? s.readyOk : s.bubble.minimize}</PillButton>
         </>
       )}

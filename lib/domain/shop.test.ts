@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Basket } from "./basket";
 import { parseBooking, splitBookings } from "./portal";
-import { CLOSED_SHOP, fitBasket, bubbleOrders, canRate, followedOrders, itemsFor, occasionsIn, orderStep, parseShop, pickupPlaceFor, pickupSuggestions, readyOrders, withMemberPrices } from "./shop";
+import { basketPrepMin, bubbleOrders, canCollectAsap, canRate, CLOSED_SHOP, earliestPickup, fitBasket, pickupTooSoon, followedOrders, itemsFor, occasionsIn, orderStep, parseShop, pickupPlaceFor, pickupSuggestions, readyOrders, withMemberPrices } from "./shop";
 
 const vare = (id: string, o: object = {}) => ({ id, type: "vare", gruppe: "mat", navn: id, beskrivelse: "", bilde: "", pris_ore: 5000, anledninger: ["naa", "runden"], maks: 10, faa_igjen: false, ...o });
 const shop = parseShop({
@@ -15,6 +15,25 @@ const shop = parseShop({
     vare("rar", { gruppe: "noe nytt" }),
     vare("gratis", { pris_ore: 0 }),
   ],
+});
+
+describe("hentetiden", () => {
+  const items = parseShop({ apen: true, hentetid: true, varer: [vare("burger", { lagetid: 20 }), vare("suppe", { lagetid: 35, anledninger: ["runden"] }), vare("cola")] }).items;
+  const t = Date.parse("2027-06-01T10:02:00Z");
+  const min = (n: number) => t + n * 60_000;
+  it("er det som tar lengst, ikke summen", () => {
+    expect([{ burger: 2, cola: 1 }, { burger: 1, suppe: 1 }, { cola: 3 }, {}].map((k) => basketPrepMin(items, k as Basket))).toEqual([20, 35, 0, 0]);
+  });
+  it("rundes opp til nærmeste fem minutter", () => {
+    expect([earliestPickup(t, 20), earliestPickup(t, 0), earliestPickup(min(3), 0)]).toEqual([min(23), min(3), min(3)]);
+  });
+  it("stopper en tid kjøkkenet ikke rekker, med to minutters slakk", () => {
+    expect([min(-1), min(0), min(10), min(17), min(18), min(40)].map((at) => pickupTooSoon(at, t, 20))).toEqual([true, true, true, true, false, false]);
+    expect(pickupTooSoon(min(1), t, 0)).toBe(false);
+  });
+  it("«så fort den er klar» bare når alt selges til nå", () => {
+    expect([canCollectAsap(items, { burger: 1 }), canCollectAsap(items, { burger: 1, suppe: 1 })]).toEqual([true, false]);
+  });
 });
 
 describe("butikken", () => {
@@ -73,9 +92,18 @@ describe("henting", () => {
   const o = (id: string, status: string, ordre: object = {}) =>
     b({ id, type: "butikk", status: status === "hentet" ? "brukt" : status === "avbrutt" ? "avbestilt" : "bekreftet", ordre: { nr: 42, status, anledning: "naa", hentes: null, hentested: "Kafeen", bestilt: at(-0.1), hentet_tid: status === "hentet" ? at(-0.05) : null, lukket: false, stjerner: null, startet: false, linjer: [{ navn: "Burger", antall: 2, meny: null }], ...ordre } });
   it("legger bestillinger som er på vei i boblen, det som haster først", () => {
-    const all = [o("hentet", "hentet"), o("ny", "ny"), o("klar", "klar"), o("betales", "venter"), o("avbrutt", "avbrutt"), b({ id: "tid" })];
-    expect(bubbleOrders(all, now).map((x) => x.id)).toEqual(["klar", "ny", "hentet"]);
-    expect(all[1]!.order!.lines).toEqual([{ name: "Burger", qty: 2, menu: "" }]);
+    const all = [o("ny", "ny"), o("ny2", "ny", { nr: 43 }), o("klar", "klar"), o("betales", "venter"), o("avbrutt", "avbrutt"), b({ id: "tid" })];
+    expect(bubbleOrders(all, now).map((x) => x.id)).toEqual(["klar", "ny", "ny2"]);
+    expect(all[0]!.order!.lines).toEqual([{ name: "Burger", qty: 2, menu: "" }]);
+  });
+  it("viser ikke «Takk for handelen» fra forrige gang når man har bestilt på nytt", () => {
+    const old = o("gammel", "hentet", { nr: 1 });
+    expect(bubbleOrders([old], now)).toHaveLength(1);
+    expect(bubbleOrders([old, o("betales", "venter", { nr: 2 })], now)).toEqual([]);
+    expect(bubbleOrders([old, o("ny", "ny", { nr: 2 })], now).map((x) => x.id)).toEqual(["ny"]);
+    expect(bubbleOrders([old, o("hentet", "hentet", { nr: 2 })], now).map((x) => x.id)).toEqual(["hentet"]);
+    // En betaling som ble avbrutt, er ikke en ny bestilling.
+    expect(bubbleOrders([old, o("avbrutt", "avbrutt", { nr: 2 })], now)).toHaveLength(1);
   });
   it("lar bestillinger til senere vente i listen til det nærmer seg eller klubben har begynt", () => {
     const later = { anledning: "runden", hentes: at(30) };
