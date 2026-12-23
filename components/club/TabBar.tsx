@@ -33,7 +33,8 @@ export function FloatingTabBar() {
   const t = useT();
   const pathname = usePathname();
   const root = `/${club.slug}`;
-  if (hidesTabBar(pathname, club.slug)) return null;
+  // SafeGolf-appen har sin egen meny nederst.
+  if (hidesTabBar(pathname, club.slug) || (club.syntriq?.safegolfApp && pathname === `${root}/safegolf`)) return null;
   const tabs = navTabsInBar(club);
 
   return (

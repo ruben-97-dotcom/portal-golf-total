@@ -181,6 +181,8 @@ export interface SafeGolfService {
   start(portalSlug: string): Promise<void>;
   stop(): Promise<void>;
   overview(portalSlug: string): Promise<SafeGolfOverview | null>;
+  /** Den tilfeldige nøkkelen for runden mens man deler. Bare til SafeGolf-appen i rammen (safegolfBridge), aldri lagret. */
+  roundKey(): string | null;
 }
 
 /** Bare i demo: det demopanelet trenger utover de vanlige tjenestene. */

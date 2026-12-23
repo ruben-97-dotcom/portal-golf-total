@@ -23,5 +23,6 @@ export const golfTest: ClubConfig = {
     modules: { simulator: true, golfbil: true, scooter: false, protime: true, startid: false, ballmaskin: true, kurs: true, butikk: false, feilmelding: false },
   },
   test: true,
+  // Når banen ligger ute i SafeGolf-appen: safegolfApp: "https://app.safegolf.no/golf-test"
   syntriq: { slug: "golf-test" },
 };

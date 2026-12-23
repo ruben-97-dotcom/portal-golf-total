@@ -80,6 +80,23 @@ describe("SafeGolf-posisjonen er anonym", () => {
     expect(t.pings().map((p) => p.args.p_session)).toEqual(["nokkel-1", "nokkel-2"]);
   });
 
+  it("gir bare SafeGolf-rammen nøkkelen mens det deles, og siden rundt kjenner ikke brukeren", async () => {
+    const t = setup();
+    expect(t.s.roundKey()).toBeNull();
+    await t.s.start("golf-test");
+    expect(t.s.roundKey()).toBeNull();
+    t.fix();
+    await t.flush();
+    expect(t.s.roundKey()).toBe("nokkel-1");
+    const stopped = t.s.stop();
+    expect(t.s.roundKey()).toBeNull();
+    await stopped;
+    for (const f of ["components/live/SafeGolfEmbed.tsx", "lib/domain/safegolfBridge.ts"]) {
+      const code = readFileSync(join(process.cwd(), f), "utf8").replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "");
+      expect(code, f).not.toMatch(/profile|session|useAuth|account|contact|portal\b|phone|email|localStorage|cookie|console\./i);
+    }
+  });
+
   it("sender høyst hvert tiende sekund og stopper av seg selv", async () => {
     const t = setup();
     await t.s.start("golf-test");

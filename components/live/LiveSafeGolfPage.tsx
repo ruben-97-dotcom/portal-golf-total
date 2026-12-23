@@ -1,6 +1,7 @@
 "use client";
 import { useEffect } from "react";
 import { SafeGolfLogo } from "@/components/brand/SafeGolfLogo";
+import { SafeGolfEmbed } from "./SafeGolfEmbed";
 import { useClub } from "@/components/club/ClubContext";
 import { DemoBadge } from "@/components/ui/DemoBadge";
 import { IconLock } from "@/components/ui/icons";
@@ -19,6 +20,12 @@ const CARD = "rounded-[24px] border border-white/8 bg-sg-green-deep p-4";
  * innlogging, kontakt eller bookinger hit (lib/domain/anonymousPosition.ts).
  */
 export function LiveSafeGolfPage() {
+  const app = useClub().syntriq!.safegolfApp;
+  return app ? <SafeGolfEmbed key={app} app={app} /> : <SharingPage />;
+}
+
+/** Klubber uten banen i SafeGolf-appen ennå: bare deling og kameraene. */
+function SharingPage() {
   const slug = useClub().syntriq!.slug;
   const t = useT();
   const s = t.live.safegolf;

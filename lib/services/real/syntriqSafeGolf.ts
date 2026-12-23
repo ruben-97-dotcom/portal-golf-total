@@ -51,6 +51,10 @@ export class SyntriqSafeGolfService implements SafeGolfService {
   snapshot() {
     return this.state;
   }
+  /** Bare mens punktet vises på banen. Borte med en gang man stopper. */
+  roundKey() {
+    return this.state === "on" ? (this.round?.key ?? null) : null;
+  }
   subscribe(cb: () => void) {
     this.listeners.add(cb);
     return () => void this.listeners.delete(cb);

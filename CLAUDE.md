@@ -139,6 +139,11 @@ supabase/functions/clubkey-betaling/    Betaling med Stripe Connect (Edge Functi
   samler bestillinger fra begge (`samling`: kjokken, proshop eller felles disk). Det andre stedet trykker «Levert til …», og bare den
   som samler, gir kunden beskjed med hentenummeret. Er alt fra ett sted, leverer det ut selv. Kunden får beskjed så lenge
   appen er åpen. Ordentlige push-varsler kommer med App Store-appen. Skjermene får aldri telefon eller e-post, tavla aldri navn.
+- **SafeGolf i Clubkey** (`SafeGolfEmbed`, `lib/domain/safegolfBridge.ts`): SafeGolf-appen (repoet app-safegolf) vises i en ramme når klubben har
+  `syntriq.safegolfApp`. Den settes først når banen ligger ute på app.safegolf.no; uten den vises den gamle delingssiden. Clubkey eier den
+  anonyme delingen og butikken. Rammen får bare den tilfeldige nøkkelen, og bare mens det deles, så «spill igjennom» virker (faste svar, aldri fri tekst).
+  Bestilling fra SafeGolf går til den vanlige butikken, med samme boble, og man kommer tilbake til hullet. Hullene der butikken foreslås, velger klubben i
+  kundeportalen (`golf_butikk.popup_hull`). Flaggene kommer fra Flaggplassering. SQL: `db/safegolf-clubkey-*.sql` i portal-syntriq (ikke kjørt ennå).
 - **Klubbene holdes adskilt:** hver spørring er bundet til klubbens id OG nøkkelen til bookingen. Nye funksjoner skal testes
   med to klubber, som i `clubkey-betaling.test.sql` (kjøres i en tom lokal Postgres, aldri mot portalen).
 - **ABSOLUTT REGEL: ikke rør golfbilbookingen Haugaland Golfklubb bruker i portalen** (bookinger, innstillinger,
@@ -233,7 +238,7 @@ også i `standalone/routes.tsx`.
 4. Ballmaskin og kreditter (transaksjonslogg, BallMachineAdapter).
 5. Kurs og trening.
 6. Banestatus fra admin, push/banner, lynvarsel (SafeGolf), feilmelding til greenkeeper.
-7. SafeGolf-fanen kopiert fra Fairview inn i `modules/safegolf/` (commit-hash i README der).
+7. SafeGolf-fanen: SafeGolf-appen vises inne i Clubkey (se «SafeGolf i Clubkey»).
 8. Klubbadmin og «Meg».
 **Plan 23.12.2026** (foreslått til eieren, i denne rekkefølgen; alt først på Golf Test):
 1. Butikken: SQL og `clubkey-betaling` er lagt ut 23.12.2026, og Golf Test har åtte eksempelvarer. Kundeportalen (portal-syntriq nr. 311) er slått sammen.
