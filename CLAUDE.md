@@ -242,6 +242,8 @@ Etter Stripe-oppsettet, avtalt med eieren (som ser over rapportene før noen klu
   kalenderen. E-postvarsel er ikke bygd.
 - **Stripe er prøvd på Golf Test 23.12.2026** (testpenger): simulatortime betalt med Vipps gjennom Stripe, avbestilt og refundert, og begge
   deler ført i salgsboken. Kortbetaling av simulatortime er også prøvd. Kjøp i butikken er ikke prøvd ennå.
+- **Alt nytt vises bare hos Golf Test** til eieren har prøvd det og bestemt noe annet, også for demokundene (Gjøvik-Toten, Ålesund): lås det til
+  `golf_clubkey`, og la den gamle siden stå urørt for de andre.
 - **Simulatorer og Protimer i kundeportalen** (SQL kjørt 23.12.2026, sidene venter på portal-syntriq nr. 312): to sider i stedet for «Simulator og pro»
   (`page-golf-tider.jsx`, utregninger i `page-golf-tider.js`), med kalender, kommende bookinger og analyse av når det er stille.
   Hver pro får en privat lenke til sin egen kalender (`/protimer`, `db/golf-protimer-*.sql`). Egen pris på rolige tider er ikke bygd: prisen
