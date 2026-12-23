@@ -17,6 +17,7 @@ import { useNow } from "@/lib/hooks/useServices";
 import { fmt } from "@/lib/i18n";
 import { useT } from "@/lib/i18n/useT";
 import { getServices } from "@/lib/services";
+import { TrainingRow } from "./TrainingPage";
 import { ContactFields, LivePage, LoadGate, Note, OrderBar, Receipt, useLoad, useOrder, usePay, usePaymentMode } from "./parts";
 
 /** Booking mot Syntriq-portalen (klubber med `syntriq`). Bookingene havner i klubbens vanlige lister i portalen. */
@@ -264,6 +265,7 @@ function BallsPage({ now }: { now: EpochMs }) {
   if (order.receipt) return <Receipt booking={order.receipt} now={now} />;
   return (
     <LivePage title={s.baller.title} lead={s.baller.lead} back={`/${club.slug}`}>
+      <TrainingRow />
       <LoadGate of={loaded} retry={reload}>
         {() =>
           products.length === 0 ? (

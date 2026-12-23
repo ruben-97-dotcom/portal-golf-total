@@ -16,7 +16,7 @@ import { StaticClubRepository } from "./mock/staticClubs";
 import { MockTodayService } from "./mock/mockToday";
 import { MockWeatherService } from "./mock/mockWeather";
 import { SupabaseAuthService, SupabaseClubMessageService, SupabaseCourseStatusService, SupabaseTodayService } from "./real/supabase";
-import { createPayApi, createRpc } from "./real/syntriqClient";
+import { createPayApi, createRpc, createTrainingApi } from "./real/syntriqClient";
 import { SyntriqCourseStatusService } from "./real/syntriqCourseStatus";
 import { createAccountApi, SyntriqAccountService } from "./real/syntriqAccount";
 import { SyntriqPortalService } from "./real/syntriqPortal";
@@ -39,7 +39,7 @@ function createServices(): Services {
 
   // Klubber som er koblet til Syntriq-portalen bruker den også i demomodus (testkunden «Golf Test»).
   const rpc = createRpc(env.syntriqUrl, env.syntriqKey);
-  const portal = new SyntriqPortalService(rpc, clock, undefined, createPayApi(env.syntriqUrl, env.syntriqKey), () => env.apiBase || window.location.origin);
+  const portal = new SyntriqPortalService(rpc, clock, undefined, createPayApi(env.syntriqUrl, env.syntriqKey), () => env.apiBase || window.location.origin, createTrainingApi(env.syntriqPortal));
   const account = new SyntriqAccountService(createAccountApi(env.syntriqUrl, env.syntriqKey), portal, () => clubs.list().flatMap((c) => (c.syntriq ? [c.syntriq.slug] : [])),
     undefined, undefined, undefined, (club) => clubs.get(club)?.syntriq?.slug);
   portal.onBooked = () => void account.sync();

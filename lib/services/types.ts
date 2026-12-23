@@ -5,6 +5,7 @@
  * Mønster: data UI-et viser hele tiden (banestatus, innlogging, meldinger) har en synkron `snapshot`
  * og `subscribe`, så de kan leses med useSyncExternalStore. Handlinger er asynkrone (nettverk).
  */
+import type { Exercise, Training } from "@/lib/domain/training";
 import type { PortalShop, ShopOrder } from "@/lib/domain/shop";
 import type { StoreAction, StoreFeed } from "@/lib/domain/storeScreen";
 import type { AuthSession, ClubConfig, ClubMessage, CourseConditions, EpochMs, LatLng, TodaySummary } from "@/lib/domain/types";
@@ -108,6 +109,10 @@ export interface PortalService {
   mine(portalSlug: string): Promise<PortalBooking[] | null>;
   /** Avbestill. Er bookingen betalt, betales pengene tilbake. */
   cancel(portalSlug: string, booking: PortalBooking): Promise<void>;
+  /** Øvelser, svingvideo og «dette jobber du med nå» fra proen. Aldri proens notater. */
+  training(portalSlug: string): Promise<Training>;
+  /** Ferdig med øvelsen i dag. Proen ser det. */
+  trained(portalSlug: string, exercise: Exercise): Promise<void>;
   paymentMode(portalSlug: string): Promise<PaymentMode>;
   /** Betal en booking. Åpner Stripe hos klubben; `returnPath` er siden man kommer tilbake til. */
   pay(portalSlug: string, bookingId: string, returnPath: string): Promise<PaymentStart>;

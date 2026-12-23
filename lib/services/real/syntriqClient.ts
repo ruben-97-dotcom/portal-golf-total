@@ -7,6 +7,25 @@ export class PortalUnavailable extends Error {}
 /** Serverfunksjonen for betaling (supabase/functions/clubkey-betaling). Avslag kommer som `{ ok: false, error }`. */
 export type PayApi = (body: object) => Promise<Record<string, unknown>>;
 
+/** Øvelsene fra proen (portal-syntriq: api/_lib/ovelser-handler.js). Nøklene til bookingene er tilgangen. */
+export function createTrainingApi(portal: string, doFetch: typeof fetch = (...a) => fetch(...a)): PayApi {
+  return async (body) => {
+    try {
+      const res = await doFetch(`${portal}/api/ovelser`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(body),
+        credentials: "omit",
+        referrerPolicy: "no-referrer",
+        cache: "no-store",
+      });
+      return (await res.json()) as Record<string, unknown>;
+    } catch {
+      throw new PortalUnavailable("ovelser");
+    }
+  };
+}
+
 export function createPayApi(url: string, key: string, doFetch: typeof fetch = (...a) => fetch(...a)): PayApi {
   return async (body) => {
     try {

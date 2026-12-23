@@ -23,6 +23,12 @@
 :root {
   color-scheme: dark;
 
+  /* Proens tegning på svingvideoen (samme farger som i kundeportalen) */
+  --draw-yellow: #ffd60a;
+  --draw-red: #ff453a;
+  --draw-green: #32d74b;
+  --draw-white: #ffffff;
+
   /* Clubkey */
   --ck-bg: #0a0f0c;
   --ck-text: #ffffff;

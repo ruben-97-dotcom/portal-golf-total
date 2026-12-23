@@ -5,6 +5,7 @@
  * Telefonen beholder en hemmelig nøkkel per booking (for å se og avbestille den). Ingen konto trengs.
  */
 import { BookingRejected, parsePayment, parsePaymentMode, isoDate, osloTime, parseBalls, parseBooking, parseCartDay, parseCourses, parseTimeResources, type Contact, type PaymentMode, type PortalBooking, type TimeKind, type TimeResource } from "@/lib/domain/portal";
+import { NO_TRAINING, parseTraining, type Exercise, type Training } from "@/lib/domain/training";
 import { CLOSED_SHOP, parseShop, type ShopOrder } from "@/lib/domain/shop";
 import type { Clock, PaymentStart, PortalService } from "../types";
 import { PortalUnavailable, type PayApi, type Rpc } from "./syntriqClient";
@@ -54,6 +55,7 @@ export class SyntriqPortalService implements PortalService {
     private payApi: PayApi = async () => ({}),
     /** Der betalingen sender folk tilbake: denne siden, eller webadressen når dette er mobilappen. */
     private webOrigin: () => string = () => window.location.origin,
+    private trainingApi: PayApi = async () => ({}),
   ) {}
 
   private json<T>(key: string, fallback: T): T {
@@ -151,6 +153,20 @@ export class SyntriqPortalService implements PortalService {
     if (payment === "betalt") return void (await this.payCall({ action: "avbestill", slug, bestilling: id, nokkel }));
     const r = (await this.rpc("public_clubkey_avbestill", { p_slug: slug, p_id: id, p_nokkel: nokkel })) as { ok?: boolean; error?: string } | null;
     if (!r?.ok) throw r?.error ? new BookingRejected(r.error) : new PortalUnavailable("avbestill");
+  }
+
+  /** Øvelsene og svingvideoene proen har delt. Bare den som har booket en protime på telefonen, kan ha noe her. */
+  async training(slug: string): Promise<Training> {
+    const nokler = this.receipts(slug);
+    if (!nokler.length) return NO_TRAINING;
+    const r = await this.trainingApi({ fn: "mine", slug, nokler });
+    if (r.ok === true) return parseTraining(r);
+    if (r.feil !== undefined) throw new PortalUnavailable("ovelser");
+    return NO_TRAINING;
+  }
+  async trained(slug: string, e: Exercise) {
+    const r = await this.trainingApi({ fn: "trent", slug, nokler: this.receipts(slug), elev: e.studentId, ovelse: e.id });
+    if (r.ok !== true) throw new PortalUnavailable("ovelser");
   }
 
   async paymentMode(slug: string): Promise<PaymentMode> {
