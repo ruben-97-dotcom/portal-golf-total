@@ -242,11 +242,11 @@ Etter Stripe-oppsettet, avtalt med eieren (som ser over rapportene før noen klu
   kalenderen. E-postvarsel er ikke bygd.
 - **Stripe er prøvd på Golf Test 23.12.2026** (testpenger): simulatortime betalt med Vipps gjennom Stripe, avbestilt og refundert, og begge
   deler ført i salgsboken. Kortbetaling av simulatortime er også prøvd. Kjøp i butikken er ikke prøvd ennå.
-- **Simulatorer og Protimer i kundeportalen** (bygget 23.12.2026, ikke lagt ut): to sider i stedet for «Simulator og pro»
+- **Simulatorer og Protimer i kundeportalen** (SQL kjørt 23.12.2026, sidene venter på portal-syntriq nr. 312): to sider i stedet for «Simulator og pro»
   (`page-golf-tider.jsx`, utregninger i `page-golf-tider.js`), med kalender, kommende bookinger og analyse av når det er stille.
   Hver pro får en privat lenke til sin egen kalender (`/protimer`, `db/golf-protimer-*.sql`). Egen pris på rolige tider er ikke bygd: prisen
   avgjøres i databasen og må gjelde likt i appen og på nettsiden.
-- **Oppfølging fra proen** (bygget 23.12.2026, ikke lagt ut i portalen): proen bruker den private siden sin (`/protimer` i kundeportalen) med en
+- **Oppfølging fra proen** (SQL kjørt 23.12.2026, sidene venter på portal-syntriq nr. 312; prøv videoopplasting fra en ekte telefon etterpå): proen bruker den private siden sin (`/protimer` i kundeportalen) med en
   egen kode, og har elever, notater, svingvideo med tegning og øvelser (`db/golf-oppfolging-*.sql`, `api/_lib/ovelser-handler.js`). Eleven ser
   det som er delt, på `/[klubb]/ovelser` (`TrainingPage`, `lib/domain/training.ts`), med inngang fra Meg og Rangeballer når det finnes noe. Tilgangen er
   nøkkelen til en protime booket i appen, og proen knytter selv timen til eleven. **Proens notater og videoer som ikke er delt, skal aldri ut i appen.**
