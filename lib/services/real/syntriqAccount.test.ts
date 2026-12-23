@@ -108,3 +108,36 @@ it("koden kan ikke brukes av en annen telefon, og bare Apple og Google åpnes", 
   const evil = new SyntriqAccountService(async () => ({ status: 200, body: { ok: true, url: "https://accounts.google.com.evil.no/" } }), w.phone().portal, () => [], kv, () => "https://x", () => true);
   await expect(evil.start("google", "/k/logg-inn")).rejects.toThrow();
 });
+
+it("klubbene får forespørsel med portalens navn, og bare et bekreftet medlem gir fra seg økten", async () => {
+  const sent: Record<string, unknown>[] = [];
+  let medlemskap: object[] | undefined;
+  let klubber: unknown = null;
+  const api: AccountApi = async (raw) => {
+    const b = raw as Record<string, unknown>;
+    sent.push(b);
+    if (b.action === "klubber") klubber = b.klubber;
+    return { status: 200, body: { ok: true, okt: "o1", url: "https://accounts.google.com/x", bookinger: [], profil: { navn: "Kari", leverandor: "google", klubber, medlemskap } } };
+  };
+  const m = new Map<string, string>();
+  const kv: KeyValue = { get: (k) => m.get(k) ?? null, set: (k, v) => void m.set(k, v) };
+  const portal = new SyntriqPortalService(async () => null, { now: () => 0 }, kv);
+  const account = new SyntriqAccountService(api, portal, () => ["a-golf", "b-golf"], kv, () => "https://x.no", () => true, (c) => ({ a: "a-golf", b: "b-golf" })[c]);
+  await account.start("google", "/a/logg-inn");
+  await account.finish("kode");
+  await account.setClubs(["a", "annen"]);
+  expect(sent.at(-1)).toMatchObject({ action: "klubber", klubber: ["a", "annen"], portal: ["a-golf"] });
+  const clubCalls = () => sent.filter((x) => x.action === "klubber").length;
+  await account.sync();
+  expect(clubCalls()).toBe(1); // portalen kjenner ikke til forespørslene ennå
+  medlemskap = [];
+  await account.sync();
+  await account.sync();
+  expect(clubCalls()).toBe(2); // sendt på nytt, men bare én gang
+  medlemskap = [{ klubb: "a-golf", status: "venter" }];
+  await account.sync();
+  expect(account.memberKey("a-golf")).toBeUndefined();
+  medlemskap = [{ klubb: "a-golf", status: "bekreftet" }];
+  await account.sync();
+  expect([account.memberKey("a-golf"), account.memberKey("b-golf")]).toEqual(["o1", undefined]);
+});

@@ -39,6 +39,8 @@ export interface Receipt {
 export class SyntriqPortalService implements PortalService {
   /** Kalles når noe er booket på telefonen, så det kan legges i kontoen. */
   onBooked: () => void = () => {};
+  /** Økten til et bekreftet medlem i klubben, ellers undefined. Sendes bare med kjøp i butikken, for medlemsprisen. */
+  memberKey: (slug: string) => string | undefined = () => undefined;
   private listeners = new Set<() => void>();
   subscribe(cb: () => void) {
     this.listeners.add(cb);
@@ -192,11 +194,12 @@ export class SyntriqPortalService implements PortalService {
   }
   orderShop(slug: string, o: ShopOrder, c: Contact) {
     const { linjer, belop, hentes } = this.shopLines(o);
-    return this.order(slug, "public_clubkey_butikk_bestill", { p_linjer: linjer, p_belop_ore: belop, p_anledning: o.occasion, p_hentes: hentes, p_navn: c.name, p_telefon: c.phone, p_epost: c.email }, c);
+    const okt = this.memberKey(slug);
+    return this.order(slug, "public_clubkey_butikk_bestill", { p_linjer: linjer, p_belop_ore: belop, p_anledning: o.occasion, p_hentes: hentes, p_navn: c.name, p_telefon: c.phone, p_epost: c.email, ...(okt ? { p_okt: okt } : {}) }, c);
   }
   async payShop(slug: string, o: ShopOrder, c: Contact, returnPath: string) {
     const { linjer, belop, hentes } = this.shopLines(o);
-    const r = await this.payApi({ action: "butikk", slug, linjer, belop_ore: belop, anledning: o.occasion, hentes, navn: c.name, telefon: c.phone, epost: c.email, retur: this.webOrigin() + returnPath });
+    const r = await this.payApi({ action: "butikk", slug, linjer, belop_ore: belop, anledning: o.occasion, hentes, navn: c.name, telefon: c.phone, epost: c.email, okt: this.memberKey(slug), retur: this.webOrigin() + returnPath });
     // Også når betalingen ikke lot seg åpne: bestillingen finnes, og kan betales under Bookinger.
     this.remember(slug, r);
     if (r.ok !== true) throw typeof r.error === "string" ? new BookingRejected(r.error) : new PortalUnavailable("betaling");

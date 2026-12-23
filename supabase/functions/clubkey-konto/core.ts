@@ -212,9 +212,11 @@ export async function handle(req: Request, d: Deps): Promise<Response> {
     const tokenHash = await sha256(text(body.okt));
     if (body.action === "synk") return await sync(d, tokenHash, body.bookinger);
     if (body.action === "klubber") {
-      const k = body.klubber;
-      if (!Array.isArray(k) || k.length > 20 || !k.every((x) => SLUG.test(text(x)))) return no(400, "Ugyldige klubber");
-      const profil = await d.db("clubkey_konto_klubber", { p_token_hash: tokenHash, p_klubber: k });
+      const ok = (v: unknown): v is string[] => Array.isArray(v) && v.length <= 20 && v.every((x) => SLUG.test(text(x)));
+      // `portal`: de samme klubbene med portalens navn. Hver av dem får en forespørsel om å bekrefte medlemskapet.
+      const [k, portal] = [body.klubber, body.portal];
+      if (!ok(k) || (portal !== undefined && !ok(portal))) return no(400, "Ugyldige klubber");
+      const profil = await d.db("clubkey_konto_klubber", { p_token_hash: tokenHash, p_klubber: k, ...(portal ? { p_portal: portal } : {}) });
       return profil ? json(200, { ok: true, profil }) : no(401, "Du er logget ut");
     }
     if (body.action === "loggut") {

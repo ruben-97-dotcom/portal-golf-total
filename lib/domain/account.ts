@@ -14,6 +14,16 @@ export interface Account {
    * Beviser ingenting: gir aldri medlemspris før klubben har bekreftet det.
    */
   clubs: readonly string[] | null;
+  /** Det klubbene har svart, per klubb (portalens navn). Bare «bekreftet» gir medlemspris. */
+  memberships: Readonly<Record<string, MembershipStatus>>;
+}
+
+export type MembershipStatus = "venter" | "bekreftet" | "avslatt";
+const STATUSES: readonly MembershipStatus[] = ["venter", "bekreftet", "avslatt"];
+
+/** Har klubben bekreftet medlemskapet? Databasen sjekker det en gang til når man kjøper. */
+export function isConfirmedMember(a: Account | null | undefined, portalSlug: string): boolean {
+  return a?.memberships[portalSlug] === "bekreftet";
 }
 
 /** Medlem i en klubb som ikke er i Clubkey. */
@@ -29,6 +39,12 @@ export function parseAccount(raw: unknown): Account | null {
     email: str(p.epost),
     provider: p.leverandor === "apple" ? "apple" : "google",
     clubs: Array.isArray(p.klubber) ? p.klubber.filter((k): k is string => typeof k === "string") : null,
+    memberships: Object.fromEntries(
+      (Array.isArray(p.medlemskap) ? p.medlemskap : []).flatMap((m: { klubb?: unknown; status?: unknown } | null) => {
+        const status = STATUSES.find((s) => s === m?.status);
+        return typeof m?.klubb === "string" && status ? [[m.klubb, status]] : [];
+      }),
+    ),
   };
 }
 

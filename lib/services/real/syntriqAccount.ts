@@ -4,7 +4,7 @@
  * Telefonen beholder økten og nøklene til bookingene. `sync` legger nye bookinger i kontoen og henter dem som er gjort
  * på andre telefoner. Uten nett eller konto virker bookingene på telefonen som før.
  */
-import { contactEmail, parseAccount, type Account, type AccountProvider } from "@/lib/domain/account";
+import { contactEmail, isConfirmedMember, parseAccount, type Account, type AccountProvider } from "@/lib/domain/account";
 import { BookingRejected, type Contact } from "@/lib/domain/portal";
 import type { AccountService } from "../types";
 import { PortalUnavailable } from "./syntriqClient";
@@ -53,6 +53,8 @@ export class SyntriqAccountService implements AccountService {
   private listeners = new Set<() => void>();
   private cache: { raw: string | null; value: Account | null } | undefined;
   private finishing: Promise<Account> | null = null;
+  /** Teller klubbvalgene, så en gammel synk ikke skriver over et nytt valg. */
+  private choices = 0;
 
   constructor(
     private api: AccountApi,
@@ -63,6 +65,8 @@ export class SyntriqAccountService implements AccountService {
     private origin: () => string = () => window.location.origin,
     /** I mobilappen kommer man ikke tilbake fra nettleseren ennå, så der er innloggingen skjult. */
     private available: () => boolean = () => !("Capacitor" in window),
+    /** Portalens navn på en klubb i Clubkey, når den er koblet til. */
+    private portalSlug: (club: string) => string | undefined = (club) => club,
   ) {}
 
   private saved(): Saved | null {
@@ -132,6 +136,7 @@ export class SyntriqAccountService implements AccountService {
     const s = this.saved();
     if (!s) return;
     const mine = this.portalSlugs().flatMap((slug) => this.book.receipts(slug).map((r) => ({ slug, ...r })));
+    const choices = this.choices;
     let r: Record<string, unknown>;
     try {
       r = await this.call({ action: "synk", okt: s.okt, bookinger: mine.filter((b) => !s.synket.includes(b.id)) });
@@ -147,13 +152,33 @@ export class SyntriqAccountService implements AccountService {
       const local = this.book.receipts(slug);
       this.book.setReceipts(slug, [...theirs.filter((b) => !local.some((l) => l.id === b.id)), ...local]);
     }
-    this.save({ ...s, profil: r.profil, synket: list.map((b) => b.id) });
+    this.save({ okt: s.okt, profil: this.choices === choices ? r.profil : this.saved()!.profil, synket: list.map((b) => b.id) });
+    await this.askClubs(r.profil);
+  }
+
+  /** Er en klubb koblet til etter at man valgte den, har den ikke fått forespørselen. Da sendes valget på nytt. */
+  private async askClubs(profil: unknown) {
+    const a = parseAccount(profil);
+    // Uten `medlemskap` kjenner ikke portalen til forespørslene ennå.
+    if (!a?.clubs || !Array.isArray((profil as { medlemskap?: unknown }).medlemskap)) return;
+    const key = JSON.stringify(a.clubs);
+    if (this.asked === key || !this.connected(a.clubs).some((slug) => !a.memberships[slug])) return;
+    this.asked = key; // én gang per gang appen åpnes: klubben kan være slått av i portalen
+    await this.setClubs(a.clubs).catch(() => {});
+  }
+  private asked = "";
+  private connected = (clubs: readonly string[]) => clubs.flatMap((c) => this.portalSlug(c) ?? []);
+
+  /** Økten, bare når klubben har bekreftet medlemskapet. Brukes til medlemspris i butikken. */
+  memberKey(portalSlug: string): string | undefined {
+    return isConfirmedMember(this.snapshot(), portalSlug) ? this.saved()?.okt : undefined;
   }
 
   async setClubs(clubs: readonly string[]): Promise<void> {
     const s = this.saved();
     if (!s) return;
-    const r = await this.call({ action: "klubber", okt: s.okt, klubber: clubs });
+    this.choices++;
+    const r = await this.call({ action: "klubber", okt: s.okt, klubber: clubs, portal: this.connected(clubs) });
     const now = this.saved();
     if (now?.okt === s.okt) this.save({ ...now, profil: r.profil });
   }

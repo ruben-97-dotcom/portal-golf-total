@@ -44,6 +44,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const CORS = { "access-control-allow-origin": "*", "access-control-allow-headers": "content-type, apikey", "access-control-allow-methods": "POST, OPTIONS" };
 const json = (status: number, body: object) => new Response(JSON.stringify(body), { status, headers: { ...CORS, "content-type": "application/json", "cache-control": "no-store" } });
 const text = (v: unknown) => (typeof v === "string" ? v : "");
+const sha256 = async (s: string) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)))].map((b) => b.toString(16).padStart(2, "0")).join("");
 
 async function stripe(d: Deps, konto: string, path: string, form?: Record<string, string>, idempotencyKey?: string): Promise<Record<string, unknown>> {
   const res = await d.fetch(`https://api.stripe.com/v1/${path}`, {
@@ -227,6 +228,8 @@ export async function handle(req: Request, d: Deps): Promise<Response> {
         p_slug: text(body.slug), p_sted: "clubkey", p_linjer: body.linjer ?? null, p_belop_ore: Number.isInteger(body.belop_ore) ? body.belop_ore : null,
         p_anledning: text(body.anledning), p_hentes: Number.isFinite(Date.parse(text(body.hentes))) ? text(body.hentes) : null,
         p_navn: text(body.navn), p_telefon: text(body.telefon), p_epost: text(body.epost), p_betal: true, p_ip: ip,
+        // Økten til kunden, bare for medlemspris. Databasen avgjør om klubben har bekreftet medlemskapet.
+        ...(text(body.okt) ? { p_okt_hash: await sha256(text(body.okt)) } : {}),
       })) as { ok: true; id: string; nokkel: string } | Rejected;
       if (!o.ok) return json(400, { ok: false, error: o.error });
       const keys = { id: o.id, nokkel: o.nokkel };

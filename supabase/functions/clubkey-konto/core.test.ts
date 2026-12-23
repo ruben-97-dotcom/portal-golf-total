@@ -125,6 +125,7 @@ describe("kontoen", () => {
     reply.clubkey_konto_klubber = { klubber: [] };
     expect((await post({ action: "klubber", okt: "t", klubber: [] })).status).toBe(200);
     expect((await post({ action: "klubber", okt: "t", klubber: ["<b>"] })).status).toBe(400);
+    expect((await post({ action: "klubber", okt: "t", klubber: [], portal: ["<b>"] })).status).toBe(400);
     expect((await post({ action: "klubber", okt: "t" })).status).toBe(400);
   });
 

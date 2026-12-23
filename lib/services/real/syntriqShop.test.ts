@@ -26,6 +26,7 @@ it("kjøp: husker nøkkelen også når betalingen ikke lar seg åpne, og gir var
   await expect(portal.payShop("k", order, contact, "/k/betaling")).rejects.toThrow("Betalingen kunne ikke åpnes.");
   expect(sent[0]).toMatchObject({ action: "butikk", linjer: [{ id: "v1", antall: 2 }], belop_ore: 19990, anledning: "naa", hentes: null, retur: "https://x.no/k/betaling" });
   expect(told).toBe(1);
+  expect(sent[0]!.okt).toBeUndefined();
   reply = { ok: true, status: "avbrutt" };
   expect(await portal.releaseShop("k", "b1")).toBe("avbrutt");
   expect(sent[1]).toEqual({ action: "avbryt", slug: "k", bestilling: "b1", nokkel: "n1" });
@@ -47,4 +48,14 @@ it("skjermen: glemmer nøkkelen bare når klubben har koblet den fra", async () 
   reply = async () => ({ ok: false, ukjent: true });
   expect(await screen.load()).toBeNull();
   expect(screen.paired()).toBe(false);
+});
+
+it("økten følger bare med når klubben har bekreftet medlemskapet, og aldri til andre kall", async () => {
+  const calls: { fn: string; args: object }[] = [];
+  const portal = new SyntriqPortalService(async (fn, args) => (calls.push({ fn, args }), { ok: true, id: "b1", nokkel: "n1" }), clock, memory());
+  portal.memberKey = (slug) => (slug === "k" ? "okt" : undefined);
+  await portal.orderShop("k", order, contact);
+  await portal.orderShop("l", order, contact);
+  await portal.bookCart("k", "2027-01-01", "10:00", contact);
+  expect(calls.map((c) => [c.fn, "p_okt" in c.args])).toEqual([["public_clubkey_butikk_bestill", true], ["public_clubkey_butikk_bestill", false], ["public_clubkey_book_golfbil", false]]);
 });

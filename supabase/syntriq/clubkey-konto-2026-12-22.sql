@@ -4,6 +4,8 @@
 -- portalen. Bare serverfunksjonen supabase/functions/clubkey-konto (service_role) når tabellene. Klubbene ser dem ikke:
 -- kontoen er personens egen og gjelder på tvers av klubber.
 --
+-- clubkey_konto_profil og clubkey_konto_klubber byttes ut i clubkey-medlem-2026-12-23.sql: kjør den etter denne.
+--
 -- BARE TILLEGG: fem nye tabeller og nye funksjoner. Ingen eksisterende tabell, funksjon eller rad endres.
 -- Alle hemmeligheter (økt, engangskode, state) ligger som hash. Nøklene til bookingene ligger kryptert, med en
 -- hemmelighet databasen ikke har.

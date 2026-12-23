@@ -1,4 +1,5 @@
 "use client";
+import { useMemo } from "react";
 import { useClub } from "@/components/club/ClubContext";
 import { Chip } from "@/components/ui/Chip";
 import { ClubPhoto } from "@/components/ui/ClubPhoto";
@@ -7,13 +8,16 @@ import { GlassRow } from "@/components/ui/GlassRow";
 import { IconBag, IconBalls, IconCoffee, IconMinus, IconPlus } from "@/components/ui/icons";
 import { PillLink } from "@/components/ui/PillButton";
 import { SectionHeader } from "@/components/ui/SectionHeader";
+import { isConfirmedMember } from "@/lib/domain/account";
 import { basketCount, basketTotal, changeQty } from "@/lib/domain/basket";
-import { fitBasket, itemsFor, occasionsIn, SHOP_SECTIONS, type PortalShop, type ShopItem } from "@/lib/domain/shop";
+import { fitBasket, itemsFor, occasionsIn, SHOP_SECTIONS, withMemberPrices, type PortalShop, type ShopItem } from "@/lib/domain/shop";
 import { formatPrice } from "@/lib/format";
 import { setCart, useCart } from "@/lib/hooks/useCart";
+import { useAccount } from "@/lib/hooks/useServices";
 import { fmt } from "@/lib/i18n";
 import { useT } from "@/lib/i18n/useT";
 import { getServices } from "@/lib/services";
+import { useProviders } from "./AccountParts";
 import { LivePage, LoadGate, Note, useLoad } from "./parts";
 
 /** Butikken hos klubber koblet til portalen. Klubben bestemmer varer, priser og hva som kan kjøpes når. */
@@ -21,11 +25,35 @@ export function LiveShopPage() {
   const club = useClub();
   const slug = club.syntriq!.slug;
   const s = useT().live.butikk;
-  const [loaded, reload] = useLoad(slug, () => getServices().portal.shop(slug));
+  const [loaded, reload] = useLoad(slug, () => loadShop(slug));
   return (
     <LivePage title={s.title} lead={s.lead} back={`/${club.slug}`} bottom="nav">
       <LoadGate of={loaded} retry={reload}>{(shop) => (shop.open ? <OpenShop shop={shop} /> : <ClosedShop />)}</LoadGate>
     </LivePage>
+  );
+}
+
+/** Butikken, og ferskt svar på om klubben har bekreftet medlemskapet, for medlemsprisene. */
+export const loadShop = (slug: string) => Promise.all([getServices().portal.shop(slug), getServices().account.sync()]).then(([shop]) => shop);
+
+/** Prisene slik den som ser på betaler dem. */
+export function useMyShop(shop: PortalShop, slug: string): PortalShop {
+  const confirmed = isConfirmedMember(useAccount(), slug);
+  return useMemo(() => withMemberPrices(shop, confirmed), [shop, confirmed]);
+}
+
+function MemberNote() {
+  const club = useClub();
+  const s = useT().live.butikk;
+  const account = useAccount();
+  const providers = useProviders();
+  if (account === undefined || (account === null && !providers?.length)) return null;
+  const status = account?.memberships[club.syntriq!.slug];
+  return (
+    <GlassCard className="flex items-center justify-between gap-3 p-4">
+      <p className="m-0 text-[13px] text-muted">{account === null ? s.memberLogin : s.memberStatus[status === "venter" || status === "avslatt" ? status : "ingen"]}</p>
+      {!status && <PillLink href={`/${club.slug}/logg-inn`} variant="glass" size="sm" className="!min-h-11 flex-none">{account === null ? s.memberLoginCta : s.memberChoose}</PillLink>}
+    </GlassCard>
   );
 }
 
@@ -48,9 +76,10 @@ function ClosedShop() {
   );
 }
 
-function OpenShop({ shop }: { shop: PortalShop }) {
+function OpenShop({ shop: raw }: { shop: PortalShop }) {
   const club = useClub();
   const slug = club.syntriq!.slug;
+  const shop = useMyShop(raw, slug);
   const s = useT().live.butikk;
   const cart = useCart(slug);
   const occasions = occasionsIn(shop.items);
@@ -80,6 +109,7 @@ function OpenShop({ shop }: { shop: PortalShop }) {
           </div>
         </div>
       )}
+      {items.some((i) => i.memberNok !== null) && <MemberNote />}
       {SHOP_SECTIONS.map((section) => {
         const list = items.filter((i) => i.section === section);
         return (
@@ -130,6 +160,12 @@ function ItemRow({ item, qty, last, onChange }: { item: ShopItem; qty: number; l
         {item.text && <span className="line-clamp-2 text-[12px] leading-snug text-muted">{item.text}</span>}
         <span className="mt-0.5 flex flex-wrap items-center gap-2">
           <b className="text-[15px] font-bold tabular">{formatPrice(item.priceNok)}</b>
+          {item.ordinaryNok !== null && (
+            <span className="text-[12px] text-muted">
+              {s.memberPrice} · <s className="tabular">{formatPrice(item.ordinaryNok)}</s>
+            </span>
+          )}
+          {item.memberNok !== null && <span className="text-[12px] text-muted tabular">{fmt(s.memberFor, { n: formatPrice(item.memberNok) })}</span>}
           {item.savesNok > 0 && <Chip tone="green" className="!normal-case">{fmt(s.saves, { n: formatPrice(item.savesNok) })}</Chip>}
           {out ? <span className="text-[12px] font-semibold">{s.soldOut}</span> : item.few && <span className="text-[12px] font-semibold text-warn">{s.few}</span>}
         </span>

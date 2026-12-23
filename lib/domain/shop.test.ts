@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Basket } from "./basket";
 import { parseBooking } from "./portal";
-import { CLOSED_SHOP, fitBasket, followedOrders, itemsFor, occasionsIn, parseShop, pickupPlaceFor, pickupSuggestions, readyOrders } from "./shop";
+import { CLOSED_SHOP, fitBasket, followedOrders, itemsFor, occasionsIn, parseShop, pickupPlaceFor, pickupSuggestions, readyOrders, withMemberPrices } from "./shop";
 
 const vare = (id: string, o: object = {}) => ({ id, type: "vare", gruppe: "mat", navn: id, beskrivelse: "", bilde: "", pris_ore: 5000, anledninger: ["naa", "runden"], maks: 10, faa_igjen: false, ...o });
 const shop = parseShop({
@@ -36,6 +36,12 @@ describe("butikken", () => {
     ]);
     expect(shop.items[2]!.contents).toEqual([{ name: "burger", qty: 1 }, { name: "baller", qty: 1 }]);
     expect(shop.items.map((i) => i.image)).toEqual(["https://x.no/b.jpg", undefined, undefined, undefined]);
+  });
+  it("medlemsprisen brukes bare når klubben har bekreftet medlemskapet", () => {
+    const s = parseShop({ apen: true, varer: [vare("a", { medlemspris_ore: 4000 }), vare("b"), vare("dyr", { medlemspris_ore: 6000 }), vare("m", { type: "meny", pris_ore: 8000, for_ore: 10000, medlemspris_ore: 7000 })] });
+    expect(s.items.map((i) => [i.priceNok, i.memberNok])).toEqual([[50, 40], [50, null], [50, null], [80, 70]]);
+    expect(withMemberPrices(s, false)).toBe(s);
+    expect(withMemberPrices(s, true).items.map((i) => [i.priceNok, i.ordinaryNok, i.savesNok])).toEqual([[40, 50, 0], [50, null, 0], [50, null, 0], [70, 80, 30]]);
   });
   it("viser bare det klubben selger til anledningen", () => {
     expect(occasionsIn(shop.items)).toEqual(["naa", "runden"]);

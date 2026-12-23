@@ -14,7 +14,7 @@ import { useNow } from "@/lib/hooks/useServices";
 import { fmt } from "@/lib/i18n";
 import { useT } from "@/lib/i18n/useT";
 import { getServices } from "@/lib/services";
-import { QtyButtons } from "./LiveShopPage";
+import { loadShop, QtyButtons, useMyShop } from "./LiveShopPage";
 import { ContactFields, LivePage, LoadGate, Note, OrderBar, PickupNumber, useLoad, useOrder, usePay, usePaymentMode } from "./parts";
 
 /** Kassen: se over, velg når det hentes, og betal (eller bestill, når klubben ikke tar betalt i appen). */
@@ -24,7 +24,7 @@ export function ShopCheckoutPage() {
   const t = useT();
   const s = t.live.butikk;
   // Prisene og lageret hentes på nytt her. Databasen sjekker dem en gang til når man kjøper.
-  const [shop, reload] = useLoad(slug, () => getServices().portal.shop(slug));
+  const [shop, reload] = useLoad(slug, () => loadShop(slug));
   const [mine, setMine] = useState<PortalBooking[]>([]);
   const [done, setDone] = useState<PortalBooking | null>(null);
   const now = useNow();
@@ -58,11 +58,12 @@ export function ShopCheckoutPage() {
   );
 }
 
-function Checkout({ shop, mine, now, onRejected, onDone }: { shop: PortalShop; mine: PortalBooking[]; now: EpochMs; onRejected: () => void; onDone: (b: PortalBooking) => void }) {
+function Checkout({ shop: raw, mine, now, onRejected, onDone }: { shop: PortalShop; mine: PortalBooking[]; now: EpochMs; onRejected: () => void; onDone: (b: PortalBooking) => void }) {
   const club = useClub();
   const slug = club.syntriq!.slug;
   const t = useT();
   const s = t.live.butikk;
+  const shop = useMyShop(raw, slug);
   const cart = useCart(slug);
   const mode = usePaymentMode();
   const pay = usePay();

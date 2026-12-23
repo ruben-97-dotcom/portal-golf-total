@@ -114,7 +114,11 @@ export function AccountCard() {
       </GlassCard>
     );
   }
-  const names = account.clubs?.map((slug) => getServices().clubs.get(slug)?.name ?? s.otherClubShort);
+  const names = account.clubs?.map((slug) => {
+    const c = getServices().clubs.get(slug);
+    const status = c?.syntriq && account.memberships[c.syntriq.slug];
+    return { name: c?.name ?? s.otherClubShort, status: status && s.status[status] };
+  });
   return (
     <GlassCard className="flex flex-col gap-3 rounded-[26px] p-4">
       <div className="flex flex-col gap-0.5">
@@ -125,7 +129,16 @@ export function AccountCard() {
       <div className="flex items-center justify-between gap-3 border-t border-divider pt-3">
         <span className="flex min-w-0 flex-col">
           <span className="text-[12px] text-muted">{s.memberships}</span>
-          <span className="text-[14px] font-semibold">{!names ? s.notAnswered : names.length ? names.join(", ") : s.notMemberShort}</span>
+          {names?.length ? (
+            names.map((n) => (
+              <span key={n.name} className="mt-0.5 flex flex-col text-[14px] font-semibold">
+                {n.name}
+                {n.status && <span className="text-[12px] font-normal text-muted">{n.status}</span>}
+              </span>
+            ))
+          ) : (
+            <span className="text-[14px] font-semibold">{names ? s.notMemberShort : s.notAnswered}</span>
+          )}
         </span>
         <PillLink href={`/${club.slug}/logg-inn`} variant="glass" size="sm" className="!min-h-11">{names ? s.change : s.choose}</PillLink>
       </div>

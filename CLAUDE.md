@@ -110,6 +110,12 @@ supabase/functions/clubkey-betaling/    Betaling med Stripe Connect (Edge Functi
   Apple og Google med samme e-post er to kontoer. I Capacitor-appen er innloggingen skjult: den trenger en lenke tilbake til appen
   og Apples egen innlogging (bygges før App Store). SQL-en og funksjonen er lagt ut i portalen 22.12.2026.
   Google og Apple settes opp med hemmelighetene i Supabase; til det er gjort, vises ingen knapper.
+- **Medlemskap:** velger man en koblet klubb, får klubben en forespørsel (`clubkey_medlemskap`,
+  `supabase/syntriq/clubkey-medlem-2026-12-23.sql`), og svarer i kundeportalen (Medlemmer, `db/golf-medlemmer-*.sql`), der den også
+  kan laste opp medlemslisten å sammenligne med. Ingen bekreftes automatisk. Bare «bekreftet» gir medlemspris (`medlemspris_ore` på varen,
+  `withMemberPrices`), og databasen avgjør det på nytt ved kjøp ut fra økten. Appen sender økten bare for bekreftede medlemmer
+  (`memberKey`), og bare med kjøp i butikken. SafeGolf har sin egen klient. Rekkefølge i portalen: `tilgang-per-person`,
+  `clubkey-butikk`, `clubkey-medlem`, `golf-butikk`, `golf-medlemmer`, så serverfunksjonene, så kundeportalen. Ikke lagt ut ennå (23.12.2026).
 - **Sider utenfor appen** (Stripe, Apple, Google) åpnes med `leaveTo()` (`lib/leave.ts`), ellers stopper de i telefonrammen på PC.
 - **Butikken:** varer, menyer, lager og bestillinger ligger i portalen (`supabase/syntriq/clubkey-butikk-2026-12-22.sql`), og klubben
   styrer dem i kundeportalen (portal-syntriq: `page-golf-butikk.jsx`, `db/golf-butikk-*.sql`). Kjøres i rekkefølgen
@@ -219,9 +225,8 @@ også i `standalone/routes.tsx`.
 7. SafeGolf-fanen kopiert fra Fairview inn i `modules/safegolf/` (commit-hash i README der).
 8. Klubbadmin og «Meg».
 **Plan 23.12.2026** (foreslått til eieren, i denne rekkefølgen; alt først på Golf Test):
-1. Butikken: SQL og `clubkey-betaling` er lagt ut 23.12.2026, og Golf Test har åtte eksempelvarer. PR for `claude/butikk` i portal-syntriq
-(nr. 311) venter på eieren. Etterpå: prøv AI-tekst, og refusjon når Stripe er koblet til. 2. Medlemsliste i portalen, så klubben kan bekrefte
-medlemmer og gi medlemspris. 3. Meld fra og meldinger fra klubben mot portalen (i dag plassholder og demodata). 4. Personvernerklæring og
+1. Butikken: SQL og `clubkey-betaling` er lagt ut 23.12.2026, og Golf Test har åtte eksempelvarer. Kundeportalen (portal-syntriq nr. 311) er slått sammen.
+Etterpå: prøv AI-tekst, og refusjon når Stripe er koblet til. 2. Medlemslisten: bygget, venter på utlegging (se «Medlemskap»). 3. Meld fra og meldinger fra klubben mot portalen (i dag plassholder og demodata). 4. Personvernerklæring og
 vilkår (utkast, og sider i appen). 5. Gebyr til Syntriq per klubb (0 % til det settes). 6. Samlet gjennomgang på telefon.
 Utsatt: kassamodulen. Venter på andre: ballmaskin (maskintype), SafeGolf-kart og kameraer, GolfBox.
 

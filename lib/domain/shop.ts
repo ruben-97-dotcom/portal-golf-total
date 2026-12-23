@@ -21,6 +21,10 @@ export interface ShopItem {
   text: string;
   image: string | undefined;
   priceNok: number;
+  /** Prisen for medlemmer klubben har bekreftet. null = samme pris for alle. */
+  memberNok: number | null;
+  /** Vanlig pris, når `priceNok` er medlemsprisen. */
+  ordinaryNok: number | null;
   occasions: readonly Occasion[];
   /** Flest man kan ta. 0 = utsolgt. */
   max: number;
@@ -89,6 +93,8 @@ export function parseShop(raw: unknown): PortalShop {
           text: str(v.beskrivelse),
           image: str(v.bilde).startsWith("https://") ? str(v.bilde) : undefined,
           priceNok,
+          memberNok: kr(v.medlemspris_ore) > 0 && kr(v.medlemspris_ore) < priceNok ? kr(v.medlemspris_ore) : null,
+          ordinaryNok: null,
           occasions: OCCASIONS.filter((o) => Array.isArray(v.anledninger) && v.anledninger.includes(o)),
           max: Math.max(0, Math.min(10, Math.floor(Number(v.maks) || 0))),
           few: v.faa_igjen === true,
@@ -99,6 +105,15 @@ export function parseShop(raw: unknown): PortalShop {
       ];
     }),
   };
+}
+
+/** Prisene slik en bekreftet medlem betaler dem. Samme regel som golf_butikk_bestill i databasen. */
+export function withMemberPrices(shop: PortalShop, confirmed: boolean): PortalShop {
+  if (!confirmed) return shop;
+  const items = shop.items.map((i) =>
+    i.memberNok === null ? i : { ...i, priceNok: i.memberNok, ordinaryNok: i.priceNok, memberNok: null, savesNok: i.section === "meny" ? i.savesNok + i.priceNok - i.memberNok : 0 },
+  );
+  return { ...shop, items };
 }
 
 /** Hvor denne handlekurven hentes. Samme regel som golf_butikk_utlever i databasen. */

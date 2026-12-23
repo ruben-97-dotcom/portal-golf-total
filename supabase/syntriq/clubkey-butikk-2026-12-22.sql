@@ -49,6 +49,8 @@ create table if not exists public.golf_varer (
   endret timestamptz not null default now(),
   unique (id, tenant_id)
 );
+-- Prisen for medlemmer klubben har bekreftet (clubkey-medlem-2026-12-23.sql). Gjelder bare når den er lavere enn prisen.
+alter table public.golf_varer add column if not exists medlemspris_ore integer check (medlemspris_ore between 100 and 10000000);
 create index if not exists golf_varer_tenant_idx on public.golf_varer (tenant_id);
 
 -- Fremmednøklene har med klubben, så en meny aldri kan inneholde en annen klubbs vare.
@@ -177,7 +179,7 @@ begin
   perform public.golf_butikk_rydd(v_id);
   return jsonb_build_object('ok', true, 'apen', true, 'hentested', v_b.hentested, 'hentested_proshop', v_b.hentested_proshop, 'samling', v_b.samling, 'varer', coalesce((
     select jsonb_agg(jsonb_build_object('id', v.id, 'type', v.type, 'gruppe', v.gruppe, 'navn', v.navn, 'beskrivelse', v.beskrivelse,
-             'bilde', v.bilde, 'pris_ore', v.pris_ore, 'anledninger', v.anledninger,
+             'bilde', v.bilde, 'pris_ore', v.pris_ore, 'medlemspris_ore', case when v.medlemspris_ore < v.pris_ore then v.medlemspris_ore end, 'anledninger', v.anledninger,
              'maks', least(coalesce(l.ledig, 10), 10), 'faa_igjen', coalesce(l.ledig between 1 and 3, false),
              'innhold', i.innhold, 'for_ore', i.for_ore, 'stasjon', case when v.type = 'meny' then i.stasjon else public.golf_butikk_stasjon(v.gruppe) end) order by v.type, v.gruppe, v.navn)
       from public.golf_varer v
@@ -191,12 +193,15 @@ end $$;
 
 -- Lager en bestilling og holder av varene. p_linjer: [{ id, antall }]. p_belop_ore er summen kunden så: er prisen endret
 -- i mellomtiden, stopper vi heller enn å ta et annet beløp. Med Stripe venter bestillingen på betaling, ellers går den rett til klubben.
+-- p_okt_hash: økten til kunden, bare for medlemspris. Om hen er bekreftet medlem HER, avgjøres i databasen.
+drop function if exists public.golf_butikk_bestill(text, text, jsonb, integer, text, timestamptz, text, text, text, boolean, text);
 create or replace function public.golf_butikk_bestill(p_slug text, p_sted text, p_linjer jsonb, p_belop_ore integer, p_anledning text,
-  p_hentes timestamptz, p_navn text, p_telefon text, p_epost text, p_betal boolean, p_ip text)
+  p_hentes timestamptz, p_navn text, p_telefon text, p_epost text, p_betal boolean, p_ip text, p_okt_hash text default null)
 returns jsonb language plpgsql security definer set search_path = '' as $$
 declare
   v_id uuid := public.clubkey_klubb_id(p_slug); v_ordre uuid := gen_random_uuid(); v_nr integer; v_sum integer := 0; v_tittel text := '';
   l record; d record; v public.golf_varer%rowtype; v_full integer; v_rest integer; v_igjen integer; v_del integer;
+  v_medlem boolean := false;
 begin
   if v_id is null or p_sted not in ('clubkey', 'nettside') or not exists (select 1 from public.golf_butikk where tenant_id = v_id and apen) then
     return jsonb_build_object('ok', false, 'error', 'Butikken er stengt nå');
@@ -221,6 +226,7 @@ begin
     return jsonb_build_object('ok', false, 'error', 'For mange forsøk. Prøv igjen senere.');
   end if;
   perform public.golf_butikk_rydd(v_id);
+  if p_okt_hash is not null then v_medlem := public.clubkey_konto_medlem(p_okt_hash, v_id); end if;
 
   -- Én bestilling om gangen per klubb: ingen kan kjøpe den samme siste varen, og hentenumrene blir fortløpende.
   update public.golf_butikk set siste_nr = siste_nr + 1 where tenant_id = v_id returning siste_nr into v_nr;
@@ -231,6 +237,7 @@ begin
   for l in select (e ->> 'id')::uuid as id, (e ->> 'antall')::integer as antall from jsonb_array_elements(p_linjer) with ordinality x(e, nr) order by x.nr loop
     select * into v from public.golf_varer where id = l.id and tenant_id = v_id and aktiv and p_sted = any(steder) and p_anledning = any(anledninger);
     if not found then raise exception using errcode = 'P0B01', message = 'En av varene selges ikke lenger. Se over handlekurven.'; end if;
+    if v_medlem then v.pris_ore := least(v.pris_ore, v.medlemspris_ore); end if;
     v_sum := v_sum + v.pris_ore * l.antall;
     v_tittel := v_tittel || case when v_tittel = '' then '' else ', ' end || case when l.antall > 1 then l.antall || ' × ' else '' end || v.navn;
     if v.type = 'vare' then
@@ -286,10 +293,12 @@ returns jsonb language sql stable security definer set search_path = '' as $$
 $$;
 
 -- Klubber uten Stripe: bestill nå, betal når du henter.
+drop function if exists public.public_clubkey_butikk_bestill(text, jsonb, integer, text, timestamptz, text, text, text, text);
 create or replace function public.public_clubkey_butikk_bestill(p_slug text, p_linjer jsonb, p_belop_ore integer, p_anledning text,
-  p_hentes timestamptz, p_navn text, p_telefon text, p_epost text, p_sted text default 'clubkey')
+  p_hentes timestamptz, p_navn text, p_telefon text, p_epost text, p_sted text default 'clubkey', p_okt text default null)
 returns jsonb language sql security definer set search_path = '' as $$
-  select public.golf_butikk_bestill(p_slug, p_sted, p_linjer, p_belop_ore, p_anledning, p_hentes, p_navn, p_telefon, p_epost, false, public.klient_ip());
+  select public.golf_butikk_bestill(p_slug, p_sted, p_linjer, p_belop_ore, p_anledning, p_hentes, p_navn, p_telefon, p_epost, false, public.klient_ip(),
+    encode(sha256(convert_to(p_okt, 'UTF8')), 'hex'));
 $$;
 
 -- Betalingen til en bestilling, for den som har nøkkelen. Brukes når kunden avbryter hos Stripe.
@@ -497,12 +506,12 @@ do $$
 declare f text;
 begin
   foreach f in array array['golf_vare_ledig(public.golf_varer)', 'golf_butikk_tilbake(uuid)', 'golf_butikk_rydd(uuid)', 'golf_butikk_kvittering(uuid)', 'golf_butikk_utlever(uuid)', 'golf_butikk_hentested(uuid)', 'golf_butikk_betaling()', 'golf_butikk_sett_status(uuid, uuid, text)', 'golf_butikk_skjerm(text)', 'golf_butikk_stasjon(text)',
-    'golf_butikk_bestill(text, text, jsonb, integer, text, timestamptz, text, text, text, boolean, text)', 'clubkey_betaling_min(text, uuid, text)',
+    'golf_butikk_bestill(text, text, jsonb, integer, text, timestamptz, text, text, text, boolean, text, text)', 'clubkey_betaling_min(text, uuid, text)',
     'clubkey_booking_status(public.clubkey_bestillinger)', 'clubkey_fort_betalt(public.clubkey_bestillinger)'] loop
     execute 'revoke all on function public.' || f || ' from public, anon, authenticated';
     execute 'grant execute on function public.' || f || ' to service_role';
   end loop;
-  foreach f in array array['public_clubkey_butikk(text, text)', 'public_clubkey_butikk_bestill(text, jsonb, integer, text, timestamptz, text, text, text, text)', 'public_clubkey_mine(text, jsonb)',
+  foreach f in array array['public_clubkey_butikk(text, text)', 'public_clubkey_butikk_bestill(text, jsonb, integer, text, timestamptz, text, text, text, text, text)', 'public_clubkey_mine(text, jsonb)',
     'public_butikkskjerm_koble(text)', 'public_butikkskjerm(text)', 'public_butikkskjerm_gjor(text, uuid, text, uuid)'] loop
     execute 'revoke all on function public.' || f || ' from public';
     execute 'grant execute on function public.' || f || ' to anon, authenticated, service_role';

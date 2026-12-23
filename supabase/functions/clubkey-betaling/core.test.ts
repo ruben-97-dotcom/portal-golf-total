@@ -168,6 +168,13 @@ describe("butikken", () => {
   it("bestiller i databasen og gir nøkkelen sammen med betalingssiden", async () => {
     expect((await post(cart, "", { "x-forwarded-for": "1.2.3.4" })).body).toEqual({ ok: true, status: "venter", url: "https://checkout.stripe.com/x", betaling_id: ID, id: BOOKING, nokkel: "n1" });
     expect(rpc[0]).toMatchObject({ fn: "golf_butikk_bestill", args: { p_betal: true, p_sted: "clubkey", p_belop_ore: 33300, p_ip: "1.2.3.4", p_hentes: null } });
+    expect(rpc[0]!.args).not.toHaveProperty("p_okt_hash");
+  });
+
+  it("økten sendes bare som hash", async () => {
+    await post({ ...cart, okt: "hemmelig" });
+    expect(rpc[0]!.args.p_okt_hash).toMatch(/^[0-9a-f]{64}$/);
+    expect(JSON.stringify([rpc, calls])).not.toContain("hemmelig");
   });
 
   it("utsolgt gir beskjed, og Stripe spørres aldri", async () => {
