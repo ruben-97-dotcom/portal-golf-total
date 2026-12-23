@@ -5,7 +5,7 @@ import { handle, returnUrl, validSignature, type Deps } from "./core";
 const ID = "11111111-1111-4111-8111-111111111111";
 const BOOKING = "22222222-2222-4222-8222-222222222222";
 const RETUR = "https://www.clubkey.no/golf-test/betaling";
-const payment = { betaling_id: ID, bestilling_id: BOOKING, status: "venter", konto: "acct_A", live: false, belop_ore: 25000, okt: "cs_1", betalingsref: null, opprettet: 1_800_000_000, tittel: "Simulator 1", klubb: "Golf Test" };
+const payment = { betaling_id: ID, bestilling_id: BOOKING, status: "venter", konto: "acct_A", live: false, belop_ore: 25000, gebyr_ore: 0, okt: "cs_1", betalingsref: null, opprettet: 1_800_000_000, tittel: "Simulator 1", klubb: "Golf Test" };
 
 let db: Record<string, unknown>;
 let stripe: Record<string, { status?: number; body: object }>;
@@ -209,6 +209,45 @@ describe("butikken", () => {
   it("avbryt med feil nøkkel gjør ingenting", async () => {
     db.clubkey_betaling_min = null;
     expect((await post({ action: "avbryt", slug: "golf-test", bestilling: BOOKING, nokkel: "x" })).body).toEqual({ ok: true });
+    expect(calls).toEqual([]);
+  });
+});
+
+describe("gebyret til Syntriq", () => {
+  const send = (e: object) => post(e, "/webhook", { "stripe-signature": `t=1800000000,v1=${createHmac("sha256", "whsec").update(`1800000000.${JSON.stringify(e)}`).digest("hex")}` });
+  const refunded = (extra: object) => ({ type: "charge.refunded", account: "acct_A", data: { object: { refunded: true, payment_intent: "pi_1", application_fee: "fee_1", ...extra } } });
+
+  it("trekkes fra klubben, og kunden betaler det samme", async () => {
+    db.clubkey_betaling_start = { ok: true, ny: true, ...payment, okt: null, gebyr_ore: 500 };
+    await start();
+    const form = new URLSearchParams(calls[0]!.init.body as string);
+    expect(form.get("payment_intent_data[application_fee_amount]")).toBe("500");
+    expect(form.get("line_items[0][price_data][unit_amount]")).toBe("25000");
+  });
+
+  it("0 kr sendes ikke til Stripe, som krever et positivt beløp", async () => {
+    await start();
+    expect(calls[0]!.init.body).not.toContain("application_fee");
+  });
+
+  it("gis tilbake når kunden avbestiller", async () => {
+    db.clubkey_betaling_hent = { ...payment, status: "refunderes", betalingsref: "pi_1", gebyr_ore: 500 };
+    await post({ action: "status", betaling: ID });
+    expect(calls[0]!.init.body).toBe("payment_intent=pi_1&refund_application_fee=true");
+  });
+
+  it("gis tilbake også når klubben refunderer selv i Stripe, men bare én gang og bare på våre betalinger", async () => {
+    stripe["application_fees/fee_1"] = { body: { amount: 500, amount_refunded: 0 } };
+    stripe["application_fees/fee_1/refunds"] = { body: {} };
+    await send(refunded({ metadata: { betaling_id: ID } }));
+    expect(calls.map((c) => [c.init.method, c.url.split("/v1/")[1]])).toEqual([["GET", "application_fees/fee_1"], ["POST", "application_fees/fee_1/refunds"]]);
+    expect(calls.every((c) => !("stripe-account" in (c.init.headers as object)))).toBe(true);
+    calls = [];
+    stripe["application_fees/fee_1"] = { body: { amount: 500, amount_refunded: 500 } };
+    await send(refunded({ metadata: { betaling_id: ID } }));
+    expect(calls).toHaveLength(1);
+    calls = [];
+    await send(refunded({}));
     expect(calls).toEqual([]);
   });
 });

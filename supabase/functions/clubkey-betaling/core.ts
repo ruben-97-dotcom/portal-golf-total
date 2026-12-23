@@ -23,6 +23,8 @@ interface Payment {
   konto: string;
   live: boolean;
   belop_ore: number;
+  /** Gebyret til Syntriq, låst da betalingen startet. */
+  gebyr_ore: number;
   okt: string | null;
   betalingsref: string | null;
   opprettet: number;
@@ -46,12 +48,13 @@ const json = (status: number, body: object) => new Response(JSON.stringify(body)
 const text = (v: unknown) => (typeof v === "string" ? v : "");
 const sha256 = async (s: string) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)))].map((b) => b.toString(16).padStart(2, "0")).join("");
 
-async function stripe(d: Deps, konto: string, path: string, form?: Record<string, string>, idempotencyKey?: string): Promise<Record<string, unknown>> {
+/** `konto` er klubbens konto. null = plattformen selv (gebyrene ligger der). */
+async function stripe(d: Deps, konto: string | null, path: string, form?: Record<string, string>, idempotencyKey?: string): Promise<Record<string, unknown>> {
   const res = await d.fetch(`https://api.stripe.com/v1/${path}`, {
     method: form ? "POST" : "GET",
     headers: {
       authorization: `Bearer ${d.key}`,
-      "stripe-account": konto,
+      ...(konto ? { "stripe-account": konto } : {}),
       ...(form ? { "content-type": "application/x-www-form-urlencoded" } : {}),
       ...(idempotencyKey ? { "idempotency-key": idempotencyKey } : {}),
     },
@@ -81,7 +84,7 @@ async function get(d: Deps, id: string): Promise<Payment | null> {
 
 async function refund(d: Deps, p: Payment, ref: string): Promise<"refunderes" | "refundert"> {
   try {
-    await stripe(d, p.konto, "refunds", { payment_intent: ref }, `clubkey-refusjon-${p.betaling_id}`);
+    await stripe(d, p.konto, "refunds", { payment_intent: ref, ...(p.gebyr_ore > 0 ? { refund_application_fee: "true" } : {}) }, `clubkey-refusjon-${p.betaling_id}`);
   } catch (e) {
     if (!(e instanceof StripeError && e.code === "charge_already_refunded")) {
       // Blir stående som «refunderes», og prøves på nytt neste gang noen spør om status.
@@ -91,6 +94,12 @@ async function refund(d: Deps, p: Payment, ref: string): Promise<"refunderes" | 
   }
   await d.db("clubkey_betaling_refundert", { p_konto: p.konto, p_betalingsref: ref });
   return "refundert";
+}
+
+/** Refunderer klubben selv i Stripe, beholder Stripe gebyret vårt. Da gir vi det tilbake. Trygg å kalle flere ganger. */
+async function returnFee(d: Deps, fee: string): Promise<void> {
+  const f = await stripe(d, null, `application_fees/${encodeURIComponent(fee)}`);
+  if (Number(f.amount_refunded) < Number(f.amount)) await stripe(d, null, `application_fees/${encodeURIComponent(fee)}/refunds`, {}, `clubkey-gebyr-${fee}`);
 }
 
 /** Spør Stripe hva som har skjedd, og fører det. Trygg å kalle så mange ganger man vil. */
@@ -155,6 +164,8 @@ async function start(d: Deps, body: Record<string, unknown>, retry = true): Prom
       client_reference_id: p.betaling_id,
       "metadata[betaling_id]": p.betaling_id,
       "payment_intent_data[metadata][betaling_id]": p.betaling_id,
+      // Stripe trekker gebyret fra klubbens beløp. Kunden betaler det samme.
+      ...(p.gebyr_ore > 0 ? { "payment_intent_data[application_fee_amount]": String(p.gebyr_ore) } : {}),
       "line_items[0][quantity]": "1",
       "line_items[0][price_data][currency]": "nok",
       "line_items[0][price_data][unit_amount]": String(p.belop_ore),
@@ -192,6 +203,9 @@ async function webhook(d: Deps, req: Request): Promise<Response> {
     if (p) await settle(d, p);
   } else if (event.type === "charge.refunded" && o.refunded === true && event.account && o.payment_intent) {
     await d.db("clubkey_betaling_refundert", { p_konto: event.account, p_betalingsref: o.payment_intent });
+    // Bare gebyr på våre egne betalinger. Feiler det, svarer vi med feil, og Stripe sender meldingen på nytt.
+    const fee = text(o.application_fee);
+    if (fee && UUID.test(text((o.metadata as Record<string, unknown> | undefined)?.betaling_id))) await returnFee(d, fee);
   } else if (event.type === "account.updated" && /^acct_\w+$/.test(event.account ?? "")) {
     await d.db("clubkey_stripe_klar", { p_konto: event.account, p_klar: await accountReady(d, event.account!) });
   } else if (event.type === "account.application.deauthorized" && event.account) {

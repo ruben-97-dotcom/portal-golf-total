@@ -238,7 +238,7 @@ også i `standalone/routes.tsx`.
 **Plan 23.12.2026** (foreslått til eieren, i denne rekkefølgen; alt først på Golf Test):
 1. Butikken: SQL og `clubkey-betaling` er lagt ut 23.12.2026, og Golf Test har åtte eksempelvarer. Kundeportalen (portal-syntriq nr. 311) er slått sammen.
 Etterpå: prøv AI-tekst, og refusjon når Stripe er koblet til. 2. Medlemslisten: databasen og serverfunksjonene er lagt ut (se «Medlemskap»). 3. Meld fra og meldinger fra klubben mot portalen (i dag plassholder og demodata). 4. Personvernerklæring og
-vilkår (utkast, og sider i appen). 5. Gebyr til Syntriq per klubb (0 % til det settes). 6. Samlet gjennomgang på telefon.
+vilkår (utkast, og sider i appen). 5. Gebyr til Syntriq per klubb (bygd, se under). 6. Samlet gjennomgang på telefon.
 Utsatt: kassamodulen. Venter på andre: ballmaskin (maskintype), SafeGolf-kart og kameraer, GolfBox.
 
 Etter Stripe-oppsettet, avtalt med eieren (som ser over rapportene før noen klubb får dem):
@@ -289,9 +289,11 @@ Etter Stripe-oppsettet, avtalt med eieren (som ser over rapportene før noen klu
   avklares med NGF. Klubben må godkjenne, og det trengs databehandleravtale. Lagre bare det som trengs for å sjekke. Reserve:
   klubben laster opp medlemslisten, eller godkjenner enkeltvis i portalen.
 - **Send faktura** (VTG-kurs o.l.) fra Økonomi: fakturaen lages i klubbens eget regnskapssystem. Bygges sammen med koblingen under.
-- **Kobling til regnskapssystemene** (Tripletex, Fiken, PowerOffice Go, Visma): salgene overføres automatisk. Vilkår og API må
-  sjekkes per system. Ikke bygg kassaoppgjør eller daglig signering: det skal være enkelt. Åpent spørsmål til eieren: salg som
-  leveres samme dag, f.eks. rangeballer.
+- **Regnskap i kundeportalen** (bygd 23.12.2026, ikke lagt ut; portal-syntriq: `page-golf-regnskap.jsx`, `db/golf-regnskap-*.sql`,
+  `api/_lib/regnskap-*.js`, `docs/REGNSKAP.md` der): Økonomi → Regnskap, bare med `golf_clubkey`. Ett bilag per dag fra den låste salgsboken `golf_salg`,
+  ført i Tripletex, PowerOffice Go eller Fiken, eller lastet ned som fil for andre systemer. En dag føres bare én gang, og et svar som uteblir, må klubben
+  avgjøre. Demokunder når bare testmiljøene. Koblingene er bare prøvd mot falske systemer: Syntriq må først få avtale og nøkler hos hvert av dem.
+  Betalingssteder som alt føres fra en kasse, skal ikke krysses av. Ikke bygg kassaoppgjør eller daglig signering.
 - **Kassasystem (må løses før en ekte klubb åpner butikken):** Skatteetaten har uttalt at en restaurant ikke kan basere seg på en app der
   gjesten bestiller og betaler i forbindelse med måltidet, uten at appen snakker med et godkjent kassasystem (prinsipputtalelsen om
   ladestasjoner; bare lest i utdrag 22.12.2026). Salg under runden og betaling ved henting må derfor regnes som kontantsalg og inn i
@@ -305,10 +307,11 @@ Etter Stripe-oppsettet, avtalt med eieren (som ser over rapportene før noen klu
   Målet er én betaling per selger rett på hver sin konto. Med én betaling som deles (separate charges and transfers) blir Syntriq
   selger og ansvarlig for refusjon og tvister. Må avklares med Stripe og regnskapsfører.
 - **Nettsidene** tar betalt med den samme Stripe-koblingen.
-- **Gebyr til Syntriq per salg:** sats per klubb som Syntriq endrer i admin-portalen (0 % til den settes), sendt til Stripe som
-  `application_fee_amount`. Klubben ser satsen under Innstillinger → Betaling og gebyret i månedsrapporten, men kan ikke endre
-  den. Ved refusjon må gebyret også refunderes (`refund_application_fee`). Lagre satsen på hver betaling. Avklar avtale, mva og
-  om Stripe tar månedskostnad når plattformen tar gebyr.
+- **Gebyr til Syntriq per betaling** (bygd 23.12.2026, ikke lagt ut): prosent og fast beløp per klubb, som Syntriq endrer i admin-portalen
+  (Økonomi → Clubkey-gebyr). 0 til det settes, høyst 10 % + 20 kr og aldri mer enn halve kjøpet. Satsen låses på hver betaling
+  (`clubkey_betalinger.gebyr_ore`) og sendes til Stripe som `application_fee_amount`. Refunderes kjøpet, refunderes gebyret også. Klubben ser satsen under
+  Betaling og summen i Økonomi, men kan ikke endre den. SQL: `clubkey-gebyr-2026-12-23.sql`, før `clubkey-betaling` legges ut. Må prøves med testpenger:
+  det er ikke bekreftet at kontotypen vår hos Stripe tillater gebyr. Avklar også avtale og mva.
 
 Modulene som ikke er bygd ennå viser `ComingSoon` med fasenummeret. Disse er forhåndsvisninger med demodata fra
 `lib/preview/` (ingenting lagres):
