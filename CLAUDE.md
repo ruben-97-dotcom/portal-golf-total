@@ -219,7 +219,8 @@ også i `standalone/routes.tsx`.
 7. SafeGolf-fanen kopiert fra Fairview inn i `modules/safegolf/` (commit-hash i README der).
 8. Klubbadmin og «Meg».
 **Plan 23.12.2026** (foreslått til eieren, i denne rekkefølgen; alt først på Golf Test):
-1. Legg butikken ut (SQL, `clubkey-betaling`, PR for `claude/butikk` i portal-syntriq). 2. Medlemsliste i portalen, så klubben kan bekrefte
+1. Butikken: SQL og `clubkey-betaling` er lagt ut 23.12.2026, og Golf Test har åtte eksempelvarer. PR for `claude/butikk` i portal-syntriq
+(nr. 311) venter på eieren. Etterpå: prøv AI-tekst, og refusjon når Stripe er koblet til. 2. Medlemsliste i portalen, så klubben kan bekrefte
 medlemmer og gi medlemspris. 3. Meld fra og meldinger fra klubben mot portalen (i dag plassholder og demodata). 4. Personvernerklæring og
 vilkår (utkast, og sider i appen). 5. Gebyr til Syntriq per klubb (0 % til det settes). 6. Samlet gjennomgang på telefon.
 Utsatt: kassamodulen. Venter på andre: ballmaskin (maskintype), SafeGolf-kart og kameraer, GolfBox.
@@ -283,6 +284,6 @@ Modulene som ikke er bygd ennå viser `ComingSoon` med fasenummeret. Disse er fo
   rett til betalingen (`/butikk/kjop?tilbud=rangekort`, OfferCheckoutPage).
 - Meg → Bookinger (`/meg/bookinger`): kommende bookinger; golfbilen har «Legg til mat og drikke»
   (`/meg/bookinger/mat?id=`) til 24 timer før start, etter det står det at det er for sent.
-- Butikk hos koblede klubber (Golf Test): `LiveShopPage` og kassen (`/butikk/kjop`, `ShopCheckoutPage`), se «Butikken» over. Til
-  portalen har funksjonene, eller når klubben har stengt, viser siden «Kommer snart».
+- Butikk hos koblede klubber (Golf Test): `LiveShopPage` og kassen (`/butikk/kjop`, `ShopCheckoutPage`), se «Butikken» over. Når
+  klubben har stengt butikken, viser siden «Kommer snart».
 Kafé og proshop (fase 3) ligger på `/kafe`; Kafé-kortet på forsiden går dit.
