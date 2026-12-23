@@ -250,6 +250,10 @@ Etter Stripe-oppsettet, avtalt med eieren (som ser over rapportene før noen klu
   (`page-golf-tider.jsx`, utregninger i `page-golf-tider.js`), med kalender, kommende bookinger og analyse av når det er stille.
   Hver pro får en privat lenke til sin egen kalender (`/protimer`, `db/golf-protimer-*.sql`). Egen pris på rolige tider er ikke bygd: prisen
   avgjøres i databasen og må gjelde likt i appen og på nettsiden.
+- **Rangeballmaskin i kundeportalen** (bygget 23.12.2026, ikke lagt ut): erstatter «Betalingsterminal» bare når klubben har `golf_clubkey`
+  (`page-golf-ballmaskin.jsx`, `db/golf-ballmaskin-*.sql`). Status, anslått beholdning, priser og statistikk, oppå terminalkoblingen som alt finnes
+  (Verifone UX700, `docs/BETALINGSTERMINAL.md` i portalen). Kontrakten med terminalen skal ikke endres. Beholdningen er et anslag.
+- **Protimer på ukenivå** (bygget 23.12.2026, ikke lagt ut): alle proene samlet, én rad per pro og én kolonne per dag.
 - **Oppfølging fra proen** (lagt ut 23.12.2026; videoopplasting fra en ekte telefon er ikke prøvd ennå): proen bruker den private siden sin (`/protimer` i kundeportalen) med en
   egen kode, og har elever, notater, svingvideo med tegning og øvelser (`db/golf-oppfolging-*.sql`, `api/_lib/ovelser-handler.js`). Eleven ser
   det som er delt, på `/[klubb]/ovelser` (`TrainingPage`, `lib/domain/training.ts`), med inngang fra Meg og Rangeballer når det finnes noe. Tilgangen er
