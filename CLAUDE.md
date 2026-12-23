@@ -240,8 +240,15 @@ Etter Stripe-oppsettet, avtalt med eieren (som ser over rapportene før noen klu
 - **Årshjul i kundeportalen – lagt ut 22.12.2026** (`page-golf-arshjul.jsx`): under Internt, bak `golf_arshjul`
   (slås på per klubb i admin-portalen, skal foreløpig bare være på for Golf Test; krever `golf_boardroom`). Bruker radene til Årshjul i Styrerom. Påminnelser vises i portalen og kan lastes ned til
   kalenderen. E-postvarsel er ikke bygd.
-- **Utsatt test av Stripe på Golf Test:** fullfør koblingen under Innstillinger → Betaling med Syntriqs Stripe-innlogging, book
-  mer enn 24 timer frem, betal med testkortet `4242 4242 4242 4242`, sjekk beløpet, avbestill og sjekk refusjonen.
+- **Stripe er prøvd på Golf Test 23.12.2026** (testpenger): simulatortime betalt med Vipps gjennom Stripe, avbestilt og refundert, og begge
+  deler ført i salgsboken. Kort og kjøp i butikken er ikke prøvd ennå.
+- **Simulatorer og Protimer i kundeportalen** (bygget 23.12.2026, ikke lagt ut): to sider i stedet for «Simulator og pro»
+  (`page-golf-tider.jsx`, utregninger i `page-golf-tider.js`), med kalender, kommende bookinger og analyse av når det er stille.
+  Hver pro får en privat lenke til sin egen kalender (`/protimer`, `db/golf-protimer-*.sql`). Egen pris på rolige tider er ikke bygd: prisen
+  avgjøres i databasen og må gjelde likt i appen og på nettsiden.
+- **Oppfølging fra proen (ide, ikke bygg ennå):** notater proen lagrer per elev, og øvelser proen deler til elevens Clubkey-konto. På rangen
+  vises øvelsen først, så kan kameraet følge med og si fra i AirPods eller høyttaler og gå videre til neste. Start med notater og
+  øvelser med video, og prøv kameraet på få, enkle øvelser. Krever konto i appen, og notatene er personopplysninger.
 - **Utsatt oppsett av Google og Apple (eieren gjør det):** Google: OAuth-klient (Web application) med returadressen
   `https://mwbhevrybjlhzgsyrrwy.supabase.co/functions/v1/clubkey-konto/google`, og `CLUBKEY_GOOGLE_ID`, `CLUBKEY_GOOGLE_SECRET` og
   `CLUBKEY_KONTO_SECRET` i Supabase. Apple: når utviklerkontoen er godkjent, samme adresse med `/apple` til slutt og `CLUBKEY_APPLE_*`.
