@@ -218,6 +218,12 @@ også i `standalone/routes.tsx`.
 6. Banestatus fra admin, push/banner, lynvarsel (SafeGolf), feilmelding til greenkeeper.
 7. SafeGolf-fanen kopiert fra Fairview inn i `modules/safegolf/` (commit-hash i README der).
 8. Klubbadmin og «Meg».
+**Plan 23.12.2026** (foreslått til eieren, i denne rekkefølgen; alt først på Golf Test):
+1. Legg butikken ut (SQL, `clubkey-betaling`, PR for `claude/butikk` i portal-syntriq). 2. Medlemsliste i portalen, så klubben kan bekrefte
+medlemmer og gi medlemspris. 3. Meld fra og meldinger fra klubben mot portalen (i dag plassholder og demodata). 4. Personvernerklæring og
+vilkår (utkast, og sider i appen). 5. Gebyr til Syntriq per klubb (0 % til det settes). 6. Samlet gjennomgang på telefon.
+Utsatt: kassamodulen. Venter på andre: ballmaskin (maskintype), SafeGolf-kart og kameraer, GolfBox.
+
 Etter Stripe-oppsettet, avtalt med eieren (som ser over rapportene før noen klubb får dem):
 - **Økonomi i kundeportalen – lagt ut 22.12.2026** (portal-syntriq): menygruppen «Økonomi» med
   «Oversikt og rapporter» (`page-golf-okonomi.jsx`) og Betaling, bak `golf_clubkey`. Tallene kommer fra den låste salgsboken
@@ -247,7 +253,7 @@ Etter Stripe-oppsettet, avtalt med eieren (som ser over rapportene før noen klu
   gjesten bestiller og betaler i forbindelse med måltidet, uten at appen snakker med et godkjent kassasystem (prinsipputtalelsen om
   ladestasjoner; bare lest i utdrag 22.12.2026). Salg under runden og betaling ved henting må derfor regnes som kontantsalg og inn i
   selgerens egen kasse. Forhåndsbestilt og forhåndsbetalt er uklart. Clubkey er ikke et kassasystem og skal ikke bli det: kassen er
-  fasit og tar dagsoppgjøret. Regnskapsfører må bekrefte. Eieren har bestemt (22.12.2026): ikke føring for
+  fasit og tar dagsoppgjøret. Regnskapsfører må bekrefte. Utsatt av eieren 23.12.2026. Bestemt: ikke føring for
   hånd, men en modul som kobler klubben til kassasystemet i restauranten og i proshopen hver for seg. Hver kasse får sin del, og
   kvitteringen derfra legges i posen (to kvitteringer når det er to bedrifter). Kunden betaler én gang, og gebyret følger
   hver bedrifts beløp. Hvilke kassasystemer klubbene har, må avklares før koblingen bygges: ikke alle tar imot salg utenfra. Gjelder også golfbilskjermene og SafeGolf.
