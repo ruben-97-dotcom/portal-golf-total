@@ -139,3 +139,17 @@ describe("kontoen", () => {
     expect((await post({ action: "slett", okt: "t" })).status).toBe(200);
   });
 });
+
+describe("TrackMan-tallene", () => {
+  it("lagrer bare tall per kølle, med hashen av økten", async () => {
+    reply.clubkey_konto_trackman = { koller: { D: { carry: 230 } }, endret: 5 };
+    const r = await post({ action: "trackman", okt: "o", endret: 1000, koller: { D: { carry: 230, speed: 70.12345, navn: "Kari", spin: "x" }, "<b>": { carry: 1 }, "7i": "x" } });
+    expect(await r.json()).toEqual({ ok: true, koller: { D: { carry: 230 } }, endret: 5 });
+    expect(arg("clubkey_konto_trackman")).toEqual({ p_token_hash: await sha256("o"), p_koller: { D: { carry: 230, speed: 70.123 } }, p_endret: "1970-01-01T00:00:01.000Z" });
+  });
+  it("henter uten å lagre, og avviser ugyldig innhold og økt", async () => {
+    expect((await post({ action: "trackman", okt: "o" })).status).toBe(401);
+    expect(arg("clubkey_konto_trackman")).toMatchObject({ p_koller: null, p_endret: null });
+    for (const koller of [null, "x", [1]]) expect((await post({ action: "trackman", okt: "o", endret: 1000, koller })).status).toBe(400);
+  });
+});

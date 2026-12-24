@@ -57,6 +57,22 @@ export async function open(secret: string, sealed: string, bind: string): Promis
   }
 }
 
+const NUMBER_FIELDS = ["carry", "total", "side", "speed", "launch", "spin"];
+/** Tallene per kølle, uten alt annet. Null når det ikke er køller i det hele tatt. */
+export function clubNumbers(v: unknown): Record<string, Record<string, number>> | null {
+  if (!v || typeof v !== "object" || Array.isArray(v)) return null;
+  const out: Record<string, Record<string, number>> = {};
+  for (const [id, raw] of Object.entries(v).slice(0, 20)) {
+    if (!/^[A-Za-z0-9]{1,3}$/.test(id) || !raw || typeof raw !== "object") continue;
+    const n = NUMBER_FIELDS.flatMap((f) => {
+      const x = (raw as Record<string, unknown>)[f];
+      return typeof x === "number" && Number.isFinite(x) && Math.abs(x) < 100_000 ? [[f, Math.round(x * 1000) / 1000] as const] : [];
+    });
+    if (n.length) out[id] = Object.fromEntries(n);
+  }
+  return out;
+}
+
 /** Bare innloggingssiden på våre egne adresser, ellers kunne engangskoden havnet på et fremmed nettsted. */
 export function returnUrl(raw: string, origins: string[]): string | null {
   try {
@@ -218,6 +234,15 @@ export async function handle(req: Request, d: Deps): Promise<Response> {
       if (!ok(k) || (portal !== undefined && !ok(portal))) return no(400, "Ugyldige klubber");
       const profil = await d.db("clubkey_konto_klubber", { p_token_hash: tokenHash, p_klubber: k, ...(portal ? { p_portal: portal } : {}) });
       return profil ? json(200, { ok: true, profil }) : no(401, "Du er logget ut");
+    }
+    // TrackMan-tallene per kølle. Bare tall slipper gjennom, og de sendes aldri videre herfra.
+    if (body.action === "trackman") {
+      const endret = body.endret;
+      const lagre = typeof endret === "number" && Number.isFinite(endret) && endret > 0 && endret < 8e15;
+      const koller = lagre ? clubNumbers(body.koller) : null;
+      if (lagre && !koller) return no(400, "Ugyldige tall");
+      const r = await d.db("clubkey_konto_trackman", { p_token_hash: tokenHash, p_koller: koller, p_endret: lagre ? new Date(endret).toISOString() : null });
+      return r ? json(200, { ok: true, ...(r as object) }) : no(401, "Du er logget ut");
     }
     if (body.action === "loggut") {
       await d.db("clubkey_konto_loggut", { p_token_hash: tokenHash });

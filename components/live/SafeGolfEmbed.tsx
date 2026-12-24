@@ -4,8 +4,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { BackButton } from "@/components/ui/BackButton";
 import { useClub } from "@/components/club/ClubContext";
 import { IconLock } from "@/components/ui/icons";
-import { parseSafeGolfMessage, safeGolfUrl, sharingMessage } from "@/lib/domain/safegolfBridge";
+import { numbersMessage, parseSafeGolfMessage, safeGolfUrl, sharingMessage } from "@/lib/domain/safegolfBridge";
 import { useSharing } from "@/lib/hooks/useServices";
+import { useTrackman } from "@/lib/hooks/useTrackman";
 import { useStatusBar } from "@/lib/hooks/useStatusBar";
 import { useT } from "@/lib/i18n/useT";
 import { getServices } from "@/lib/services";
@@ -16,7 +17,8 @@ let lastHole: number | null = null;
 /**
  * SafeGolf-appen inne i Clubkey. Kart, hull og kamera kommer fra SafeGolf; Clubkey eier den anonyme delingen og butikken, så
  * bestillinger går samme vei og får samme boble som ellers. Siden kjenner ALDRI hvem som bruker appen: ikke hent innlogging,
- * kontakt eller bookinger hit (lib/domain/anonymousPosition.ts), og send aldri noe annet enn sharingMessage inn i rammen.
+ * kontakt eller bookinger hit (lib/domain/anonymousPosition.ts), og send aldri noe annet enn sharingMessage og numbersMessage
+ * (bare tall per kølle, hver for seg) inn i rammen.
  */
 export function SafeGolfEmbed({ app }: { app: string }) {
   const club = useClub();
@@ -33,20 +35,26 @@ export function SafeGolfEmbed({ app }: { app: string }) {
   const origin = new URL(app).origin;
   const tell = useCallback(() => frame.current?.contentWindow?.postMessage(sharingMessage(getServices().safegolf.roundKey()), origin), [origin]);
   useEffect(tell, [tell, state]);
+  const numbers = useTrackman();
+  const tellNumbers = useCallback(() => numbers !== undefined && frame.current?.contentWindow?.postMessage(numbersMessage(numbers?.bag ?? null), origin), [origin, numbers]);
+  useEffect(() => void tellNumbers(), [tellNumbers]);
   useEffect(() => {
     const onMessage = (e: MessageEvent) => {
       if (e.origin !== origin || e.source !== frame.current?.contentWindow) return;
       const m = parseSafeGolfMessage(e.data);
-      if (m?.type === "hello") tell();
+      if (m?.type === "hello") {
+        tell();
+        tellNumbers();
+      }
       if (m?.type === "share") setInfo(true);
-      if (m?.type === "shop") {
+      if (m?.type === "shop" || m?.type === "numbers") {
         lastHole = m.hole;
-        router.push(`/${club.slug}/butikk`);
+        router.push(`/${club.slug}/${m.type === "shop" ? "butikk" : "meg/trackman?fra=safegolf"}`);
       }
     };
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);
-  }, [origin, tell, router, club.slug]);
+  }, [origin, tell, tellNumbers, router, club.slug]);
 
   return (
     <div className="fixed inset-0 flex flex-col bg-sg-green font-sora text-sg-text">

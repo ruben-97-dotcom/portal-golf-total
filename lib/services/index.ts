@@ -17,6 +17,7 @@ import { MockTodayService } from "./mock/mockToday";
 import { MockWeatherService } from "./mock/mockWeather";
 import { SupabaseAuthService, SupabaseClubMessageService, SupabaseCourseStatusService, SupabaseTodayService } from "./real/supabase";
 import { createPayApi, createRpc, createTrainingApi } from "./real/syntriqClient";
+import { readTrackman, writeTrackman } from "@/lib/hooks/useTrackman";
 import { SyntriqCourseStatusService } from "./real/syntriqCourseStatus";
 import { createAccountApi, SyntriqAccountService } from "./real/syntriqAccount";
 import { SyntriqPortalService } from "./real/syntriqPortal";
@@ -42,6 +43,7 @@ function createServices(): Services {
   const portal = new SyntriqPortalService(rpc, clock, undefined, createPayApi(env.syntriqUrl, env.syntriqKey), () => env.apiBase || window.location.origin, createTrainingApi(env.syntriqPortal));
   const account = new SyntriqAccountService(createAccountApi(env.syntriqUrl, env.syntriqKey), portal, () => clubs.list().flatMap((c) => (c.syntriq ? [c.syntriq.slug] : [])),
     undefined, undefined, undefined, (club) => clubs.get(club)?.syntriq?.slug);
+  account.numbers = { read: readTrackman, write: writeTrackman };
   portal.onBooked = () => void account.sync();
   portal.memberKey = (slug) => account.memberKey(slug);
   // Egen klient: SafeGolf deler aldri noe med den som bestiller og kan sende med en økt.

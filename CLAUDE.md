@@ -141,9 +141,14 @@ supabase/functions/clubkey-betaling/    Betaling med Stripe Connect (Edge Functi
   appen er åpen. Ordentlige push-varsler kommer med App Store-appen. Skjermene får aldri telefon eller e-post, tavla aldri navn.
 - **SafeGolf i Clubkey** (`SafeGolfEmbed`, `lib/domain/safegolfBridge.ts`): SafeGolf-appen (repoet app-safegolf) vises i en ramme når klubben har
   `syntriq.safegolfApp`. Den settes først når banen ligger ute på app.safegolf.no; uten den vises den gamle delingssiden. Clubkey eier den
-  anonyme delingen og butikken. Rammen får bare den tilfeldige nøkkelen, og bare mens det deles, så «spill igjennom» virker (faste svar, aldri fri tekst).
+  anonyme delingen og butikken. Rammen får bare den tilfeldige nøkkelen, og bare mens det deles (og TrackMan-tallene, se over), så «spill igjennom» virker (faste svar, aldri fri tekst).
   Bestilling fra SafeGolf går til den vanlige butikken, med samme boble, og man kommer tilbake til hullet. Hullene der butikken foreslås, velger klubben i
   kundeportalen (`golf_butikk.popup_hull`). Flaggene kommer fra Flaggplassering. SQL: `db/safegolf-clubkey-*.sql` i portal-syntriq (kjørt 23.12.2026). På for Golf Test.
+- **TrackMan** (Meg → TrackMan, `TrackmanPage`, `lib/domain/trackman.ts`, `lib/hooks/useTrackman.ts`): tallene per kølle, bare for klubber med
+  `safegolfApp`. De ligger på telefonen, og i kontoen når man er logget inn (`supabase/syntriq/clubkey-trackman-2026-12-24.sql` og handlingen `trackman` i
+  `clubkey-konto`; begge må legges ut, til da ligger tallene bare på telefonen). SafeGolf-rammen får dem i en egen melding (`numbersMessage`), bare tall,
+  aldri sammen med nøkkelen til runden, og SafeGolf sender dem aldri til en server. Der brukes de i «Simuler slag» og til «kan du slå»: lengste kølle med
+  rull pluss 10 %, rundet opp til nærmeste ti. Uten tall gjelder 250 meter, og uten driver aldri mindre enn 250.
 - **Klubbene holdes adskilt:** hver spørring er bundet til klubbens id OG nøkkelen til bookingen. Nye funksjoner skal testes
   med to klubber, som i `clubkey-betaling.test.sql` (kjøres i en tom lokal Postgres, aldri mot portalen).
 - **ABSOLUTT REGEL: ikke rør golfbilbookingen Haugaland Golfklubb bruker i portalen** (bookinger, innstillinger,

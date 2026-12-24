@@ -141,3 +141,47 @@ it("klubbene får forespørsel med portalens navn, og bare et bekreftet medlem g
   await account.sync();
   expect([account.memberKey("a-golf"), account.memberKey("b-golf")]).toEqual(["o1", undefined]);
 });
+
+it("TrackMan-tallene følger kontoen: det nyeste gjelder, og utlogging tar dem bort fra telefonen", async () => {
+  let server: { koller: unknown; endret: number } | null = null;
+  let up = true;
+  const api: AccountApi = async (raw) => {
+    const b = raw as Record<string, unknown>;
+    const ok = (o: object) => ({ status: 200, body: { ok: true, ...o } });
+    if (b.action === "start") return ok({ url: "https://accounts.google.com/x" });
+    if (b.action === "fullfor") return ok({ okt: "o1", profil: { navn: "Kari", leverandor: "google" } });
+    if (b.action === "trackman") {
+      if (!up) return { status: 400, body: { ok: false, error: "Ukjent handling" } };
+      const at = b.endret as number | undefined;
+      if (at && (!server || server.endret < at)) server = { koller: b.koller, endret: at };
+      return ok(server ?? { koller: null, endret: null });
+    }
+    return ok({ profil: { navn: "Kari", leverandor: "google" }, bookinger: [] });
+  };
+  const phone = () => {
+    const m = new Map<string, string>();
+    const kv: KeyValue = { get: (k) => m.get(k) ?? null, set: (k, v) => void m.set(k, v) };
+    const account = new SyntriqAccountService(api, new SyntriqPortalService(async () => null, { now: () => 0 }, kv), () => ["k"], kv, () => "https://x", () => true);
+    const p = { data: null as { bag: Record<string, { carry: number }>; at: number } | null, account };
+    account.numbers = { read: () => p.data, write: (d) => void (p.data = d) };
+    return p;
+  };
+  const login = async (p: ReturnType<typeof phone>) => (await p.account.start("google", "/k/logg-inn"), p.account.finish("kode"));
+  const [a, b] = [phone(), phone()];
+  a.data = { bag: { D: { carry: 230 } }, at: 10 };
+  await login(a);
+  await login(b);
+  expect(b.data).toEqual(a.data);
+  b.data = { bag: { D: { carry: 240 } }, at: 20 };
+  await b.account.sync();
+  await a.account.sync();
+  expect(a.data).toEqual({ bag: { D: { carry: 240 } }, at: 20 });
+  // Serveren kjenner ikke tallene ennå, eller er nede: de mistes ikke ved utlogging.
+  up = false;
+  a.data = { bag: { D: { carry: 250 } }, at: 30 };
+  await a.account.signOut();
+  expect(a.data.at).toBe(30);
+  up = true;
+  await b.account.signOut();
+  expect(b.data).toBeNull();
+});

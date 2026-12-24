@@ -6,6 +6,7 @@
  */
 import { contactEmail, isConfirmedMember, parseAccount, type Account, type AccountProvider } from "@/lib/domain/account";
 import { BookingRejected, type Contact } from "@/lib/domain/portal";
+import { parseBag, type TrackmanData } from "@/lib/domain/trackman";
 import type { AccountService } from "../types";
 import { PortalUnavailable } from "./syntriqClient";
 import { browserStorage, type KeyValue, type Receipt } from "./syntriqPortal";
@@ -43,6 +44,13 @@ interface Saved {
   profil: unknown;
   /** Bookingene som ligger trygt i kontoen. */
   synket: string[];
+  /** Når TrackMan-tallene i kontoen sist ble endret, hvis telefonen har de samme. */
+  trackman?: number;
+}
+/** TrackMan-tallene på telefonen (lib/hooks/useTrackman.ts). */
+export interface NumberStore {
+  read(): TrackmanData | null;
+  write(d: TrackmanData | null): void;
 }
 const KEY = "clubkey.konto";
 const PROOF = "clubkey.konto.bevis";
@@ -55,6 +63,8 @@ export class SyntriqAccountService implements AccountService {
   private finishing: Promise<Account> | null = null;
   /** Teller klubbvalgene, så en gammel synk ikke skriver over et nytt valg. */
   private choices = 0;
+  /** Settes i lib/services/index.ts. */
+  numbers?: NumberStore;
 
   constructor(
     private api: AccountApi,
@@ -152,8 +162,27 @@ export class SyntriqAccountService implements AccountService {
       const local = this.book.receipts(slug);
       this.book.setReceipts(slug, [...theirs.filter((b) => !local.some((l) => l.id === b.id)), ...local]);
     }
-    this.save({ okt: s.okt, profil: this.choices === choices ? r.profil : this.saved()!.profil, synket: list.map((b) => b.id) });
+    this.save({ ...this.saved()!, profil: this.choices === choices ? r.profil : this.saved()!.profil, synket: list.map((b) => b.id) });
     await this.askClubs(r.profil);
+    await this.syncNumbers();
+  }
+
+  /** TrackMan-tallene: det nyeste av telefonen og kontoen gjelder begge steder. Serveren avgjør. */
+  private async syncNumbers() {
+    const s = this.saved();
+    if (!s || !this.numbers) return;
+    const mine = this.numbers.read();
+    let r: Record<string, unknown>;
+    try {
+      r = await this.call({ action: "trackman", okt: s.okt, ...(mine && mine.at !== s.trackman ? { koller: mine.bag, endret: mine.at } : {}) });
+    } catch {
+      return; // Tallene ligger på telefonen så lenge.
+    }
+    const now = this.saved();
+    // Logget ut, eller endret tallene mens vi ventet: da tas det neste gang.
+    if (now?.okt !== s.okt || this.numbers.read()?.at !== mine?.at || typeof r.endret !== "number") return;
+    this.save({ ...now, trackman: r.endret });
+    if (r.endret !== mine?.at) this.numbers.write({ bag: parseBag(r.koller), at: r.endret });
   }
 
   /** Er en klubb koblet til etter at man valgte den, har den ikke fått forespørselen. Da sendes valget på nytt. */
@@ -191,6 +220,8 @@ export class SyntriqAccountService implements AccountService {
     this.save(null);
     for (const slug of this.portalSlugs()) this.book.setReceipts(slug, this.book.receipts(slug).filter((r) => !s.synket.includes(r.id)));
     this.book.forgetContact();
+    // Tallene ligger i kontoen. Er de ikke kommet dit, blir de igjen her.
+    if (s.trackman !== undefined && this.numbers?.read()?.at === s.trackman) this.numbers.write(null);
     await this.api({ action: "loggut", okt: s.okt }).catch(() => {});
   }
 
