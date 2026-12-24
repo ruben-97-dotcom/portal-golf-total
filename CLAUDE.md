@@ -91,8 +91,8 @@ supabase/functions/clubkey-betaling/    Betaling med Stripe Connect (Edge Functi
 - **Golf Test** (`/golf-test`) er testkunden, både i portalen og her. Alt som testes mot portalen, testes DER.
 - **Haugaland Golfklubb Test** (`/haugaland-test`, `config/clubs/haugalandTest.ts`) er en egen testkunde som viser hvordan alt kan se ut for klubben, med
   Haugaland Golfbane i 3D (bane-nøkkel `haugaland` i `bane3d`, eget nullpunkt og `kx`). Egen kunde i portalen (`db/haugaland-test-2026-12-24.sql` i
-  portal-syntriq, kjørt 24.12.2026). Den ekte klubben (`haugaland-golf` i portalen, `/haugaland` her) er i bruk og røres ALDRI. `safegolfApp` settes når banen
-  ligger ute på app.safegolf.no.
+  portal-syntriq, kjørt 24.12.2026). Den ekte klubben (`haugaland-golf` i portalen, `/haugaland` her) er i bruk og røres ALDRI. SafeGolf-appen vises fra
+  app.safegolf.no/haugaland-test (`safegolfApp`).
 - **Betaling (Stripe Connect):** hver klubb har sin egen Stripe-konto (`stripe_tilkoblinger`), og betalingen skjer rett på den.
   Man booker først og kan så betale i appen (`PayButton` → Stripe → `/[klubb]/betaling?id=`); ellers betales det til klubben.
   Baller må betales før koden lages. Reglene, beløpet og hvem som eier hva står i databasen
@@ -147,7 +147,7 @@ supabase/functions/clubkey-betaling/    Betaling med Stripe Connect (Edge Functi
   `syntriq.safegolfApp`. Den settes først når banen ligger ute på app.safegolf.no; uten den vises den gamle delingssiden. Clubkey eier den
   anonyme delingen og butikken. Rammen får bare den tilfeldige nøkkelen, og bare mens det deles (og TrackMan-tallene, se over), så «spill igjennom» virker (faste svar, aldri fri tekst).
   Bestilling fra SafeGolf går til den vanlige butikken, med samme boble, og man kommer tilbake til hullet. Hullene der butikken foreslås, velger klubben i
-  kundeportalen (`golf_butikk.popup_hull`). Flaggene kommer fra Flaggplassering. SQL: `db/safegolf-clubkey-*.sql` i portal-syntriq (kjørt 23.12.2026). På for Golf Test.
+  kundeportalen (`golf_butikk.popup_hull`). Flaggene kommer fra Flaggplassering. SQL: `db/safegolf-clubkey-*.sql` i portal-syntriq (kjørt 23.12.2026). På for begge testkundene.
 - **TrackMan** (Meg → TrackMan, `TrackmanPage`, `lib/domain/trackman.ts`, `lib/hooks/useTrackman.ts`): tallene per kølle, bare for klubber med
   `safegolfApp`. De ligger på telefonen, og i kontoen når man er logget inn (`supabase/syntriq/clubkey-trackman-2026-12-24.sql` og handlingen `trackman` i
   `clubkey-konto`; lagt ut 24.12.2026). SafeGolf-rammen får dem i en egen melding (`numbersMessage`), bare tall,
