@@ -283,6 +283,9 @@ Etter Stripe-oppsettet, avtalt med eieren (som ser over rapportene før noen klu
 - **Flaggplassering i kundeportalen** (lagt ut 23.12.2026): GPS-moduler i flaggene (LoRaWAN → The Things
   Network → serverfunksjonen `ttn-webhook`), 3D-kart, pinneark, varsler og flytting for hånd (`page-golf-flagg.jsx`, `db/flaggplassering-*.sql`,
   `docs/FLAGGPLASSERING.md` der). Bare med `golf_clubkey`. Golf Test har eksempelmoduler (DevEUI `DE30…`). `TTN_WEBHOOK_SECRET` settes når den første ekte modulen kommer.
+- **Greenkeeper i kundeportalen** (lagt ut 24.12.2026): tre sider under Internt: Greenkeeper (oppgaver, vær, områder i 3D-kartet, arbeidslogg og
+  sprøytejournal), Maskiner og Robotgressklippere (Husqvarna med klubbens egen nøkkel, bare lesing). Krever både `golf_greenkeeper` og `golf_clubkey`; andre
+  klubber beholder den gamle siden. SQL: `db/golf-greenkeeper-2026-12-23.sql` der. Ikke prøvd mot et ekte Husqvarna, og journalen er ikke kontrollert mot Mattilsynets krav.
 - **Protimer på ukenivå** (lagt ut 23.12.2026): alle proene samlet, én rad per pro og én kolonne per dag.
 - **Oppfølging fra proen** (lagt ut 23.12.2026; videoopplasting fra en ekte telefon er ikke prøvd ennå): proen bruker den private siden sin (`/protimer` i kundeportalen) med en
   egen kode, og har elever, notater, svingvideo med tegning og øvelser (`db/golf-oppfolging-*.sql`, `api/_lib/ovelser-handler.js`). Eleven ser
