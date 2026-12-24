@@ -56,7 +56,7 @@ app/api/vaer/      Været via vår server (MET krever User-Agent med kontakt, ME
                    Det ekte været brukes også i demomodus; bare den frittstående demofilen har fast demovær.
 lib/hooks/         useServices.ts (useAuth, useCourseConditions …, via useSyncExternalStore), useStatusBar.ts
 lib/i18n/nb.ts     ALLE UI-tekster. Ingen hardkodet tekst i komponenter. `useT()` og `fmt()`. sv.ts kommer.
-config/clubs/      De fire demoklubbene (ekte logo, bilder, fakta) og testkunden golfTest.ts. Ett flagg per klubb: features.safegolf
+config/clubs/      De fire demoklubbene (ekte logo, bilder, fakta) og testkunden golfTest.ts og haugalandTest.ts. Ett flagg per klubb: features.safegolf
 components/ui/     Felles byggeklosser: PhotoBackground, GlassCard, Chip, PillButton (white/green/gold/glass/vipps),
                    SectionHeader, StickyActionBar, GoldOfferCard, BackButton, PhotoTile, GlassRow,
                    ClubPhoto (bilde eller mørk flate med ikon), ActionLink, DemoBadge, icons
@@ -77,7 +77,7 @@ design/            Skjermbildene designet er laget etter (forsiden)
 ```
 Koblingen til Syntriq-portalen (ekte bookinger):
 ```
-config/clubs/*.ts → syntriq: { slug }   Slår koblingen på for klubben. Bare golfTest.ts har den (test i clubs.test.ts).
+config/clubs/*.ts → syntriq: { slug }   Slår koblingen på for klubben. Bare testkundene (golfTest.ts, haugalandTest.ts) har den (test i clubs.test.ts).
 lib/domain/portal.ts                    Typer, ledige tider (norsk tid), tolkning av svarene, kontaktkrav
 lib/services/real/syntriqClient.ts      Anonym RPC med fetch (ingen cookies, innlogging eller referrer)
 lib/services/real/syntriqPortal.ts      PortalService: tider, golfbil, kurs, baller, mine bookinger, avbestilling
@@ -89,6 +89,10 @@ supabase/functions/clubkey-konto/       Innlogging med Apple og Google (Edge Fun
 supabase/functions/clubkey-betaling/    Betaling med Stripe Connect (Edge Function). core.ts er ren logikk med tester
 ```
 - **Golf Test** (`/golf-test`) er testkunden, både i portalen og her. Alt som testes mot portalen, testes DER.
+- **Haugaland Golfklubb Test** (`/haugaland-test`, `config/clubs/haugalandTest.ts`) er en egen testkunde som viser hvordan alt kan se ut for klubben, med
+  Haugaland Golfbane i 3D (bane-nøkkel `haugaland` i `bane3d`, eget nullpunkt og `kx`). Egen kunde i portalen (`db/haugaland-test-2026-12-24.sql` i
+  portal-syntriq, kjørt 24.12.2026). Den ekte klubben (`haugaland-golf` i portalen, `/haugaland` her) er i bruk og røres ALDRI. `safegolfApp` settes når banen
+  ligger ute på app.safegolf.no.
 - **Betaling (Stripe Connect):** hver klubb har sin egen Stripe-konto (`stripe_tilkoblinger`), og betalingen skjer rett på den.
   Man booker først og kan så betale i appen (`PayButton` → Stripe → `/[klubb]/betaling?id=`); ellers betales det til klubben.
   Baller må betales før koden lages. Reglene, beløpet og hvem som eier hva står i databasen

@@ -8,13 +8,13 @@ const by = (slug: string) => clubs.find((c) => c.slug === slug)!;
 
 describe("searchClubs", () => {
   it("gir alle klubbene alfabetisk når søket er tomt", () => {
-    expect(searchClubs(clubs, "  ").map((c) => c.slug)).toEqual(["golf-test", "haugaland", "karmoy", "nordvegen", "sola"]);
+    expect(searchClubs(clubs, "  ").map((c) => c.slug)).toEqual(["golf-test", "haugaland", "haugaland-test", "karmoy", "nordvegen", "sola"]);
   });
 
   it("finner på navn, kortnavn og sted, uten å bry seg om store bokstaver", () => {
     expect(searchClubs(clubs, "karmøy").map((c) => c.slug)).toEqual(["karmoy"]);
     expect(searchClubs(clubs, "SOLA GK").map((c) => c.slug)).toEqual(["sola"]);
-    expect(searchClubs(clubs, "sveio").map((c) => c.slug)).toEqual(["haugaland"]);
+    expect(searchClubs(clubs, "sveio").map((c) => c.slug)).toEqual(["haugaland", "haugaland-test"]);
     expect(searchClubs(clubs, "nordvegen golfklubb").map((c) => c.slug)).toEqual(["nordvegen"]);
   });
 
