@@ -146,9 +146,12 @@ supabase/functions/clubkey-betaling/    Betaling med Stripe Connect (Edge Functi
   kundeportalen (`golf_butikk.popup_hull`). Flaggene kommer fra Flaggplassering. SQL: `db/safegolf-clubkey-*.sql` i portal-syntriq (kjørt 23.12.2026). På for Golf Test.
 - **TrackMan** (Meg → TrackMan, `TrackmanPage`, `lib/domain/trackman.ts`, `lib/hooks/useTrackman.ts`): tallene per kølle, bare for klubber med
   `safegolfApp`. De ligger på telefonen, og i kontoen når man er logget inn (`supabase/syntriq/clubkey-trackman-2026-12-24.sql` og handlingen `trackman` i
-  `clubkey-konto`; begge må legges ut, til da ligger tallene bare på telefonen). SafeGolf-rammen får dem i en egen melding (`numbersMessage`), bare tall,
+  `clubkey-konto`; SQL-en er kjørt 24.12.2026, funksjonen må legges ut, og til da ligger tallene bare på telefonen). SafeGolf-rammen får dem i en egen melding (`numbersMessage`), bare tall,
   aldri sammen med nøkkelen til runden, og SafeGolf sender dem aldri til en server. Der brukes de i «Simuler slag» og til «kan du slå»: lengste kølle med
-  rull pluss 10 %, rundet opp til nærmeste ti. Uten tall gjelder 250 meter, og uten driver aldri mindre enn 250.
+  rull pluss 10 %. SafeGolf legger på GPS-feil, medvind, nedoverbakke og tynn luft (`lib/hull/sikkerhet.ts` der, bare Golf Test). Uten tall gjelder 250 meter, og uten driver aldri mindre enn 250.
+- **Nødfunksjon i SafeGolf** (app-safegolf og safegolf-portal, SQL-en kjørt 24.12.2026, bare med `golf_clubkey`): «Ring 113», møtepunkt og hjertestartere, og
+  alarm til klubben med åpningstider. Appen varsler ALDRI 113. Alt om en alarm slettes senest etter 24 timer. Gjenstår: leverandør av SMS og oppringning
+  (eieren velger), varsel til spillere i nærheten (trenger push), og juridisk kontroll av `docs/nodfunksjon-personvern.md` i safegolf-portal.
 - **Klubbene holdes adskilt:** hver spørring er bundet til klubbens id OG nøkkelen til bookingen. Nye funksjoner skal testes
   med to klubber, som i `clubkey-betaling.test.sql` (kjøres i en tom lokal Postgres, aldri mot portalen).
 - **ABSOLUTT REGEL: ikke rør golfbilbookingen Haugaland Golfklubb bruker i portalen** (bookinger, innstillinger,
