@@ -29,6 +29,15 @@ export function isConfirmedMember(a: Account | null | undefined, portalSlug: str
 /** Medlem i en klubb som ikke er i Clubkey. */
 export const OTHER_CLUB = "annen";
 
+/** Klubbene personen sier hen er medlem i, i samme rekkefølge som `clubs`, med svaret fra klubben. `other`: også en klubb utenfor Clubkey. */
+export function memberClubs<C extends { slug: string; syntriq?: { slug: string } }>(clubs: readonly C[], a: Account | null): { list: { club: C; status?: MembershipStatus }[]; other: boolean } {
+  const chosen = a?.clubs ?? [];
+  return {
+    list: clubs.filter((c) => chosen.includes(c.slug)).map((club) => ({ club, status: club.syntriq && a?.memberships[club.syntriq.slug] })),
+    other: chosen.includes(OTHER_CLUB),
+  };
+}
+
 const str = (v: unknown) => (typeof v === "string" ? v : "");
 
 export function parseAccount(raw: unknown): Account | null {

@@ -70,7 +70,8 @@ describe("forsiden", () => {
     expect(navTabsInBar(by("nordvegen"))).toEqual(["home", "book", "safegolf", "shop", "me"]);
     expect(navTabsInBar(by("sola"))).toEqual(["home", "book", "shop", "me"]);
     expect(navTabsInBar(by("karmoy"))).toEqual(["home", "book", "shop", "me"]);
-    expect(navTabsInBar(by("golf-test"))).toEqual(["home", "book", "safegolf", "shop", "me"]);
+    // Koblede klubber har Info i stedet for Meg, som ligger øverst til høyre.
+    for (const slug of ["golf-test", "haugaland-test"]) expect(navTabsInBar(by(slug))).toEqual(["home", "book", "safegolf", "shop", "info"]);
   });
 
   it("lager initialer", () => {

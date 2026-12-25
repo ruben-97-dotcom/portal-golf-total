@@ -3,7 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ComponentType, SVGProps } from "react";
 import { SafeGolfLight } from "@/components/brand/SafeGolfLight";
-import { IconBag, IconCalendar, IconHome, IconUser } from "@/components/ui/icons";
+import { IconBag, IconCalendar, IconHome, IconInfo, IconUser } from "@/components/ui/icons";
 import { navTabsInBar, type NavTab } from "@/lib/domain/clubs";
 import { useT } from "@/lib/i18n/useT";
 import { useClub } from "./ClubContext";
@@ -13,8 +13,9 @@ const ICON: Record<Exclude<NavTab, "safegolf">, ComponentType<SVGProps<SVGSVGEle
   book: IconCalendar,
   shop: IconBag,
   me: IconUser,
+  info: IconInfo,
 };
-const PATH: Record<NavTab, string> = { home: "", book: "/book", shop: "/butikk", safegolf: "/safegolf", me: "/meg" };
+const PATH: Record<NavTab, string> = { home: "", book: "/book", shop: "/butikk", safegolf: "/safegolf", me: "/meg", info: "/info" };
 
 /** Detaljsidene har den faste linja nederst (StickyActionBar) i stedet for bunnmenyen. */
 export function hidesTabBar(pathname: string, slug: string): boolean {
@@ -24,7 +25,7 @@ export function hidesTabBar(pathname: string, slug: string): boolean {
 
 /**
  * Den svevende bunnmenyen: en mørk glasspille 14 px fra sidene og 18 px fra bunnen, 64 px høy.
- * Hjem · Book · SafeGolf · Butikk · Meg. Aktiv fane hvit og 700, de andre dempet. SafeGolf i midten er en rund knapp
+ * Hjem · Book · SafeGolf · Butikk · Meg (koblede klubber: Info, og Meg øverst til høyre). Aktiv fane hvit og 700, de andre dempet. SafeGolf i midten er en rund knapp
  * (62 px) i SafeGolf sitt grønne uttrykk, hevet 34 px over menyen – bare for SafeGolf-klubber (andre har fire faner).
  * Under menyen ligger en mørk overgang så innholdet ikke kolliderer med den.
  */

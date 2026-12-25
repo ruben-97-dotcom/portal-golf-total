@@ -45,7 +45,7 @@ export function TournamentsPage() {
         months.map((g) => (
           <section key={`${g.year}-${g.month}`} className="mt-2 flex flex-col gap-2.5">
             <SectionHeader title={`${t.common.months[g.month]} ${g.year}`} />
-            {g.hits.map((h) => <Card key={h.tournament.id} hit={h} now={now} open={open === h.tournament.id} toggle={() => setOpen(open === h.tournament.id ? null : h.tournament.id)} />)}
+            {g.hits.map((h) => <TournamentCard key={h.tournament.id} hit={h} now={now} open={open === h.tournament.id} toggle={() => setOpen(open === h.tournament.id ? null : h.tournament.id)} />)}
           </section>
         ))}
     </HomeShell>
@@ -69,7 +69,7 @@ function Spots({ of, now }: { of: Tournament; now: EpochMs }) {
   return <span className={`text-[13px] font-semibold ${state === "open" ? "text-sg-signal-soft" : state === "few" ? "text-caution" : "text-muted"}`}>{fmt(s.states[state], { n: spotsLeft(of) })}</span>;
 }
 
-function Card({ hit: { tournament: x, meters }, now, open, toggle }: { hit: TournamentHit; now: EpochMs; open: boolean; toggle: () => void }) {
+export function TournamentCard({ hit: { tournament: x, meters }, now, open, toggle }: { hit: TournamentHit; now: EpochMs; open: boolean; toggle: () => void }) {
   const t = useT();
   const s = t.front.tournaments;
   const row = (label: string, value: string) => (

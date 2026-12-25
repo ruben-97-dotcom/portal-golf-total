@@ -66,7 +66,7 @@ export function enabledModules(club: ClubConfig): ModuleId[] {
   return MODULE_IDS.filter((m) => club.features.modules[m]);
 }
 
-export type NavTab = "home" | "book" | "shop" | "safegolf" | "me";
+export type NavTab = "home" | "book" | "shop" | "safegolf" | "me" | "info";
 
 const BOOKING_MODULES: ModuleId[] = ["simulator", "golfbil", "scooter", "protime", "startid"];
 
@@ -81,7 +81,8 @@ export function navTabs(club: ClubConfig): NavTab[] {
   if (BOOKING_MODULES.some((b) => m[b])) tabs.push("book");
   if (m.butikk || m.ballmaskin) tabs.push("shop");
   if (club.features.safegolf) tabs.push("safegolf");
-  tabs.push("me");
+  // Koblede klubber: Meg ligger øverst til høyre, så plassen brukes til Info. Foreløpig bare testkundene.
+  tabs.push(club.syntriq ? "info" : "me");
   return tabs;
 }
 
@@ -92,7 +93,7 @@ export function clubPlaceName(club: Pick<ClubConfig, "name">): string {
 
 /**
  * Fanene i den rekkefølgen bunnmenyen viser dem: SafeGolf står i midten som en hevet knapp
- * (Hjem · Book · SafeGolf · Butikk · Meg).
+ * (Hjem · Book · SafeGolf · Butikk · Meg, eller Info hos koblede klubber).
  */
 export function navTabsInBar(club: ClubConfig): NavTab[] {
   const tabs = navTabs(club).filter((t) => t !== "safegolf");

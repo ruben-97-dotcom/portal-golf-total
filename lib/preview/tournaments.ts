@@ -3,7 +3,7 @@
  * så ingen ekte klubb får en turnering den ikke har. Siden sier at det er eksempler, og ingen kan melde seg på.
  */
 import type { Tournament } from "@/lib/domain/tournaments";
-import type { EpochMs } from "@/lib/domain/types";
+import type { ClubConfig, EpochMs } from "@/lib/domain/types";
 
 const DAY = 86_400_000;
 
@@ -25,4 +25,12 @@ export function demoTournaments(now: EpochMs): Tournament[] {
     { clubName: "Eksempelklubben Kristiansand", city: "Kristiansand", location: { lat: 58.15, lng: 8.0 }, name: "Sørlandscup", startsAt: summer(8, 14), format: "stableford", holes: 18, maxHcp: 54, priceNok: 400, spots: 88, taken: 37 },
   ];
   return rows.map((r, i) => ({ ...r, id: `eksempel-${i + 1}`, signupBy: r.startsAt - 3 * DAY }));
+}
+
+/** Turneringene på Info-siden til klubben. Bare testkundene har eksempler; en ekte klubb får aldri en den ikke har. */
+export function demoClubTournaments(club: Pick<ClubConfig, "name" | "test" | "address" | "location">, now: EpochMs): Tournament[] {
+  if (!club.test) return [];
+  return demoTournaments(now)
+    .filter((t) => t.clubName === "Golf Test")
+    .map((t) => ({ ...t, clubName: club.name, city: club.address.city, location: club.location }));
 }

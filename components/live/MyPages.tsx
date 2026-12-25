@@ -1,13 +1,12 @@
 "use client";
 import { useEffect, useState } from "react";
 import { useClub } from "@/components/club/ClubContext";
-import { CourseStatusCard } from "@/components/club/CourseStatusCard";
-import { AboutClub, SafeGolfRow } from "@/components/club/MePage";
+import { SafeGolfRow } from "@/components/club/MePage";
 import { PageHeader } from "@/components/club/PageHeader";
 import { Screen } from "@/components/club/Screen";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { GlassRow } from "@/components/ui/GlassRow";
-import { IconCalendar, IconCourse } from "@/components/ui/icons";
+import { IconCalendar } from "@/components/ui/icons";
 import { PillButton, PillLink } from "@/components/ui/PillButton";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { BookingRejected, canCancel, splitBookings, type Contact, type PortalBooking } from "@/lib/domain/portal";
@@ -20,6 +19,7 @@ import { useT } from "@/lib/i18n/useT";
 import { getServices } from "@/lib/services";
 import { AccountCard } from "./AccountParts";
 import { OrderLines } from "./OrderBubble";
+import { MyClubs } from "./MyClubs";
 import { ChangePickup } from "./PickupTime";
 import { OrderFeedbackForm, useOrderFeedback } from "./OrderFeedback";
 import { TrackmanRow } from "./TrackmanPage";
@@ -161,7 +161,7 @@ function LateFeedback({ bookingId }: { bookingId: string }) {
   return <OrderFeedbackForm of={feedback} label={feedback.stars === null ? s.finish : s.send} onDone={() => setOpen(false)} />;
 }
 
-/** Meg for klubber som er koblet til portalen. Kontoen (Apple/Google) er valgfri, og ingen medlemsprofil diktes opp. */
+/** Meg for klubber som er koblet til portalen (øverst til høyre; om klubben ligger på Info). Kontoen (Apple/Google) er valgfri, og ingen medlemsprofil diktes opp. */
 export function LiveMePage() {
   const club = useClub();
   const t = useT();
@@ -175,6 +175,7 @@ export function LiveMePage() {
       <PageHeader title={t.me.title} sub={s.meSub} right={null} />
       <main className="flex flex-col gap-3 px-4">
         <AccountCard />
+        <MyClubs loginSlug={club.slug} current={club.slug} />
         <GlassCard className="px-3.5">
           <GlassRow href={`/${club.slug}/meg/bookinger`} icon={IconCalendar} title={s.mine} sub={account ? s.mineAccount : s.mineSub} last />
         </GlassCard>
@@ -206,12 +207,6 @@ export function LiveMePage() {
           )}
         </GlassCard>
         {club.features.safegolf && <SafeGolfRow sub={t.live.safegolf.privacyTitle} />}
-        <SectionHeader title={t.me.clubSection} className="mt-3" />
-        <CourseStatusCard />
-        <GlassCard className="px-3.5">
-          <GlassRow href="/?velg=1" icon={IconCourse} title={t.me.switchClub} sub={club.name} last />
-        </GlassCard>
-        <AboutClub />
       </main>
     </Screen>
   );

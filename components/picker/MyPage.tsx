@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ClubLogo } from "@/components/club/ClubLogo";
+import { MyClubs } from "@/components/live/MyClubs";
 import { bookingWhen } from "@/components/live/parts";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { GlassRow } from "@/components/ui/GlassRow";
@@ -28,7 +29,6 @@ export function MyPage() {
   const [rows, setRows] = useState<Row[] | "failed" | undefined>();
   const clubs = getServices().clubs.list();
   const connected = clubs.filter((c) => c.syntriq);
-  const mine = clubs.filter((c) => c.slug === selected || (c.syntriq && account?.clubs?.includes(c.syntriq.slug)));
 
   useEffect(() => {
     let on = true;
@@ -72,18 +72,7 @@ export function MyPage() {
           <GlassRow href={account ? `/${home.slug}/meg` : `/${home.slug}/logg-inn`} icon={IconUser} title={account ? account.name || account.email : s.signIn} sub={account ? s.account : s.signInSub} last />
         </GlassCard>
       )}
-      {mine.length > 0 && (
-        <>
-          <SectionHeader title={s.clubs} className="mt-3" />
-          {mine.map((c) => (
-            <Link key={c.slug} href={`/${c.slug}`} className="glass flex min-h-[68px] items-center gap-3.5 rounded-[22px] p-2.5 pr-4 active:opacity-80">
-              <ClubLogo club={c} size={48} />
-              <b className="min-w-0 flex-1 truncate text-[16px] font-semibold">{c.name}</b>
-              <IconChevronRight size={18} className="flex-none text-white/50" />
-            </Link>
-          ))}
-        </>
-      )}
+      {home && <MyClubs loginSlug={home.slug} />}
     </HomeShell>
   );
 }

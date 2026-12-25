@@ -27,7 +27,7 @@ export function LiveShopPage() {
   const s = useT().live.butikk;
   const [loaded, reload] = useLoad(slug, () => loadShop(slug));
   return (
-    <LivePage title={s.title} lead={s.lead} back={`/${club.slug}`} bottom="nav">
+    <LivePage title={s.title} lead={s.lead} back={`/${club.slug}`} bottom="nav" profile>
       <LoadGate of={loaded} retry={reload}>{(shop) => (shop.open ? <OpenShop shop={shop} /> : <ClosedShop />)}</LoadGate>
     </LivePage>
   );

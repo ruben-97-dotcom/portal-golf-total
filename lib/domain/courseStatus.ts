@@ -28,7 +28,7 @@ export function summarizeCourse(c: CourseConditions): CourseSummary {
 }
 
 /** «4», «4 og 7», «4, 7 og 12». */
-export function formatHoleList(holes: number[], and = "og"): string {
+export function formatHoleList(holes: readonly (number | string)[], and = "og"): string {
   if (holes.length <= 1) return holes.join("");
   return `${holes.slice(0, -1).join(", ")} ${and} ${holes[holes.length - 1]}`;
 }

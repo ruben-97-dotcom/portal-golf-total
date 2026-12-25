@@ -217,6 +217,9 @@ klubben, banestatus som overskrift – aldri en hilsen –, detaljlinja, været 
 påminnelse om den har en (`homeReminder`, f.eks. Haugaland: registrer deg i proshopen; da mister SafeGolf-boksen
 underteksten så alt får plass, og påminnelsen vises først som en boks man krysser ut, `ReminderPopup`, én gang per gang appen åpnes), SafeGolf-boksen,
 to bildefliser (Rangeballer, Simulator) og Book-karusellen (140 px glasskort, tredje kort halvveis synlig).
+Hos koblede klubber (foreløpig testkundene) har bunnmenyen Info i stedet for Meg (`/[klubb]/info`, `InfoPage`: banestatus, klubbens turneringer som
+eksempler, om klubben). Meg ligger øverst til høyre på Hjem, Book, Butikk og Info,
+og viser alle klubbene man har valgt med svaret fra hver (`MyClubs`, også på `/meg`).
 Bunnmenyen svever (14 px fra sidene, 18 px fra bunnen) med en mørk overgang under; SafeGolf i midten er hevet 34 px.
 Ingenting ligger under SafeGolf-knappen. Detaljsidene (simulator, rangeballer) har `StickyActionBar` i stedet for
 bunnmenyen (`hidesTabBar` i TabBar.tsx). Et bilde som mangler gir en mørk flate med modulens ikon (`ClubPhoto`).

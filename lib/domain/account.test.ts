@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { type Account, contactEmail, isConfirmedMember, parseAccount, toggleClub } from "./account";
+import { type Account, contactEmail, isConfirmedMember, memberClubs, OTHER_CLUB, parseAccount, toggleClub } from "./account";
 
 it("skiller «ikke spurt» fra «ikke medlem»", () => {
   expect(parseAccount({ navn: "Kari", epost: "k@x.no", leverandor: "apple", klubber: null })).toEqual({ name: "Kari", email: "k@x.no", provider: "apple", clubs: null, memberships: {} });
@@ -26,4 +26,11 @@ it("bare klubbens eget ja gjør en til medlem, aldri det man selv har valgt", ()
   expect(["a", "b", "c", "d", "constructor"].map((k) => isConfirmedMember(a, k))).toEqual([true, false, false, false, false]);
   expect(a!.memberships).toEqual({ a: "bekreftet", b: "venter", c: "avslatt" });
   expect(isConfirmedMember(null, "a")).toBe(false);
+});
+
+it("viser alle klubbene man har valgt, med svaret fra hver av dem", () => {
+  const clubs = [{ slug: "a", syntriq: { slug: "a-portal" } }, { slug: "b", syntriq: { slug: "b" } }, { slug: "c" }];
+  const a = parseAccount({ klubber: ["c", "a", OTHER_CLUB], medlemskap: [{ klubb: "a-portal", status: "bekreftet" }] })!;
+  expect(memberClubs(clubs, a)).toEqual({ list: [{ club: clubs[0], status: "bekreftet" }, { club: clubs[2], status: undefined }], other: true });
+  expect(memberClubs(clubs, null)).toEqual({ list: [], other: false });
 });

@@ -2,6 +2,7 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useClub } from "@/components/club/ClubContext";
+import { ProfileButton } from "@/components/club/ProfileButton";
 import { Screen } from "@/components/club/Screen";
 import { BackButton } from "@/components/ui/BackButton";
 import { DemoBadge } from "@/components/ui/DemoBadge";
@@ -59,13 +60,16 @@ export function LoadGate<T>({ of, retry, children }: { of: Loaded<T>; retry: () 
   );
 }
 
-export function LivePage({ title, lead, back, bottom = "sticky", children }: { title: string; lead: string; back: string; bottom?: "nav" | "sticky"; children: ReactNode }) {
+export function LivePage({ title, lead, back, bottom = "sticky", profile = false, children }: { title: string; lead: string; back: string; bottom?: "nav" | "sticky"; /** Meg øverst til høyre, på sidene i bunnmenyen. */ profile?: boolean; children: ReactNode }) {
   useStatusBar("--ck-bg", "light");
   return (
     <Screen bottom={bottom}>
       <div className="flex items-center justify-between px-4" style={{ paddingTop: "calc(16px + env(safe-area-inset-top))" }}>
         <BackButton href={back} />
-        <DemoBadge tone="onPhoto" />
+        <div className="flex items-center gap-2">
+          <DemoBadge tone="onPhoto" />
+          {profile && <ProfileButton />}
+        </div>
       </div>
       <header className="mt-3 px-[18px]">
         <h1 className="m-0 text-[38px] leading-none font-bold headline">{title}</h1>

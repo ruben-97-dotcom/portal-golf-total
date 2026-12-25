@@ -5,7 +5,7 @@ import { useClub } from "@/components/club/ClubContext";
 import { ClubLogo } from "@/components/club/ClubLogo";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { IconCheck, IconCourse, IconUser } from "@/components/ui/icons";
-import { PillButton, PillLink } from "@/components/ui/PillButton";
+import { PillButton } from "@/components/ui/PillButton";
 import { assetUrl } from "@/lib/assetUrl";
 import { OTHER_CLUB, toggleClub, type Account, type AccountProvider, type ClubChoice } from "@/lib/domain/account";
 import { BookingRejected } from "@/lib/domain/portal";
@@ -95,9 +95,8 @@ export function ClubChooser({ account, onDone }: { account: Account; onDone: () 
   );
 }
 
-/** Kontoen øverst på Meg: logg inn, eller hvem man er, klubbene, utlogging og sletting. */
+/** Kontoen øverst på Meg: logg inn, eller hvem man er, utlogging og sletting. */
 export function AccountCard() {
-  const club = useClub();
   const s = useT().live.account;
   const account = useAccount();
   const providers = useProviders();
@@ -114,33 +113,12 @@ export function AccountCard() {
       </GlassCard>
     );
   }
-  const names = account.clubs?.map((slug) => {
-    const c = getServices().clubs.get(slug);
-    const status = c?.syntriq && account.memberships[c.syntriq.slug];
-    return { name: c?.name ?? s.otherClubShort, status: status && s.status[status] };
-  });
   return (
     <GlassCard className="flex flex-col gap-3 rounded-[26px] p-4">
       <div className="flex flex-col gap-0.5">
         <h2 className="m-0 text-[20px] leading-tight font-semibold">{account.name || s.signedIn}</h2>
         {account.email && <span className="text-[13px] break-all text-muted">{account.email}</span>}
         <span className="text-[13px] text-muted">{fmt(s.with, { provider: s.provider[account.provider] })}</span>
-      </div>
-      <div className="flex items-center justify-between gap-3 border-t border-divider pt-3">
-        <span className="flex min-w-0 flex-col">
-          <span className="text-[12px] text-muted">{s.memberships}</span>
-          {names?.length ? (
-            names.map((n) => (
-              <span key={n.name} className="mt-0.5 flex flex-col text-[14px] font-semibold">
-                {n.name}
-                {n.status && <span className="text-[12px] font-normal text-muted">{n.status}</span>}
-              </span>
-            ))
-          ) : (
-            <span className="text-[14px] font-semibold">{names ? s.notMemberShort : s.notAnswered}</span>
-          )}
-        </span>
-        <PillLink href={`/${club.slug}/logg-inn`} variant="glass" size="sm" className="!min-h-11">{names ? s.change : s.choose}</PillLink>
       </div>
       {error && <p role="alert" className="m-0 text-[13px]">{error}</p>}
       {asking ? (
