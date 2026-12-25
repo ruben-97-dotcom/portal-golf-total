@@ -1,0 +1,48 @@
+import type { WeatherSymbol } from "@/lib/domain/weather";
+
+/** Fargene i 3D-verdenen (himmel, vann, bil, flagg). Alt annet i spillet bruker tokenene i app/globals.css. */
+export interface SkyLook {
+  top: number;
+  horizon: number;
+  sun: number;
+  sunPower: number;
+  ambient: number;
+  ambientPower: number;
+  /** 0 klart, 1 helt overskyet. */
+  cover: number;
+  cloud: number;
+  /** Hvor langt man ser, i meter. */
+  sight: number;
+}
+export const SKY: Record<WeatherSymbol, SkyLook> = {
+  sun: { top: 0x2f6fc4, horizon: 0xb9d7ee, sun: 0xfff1d6, sunPower: 1.15, ambient: 0xbfd4ea, ambientPower: 0.72, cover: 0.12, cloud: 0xffffff, sight: 5200 },
+  partly: { top: 0x3d78bd, horizon: 0xc2d8e8, sun: 0xfff0d8, sunPower: 0.98, ambient: 0xc6d5e3, ambientPower: 0.76, cover: 0.45, cloud: 0xfafcff, sight: 4200 },
+  cloud: { top: 0x7f93a6, horizon: 0xc3ccd3, sun: 0xf2f1ee, sunPower: 0.4, ambient: 0xcfd6dc, ambientPower: 0.98, cover: 0.86, cloud: 0xe3e7ea, sight: 2900 },
+  rain: { top: 0x5d6b78, horizon: 0x9ba6ae, sun: 0xdfe4e8, sunPower: 0.16, ambient: 0xb9c3cb, ambientPower: 0.94, cover: 1, cloud: 0xa4adb5, sight: 1250 },
+  snow: { top: 0x9aa7b3, horizon: 0xd6dce1, sun: 0xf1f3f5, sunPower: 0.26, ambient: 0xdbe2e8, ambientPower: 1.02, cover: 1, cloud: 0xe4e8ec, sight: 950 },
+};
+export const PAINT = {
+  ball: 0xffffff,
+  flag: 0xe23a2e,
+  pole: 0xf4f4ee,
+  cup: 0x10140f,
+  trail: 0xffffff,
+  aim: 0x7fe2ad,
+  plan: 0xffd54a,
+  zone: 0x3ccb7f,
+  water: 0x17323a,
+  sea: 0x1d3f4e,
+  cartBody: 0xf3f1ea,
+  cartTrim: 0x0e3b2c,
+  cartDark: 0x23282a,
+  cartSeat: 0x9a7f5e,
+  bag: 0x1f6b45,
+  walls: [0xe8e4da, 0xd9cfc0, 0xb9594a, 0xf2efe8],
+  roofs: [0x4a4e52, 0x6b4a3d, 0x3b4246],
+} as const;
+export const GOLFER = { shirt: 0x0e3b2c, trousers: 0xd8cfbd, skin: 0xc99a78, shoe: 0xf4f4f0, cap: 0xf4f4f0, steel: 0xc4cacd, dark: 0x1d2123, glove: 0xf0f0ec } as const;
+/** Det som spruter opp der ballen lander. */
+export const BURST = { grass: 0x7fae4c, sand: 0xe6d3a0, water: 0xe8f4fa } as const;
+/** Utslagene bakfra: hvit, gul, blå og rød. */
+export const TEE_PAINT = [0xffffff, 0xffd54a, 0x3d7bd9, 0xe2574c] as const;
+export const teeCss = (i: number) => `#${(TEE_PAINT[i] ?? 0xffffff).toString(16).padStart(6, "0")}`;

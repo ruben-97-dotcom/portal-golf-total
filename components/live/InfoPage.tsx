@@ -10,13 +10,34 @@ import { TournamentCard } from "@/components/picker/TournamentsPage";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { GlassRow } from "@/components/ui/GlassRow";
 import { IconArrowRight, IconCourse, IconFlag } from "@/components/ui/icons";
+import { pillClass } from "@/components/ui/PillButton";
 import { SectionHeader } from "@/components/ui/SectionHeader";
+import { assetUrl } from "@/lib/assetUrl";
 import { formatHoleList } from "@/lib/domain/courseStatus";
 import { upcomingTournaments } from "@/lib/domain/tournaments";
 import { useNow } from "@/lib/hooks/useServices";
 import { fmt } from "@/lib/i18n";
 import { useT } from "@/lib/i18n/useT";
 import { demoClubTournaments } from "@/lib/preview/tournaments";
+
+/** Inngangen til banespillet, for klubber som har banen i 3D. */
+function GameCard() {
+  const club = useClub();
+  const s = useT().game;
+  return (
+    <Link href={`/${club.slug}/info/spill`} className="relative flex min-h-[172px] flex-col justify-end overflow-hidden rounded-[24px] p-4">
+      <span aria-hidden className="absolute inset-0 bg-fallback bg-cover bg-center" style={{ backgroundImage: `url(${assetUrl(`/bane3d/${club.course3d}/kort.webp`)})` }} />
+      <span aria-hidden className="absolute inset-0" style={{ background: "var(--ck-tile-overlay)" }} />
+      <span className="photo-text relative flex items-end gap-3">
+        <span className="flex min-w-0 flex-1 flex-col">
+          <b className="text-[21px] leading-tight font-bold">{s.cardTitle}</b>
+          <span className="text-[14px]">{s.cardSub}</span>
+        </span>
+        <span className={pillClass("green", "sm")}>{s.cardOpen}</span>
+      </span>
+    </Link>
+  );
+}
 
 /**
  * Info-fanen: banestatus, klubbens kommende turneringer og om klubben. Turneringene er eksempler til klubbene kan legge
@@ -42,6 +63,7 @@ export function InfoPage() {
       <PageHeader title={s.title} sub={club.name} />
       <main className="flex flex-col gap-3 px-4">
         <CourseStatusCard />
+        {club.course3d && <GameCard />}
 
         <SectionHeader title={s.tournaments} className="mt-3" />
         {now === undefined ? (

@@ -211,3 +211,15 @@ export const IconBucket = ({ size = 64, full = false, ...p }: P & { full?: boole
     </svg>
   );
 };
+export const IconBulb = ({ size, ...p }: P) => (
+  <svg {...base(size)} {...p}><path d="M9 18h6M10 21h4M8.5 15a6 6 0 1 1 7 0c-.6.5-.9 1.100-1 2h-5c-.1-.9-.4-1.500-1-2z" /></svg>
+);
+export const IconAbove = ({ size, ...p }: P) => (
+  <svg {...base(size)} {...p}><path d="M2.5 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z" /><circle cx="12" cy="12" r="2.800" /></svg>
+);
+export const IconFly = ({ size, ...p }: P) => (
+  <svg {...base(size)} {...p}><path d="M21 3 3 10.500l7 3.500 3.500 7z" /><path d="M21 3 10 14" /></svg>
+);
+export const IconScoreCard = ({ size, ...p }: P) => (
+  <svg {...base(size)} {...p}><rect x="4" y="3" width="16" height="18" rx="2" /><path d="M4 8.500h16M9.500 8.500V21M14.800 8.500V21M4 14.500h16" /></svg>
+);

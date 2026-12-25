@@ -68,6 +68,10 @@ components/club/   BookingParts (Fact, Legend, Segmented), DatePicker (månedska
                    ShopPage (saldo for alle, klippekort og pakker i lister, filter), MyBookingsPage (Meg → Bookinger og
                    mat og drikke til golfbilen), MePage (gjest/innlogget + «Klubben»: banestatus, Meld fra,
                    meldinger, om klubben)
+components/game/   Banespillet (se «Banen i 3D»): scene.ts er 3D-motoren (three.js), resten er sidene oppå
+lib/domain/course/ Banespillet uten React: banen, ballflukt, forslag, runden, golfbilen og forholdene (med tester)
+lib/game/          Henter banefilene, og husker runden på telefonen
+scripts/build-course.py Pakker en 3D-modell av en bane til public/bane3d/<bane>
 components/demo/   /demo: iPhone-ramme + panel
 supabase/migrations/ Datamodellen med RLS (demoen bruker den ikke)
 public/brand/      Clubkey- og SafeGolf-logoene
@@ -153,6 +157,11 @@ supabase/functions/clubkey-betaling/    Betaling med Stripe Connect (Edge Functi
   `clubkey-konto`; lagt ut 24.12.2026). SafeGolf-rammen får dem i en egen melding (`numbersMessage`), bare tall,
   aldri sammen med nøkkelen til runden, og SafeGolf sender dem aldri til en server. Der brukes de i «Simuler slag» og til «kan du slå»: lengste kølle med
   rull pluss 10 %. SafeGolf legger på GPS-feil, medvind, nedoverbakke og tynn luft (`lib/hull/sikkerhet.ts` der, bare Golf Test). Uten tall gjelder 250 meter, og uten driver aldri mindre enn 250.
+- **Banen i 3D** (`/[klubb]/info/spill`, `GamePage`): spill banen med egne lengder fra TrackMan (ellers vanlige lengder), eller kjør fritt rundt i golfbil.
+  Bare klubber med `course3d` i konfigurasjonen, foreløpig bare `haugaland-test` (test i clubs.test.ts). Været er det som er nå fra Yr, eller det spilleren
+  velger, og det påvirker slagene. «Tips» viser hvordan hullet bør spilles (`plan.ts`). Fysikken er en tilnærming (`shot.ts`): sprett, rull og vind er
+  tilpasset vanlige tall, og flaggene er ikke de ekte plasseringene. Alt skjer på telefonen, ingenting sendes. three.js lastes bare på denne siden.
+  Ny bane: `python3 -I scripts/build-course.py <bane3d-mappen i portal-syntriq> <nøkkel> <mappe>`, og skriv kildene i `public/bane3d/KILDER.md`.
 - **Nødfunksjon i SafeGolf** (app-safegolf og safegolf-portal, SQL-en kjørt 24.12.2026, bare med `golf_clubkey`): «Ring 113», møtepunkt og hjertestartere, og
   alarm til klubben med åpningstider. Appen varsler ALDRI 113. Alt om en alarm slettes senest etter 24 timer. Gjenstår: leverandør av SMS og oppringning
   (eieren velger), varsel til spillere i nærheten (trenger push), og juridisk kontroll av `docs/nodfunksjon-personvern.md` i safegolf-portal.

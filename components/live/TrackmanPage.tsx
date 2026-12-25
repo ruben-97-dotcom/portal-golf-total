@@ -40,7 +40,8 @@ export function TrackmanPage() {
   const s = useT().live.trackman;
   const data = useTrackman();
   const account = useAccount();
-  const fromSafeGolf = useSearchParams().get("fra") === "safegolf";
+  const from = useSearchParams().get("fra");
+  const back = from === "safegolf" ? "safegolf" : from === "spill" && club.course3d ? "info/spill" : "meg";
   const [open, setOpen] = useState<string | null>(null);
   const [unit, setUnit] = useState<SpeedUnit>("mph");
   useEffect(() => {
@@ -54,7 +55,7 @@ export function TrackmanPage() {
     setOpen(null);
   };
   return (
-    <LivePage title={s.title} lead={s.lead} back={`/${club.slug}/${fromSafeGolf ? "safegolf" : "meg"}`} bottom="nav">
+    <LivePage title={s.title} lead={s.lead} back={`/${club.slug}/${back}`} bottom="nav">
       <Note>{s.use}</Note>
       {Object.keys(bag).length > 0 && !bag.D && <Note>{s.driver}</Note>}
       <GlassCard className="px-3.5">

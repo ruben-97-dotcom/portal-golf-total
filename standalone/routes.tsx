@@ -88,6 +88,7 @@ function resolveLive(section?: string, sub?: string): ReactNode {
   if (section === "baller") return <LiveBallsPage />;
   if (section === "kurs") return <LiveCoursePage />;
   if (section === "meg") return sub === "bookinger" ? <LiveBookingsPage /> : sub === "trackman" ? <TrackmanPage /> : <LiveMePage />;
+  // Banespillet (/info/spill) trenger filene i public/bane3d og er ikke med i demofilen.
   if (section === "info") return <InfoPage />;
   if (section === "ovelser") return <TrainingPage />;
   if (section === "logg-inn") return <LoginPage />;

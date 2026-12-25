@@ -22,6 +22,7 @@ describe("klubbkonfigurasjonen", () => {
 
   it("holder testkunden for Haugaland adskilt fra den ekte klubben", () => {
     expect(findClub("haugaland")?.syntriq).toBeUndefined();
+    expect(CLUBS.filter((c) => c.course3d).map((c) => c.slug)).toEqual(["haugaland-test"]);
     expect(findClub("haugaland-test")).toMatchObject({ test: true, syntriq: { slug: "haugaland-test" } });
   });
 

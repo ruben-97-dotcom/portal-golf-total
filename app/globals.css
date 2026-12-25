@@ -46,6 +46,8 @@
   --ck-headwind: #ff9c8a;
   --ck-vipps: #ff5b24;
   --ck-sun: #ffd54a;
+  /* Vann på kartene i banespillet. */
+  --ck-water: #2f6f96;
   /* Mørk reserveflate når et bilde mangler. */
   --ck-fallback: #1a231e;
   --ck-ball-edge: #c9d1cc;
@@ -202,6 +204,13 @@
 @keyframes rise { from { opacity: 0; transform: translateY(8px) } to { opacity: 1; transform: none } }
 /* Baller som faller fra ballmaskinen ned i kurven (hentesiden for rangeballer). */
 @keyframes drop { from { opacity: 0; transform: translateY(-6px) } 20% { opacity: 1 } to { opacity: 0.2; transform: translateY(46px) } }
+
+/* Glideren i banespillet: tykk linje, stor knapp, og hele raden kan trykkes på. */
+.ck-slider { appearance: none; -webkit-appearance: none; width: 100%; height: 44px; margin: 0; background: transparent; cursor: pointer; touch-action: pan-y; }
+.ck-slider::-webkit-slider-runnable-track { height: 8px; border-radius: 4px; background: linear-gradient(90deg, var(--sg-signal) var(--at), var(--ck-glass-border) var(--at)); }
+.ck-slider::-moz-range-track { height: 8px; border-radius: 4px; background: linear-gradient(90deg, var(--sg-signal) var(--at), var(--ck-glass-border) var(--at)); }
+.ck-slider::-webkit-slider-thumb { appearance: none; -webkit-appearance: none; width: 28px; height: 28px; margin-top: -10px; border-radius: 50%; background: var(--ck-white); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4); }
+.ck-slider::-moz-range-thumb { width: 28px; height: 28px; border: 0; border-radius: 50%; background: var(--ck-white); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4); }
 
 @utility tabular { font-variant-numeric: tabular-nums; }
 @utility tight { letter-spacing: -0.02em; }

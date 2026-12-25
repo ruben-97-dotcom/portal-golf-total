@@ -23,6 +23,7 @@ export const haugalandTest: ClubConfig = {
     safegolf: true,
     modules: { simulator: true, golfbil: true, scooter: false, protime: true, startid: false, ballmaskin: true, kurs: true, butikk: false, feilmelding: false },
   },
+  course3d: "haugaland",
   test: true,
   syntriq: { slug: "haugaland-test", safegolfApp: "https://app.safegolf.no/haugaland-test" },
 };
