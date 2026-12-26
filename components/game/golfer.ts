@@ -33,17 +33,24 @@ export class Golfer {
   /** Høydene under føttene, regnet fra ballen. */
   private feet: [number, number] = [0, 0];
   private hit: (() => void) | null = null;
+  /** Feilen som vises på treningssiden: hvor mye kroppen løfter og flytter seg, i meter. */
+  private lift = 0;
+  private sway = 0;
+  /** Der hodet, hendene og køllehodet er nå. */
+  readonly headAt = v3(0, 0, 0);
+  readonly handsAt = v3(0, 0, 0);
+  readonly tipAt = v3(0, 0, 0);
 
   constructor() {
     const mat = (color: number) => new THREE.MeshLambertMaterial({ color });
     const [shirt, trousers, skin, shoe, cap, steel, dark, glove] = [mat(GOLFER.shirt), mat(GOLFER.trousers), mat(GOLFER.skin), mat(GOLFER.shoe), mat(GOLFER.cap), mat(GOLFER.steel), mat(GOLFER.dark), mat(GOLFER.glove)];
     const limb = (name: string, m: THREE.Material, r: number, end = r) => {
-      const mesh = new THREE.Mesh(new THREE.CylinderGeometry(end, r, 1, 14, 1), m);
+      const mesh = new THREE.Mesh(new THREE.CylinderGeometry(end, r, 1, 28, 1), m);
       this.limbs[name] = { mesh, r };
       this.group.add(mesh);
     };
     const ball = (name: string, m: THREE.Material, r: number, y = 1) => {
-      const mesh = new THREE.Mesh(new THREE.SphereGeometry(r, 16, 12).scale(1, y, 1), m);
+      const mesh = new THREE.Mesh(new THREE.SphereGeometry(r, 28, 20).scale(1, y, 1), m);
       this.limbs[name] = { mesh, r };
       this.group.add(mesh);
     };
@@ -51,6 +58,7 @@ export class Golfer {
     limb("waist", shirt, 0.15, 0.155);
     ball("top", shirt, 0.19, 0.62);
     ball("hips", trousers, 0.168, 0.8);
+    limb("belt", dark, 0.172, 0.166);
     limb("neck", skin, 0.055);
     for (const s of ["L", "R"]) {
       limb(`thigh${s}`, trousers, 0.07, 0.092);
@@ -107,6 +115,15 @@ export class Golfer {
     if (this.t >= 0 && this.t < IMPACT) this.t = IMPACT;
   }
 
+  /** Stiller figuren i ett bestemt øyeblikk av svingen (treningssiden). Vinkelen er den samme som i `pose`. */
+  show(o: { putt: boolean; arms: number; down: number; lift: number; sway: number }) {
+    this.putt = o.putt;
+    this.lift = o.lift;
+    this.sway = o.sway;
+    this.shade.position.set(this.stand().hip.x - 0.03, 0.03, -0.12);
+    this.pose(o.arms, o.down);
+  }
+
   update(dt: number) {
     if (!this.group.visible && !this.hit) return;
     if (this.t < 0) {
@@ -150,7 +167,10 @@ export class Golfer {
     hip.x += 0.1 * after;
     chest.z += -0.12 * after + 0.04 * before;
     chest.x += -0.16 * after;
-    chest.y += 0.1 * after;
+    chest.y += 0.1 * after + this.lift;
+    hip.y += this.lift * 0.35;
+    chest.z += this.sway;
+    hip.z += this.sway * 0.55;
     const turn = clamp(a * 0.62, -1.5, 1.75);
     const hipTurn = turn * (a < 0 ? 0.42 : 0.85) + (a < 0 ? down * 0.35 : 0);
     const side = (r: number, w: number) => v3(-Math.sin(r) * w, 0, -Math.cos(r) * w);
@@ -188,10 +208,14 @@ export class Golfer {
     this.at("top", chest);
     this.limbs.top!.mesh.rotation.set(0, turn, 0);
     this.at("hips", hip);
+    this.limb("belt", hip.clone().lerp(chest, 0.05), hip.clone().lerp(chest, 0.15));
     const up = chest.clone().sub(hip).normalize();
     const headAt = chest.clone().addScaledVector(up, 0.17).add(v3(0.05, 0.13, 0));
     this.limb("neck", chest, headAt);
     this.head.position.copy(headAt);
+    this.headAt.copy(headAt);
+    this.handsAt.copy(hands);
+    this.tipAt.copy(tip);
     // Blikket er på ballen til den er på vei, så følger det etter.
     this.head.rotation.set(0, 0, 0);
     this.head.rotation.order = "YXZ";

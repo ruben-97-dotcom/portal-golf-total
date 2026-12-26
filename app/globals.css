@@ -43,6 +43,9 @@
   --ck-on-white: #111111;
   --ck-on-white-muted: #5b6068;
   --ck-warn: #ffc857;
+  /* 3D-øvelsene: lyset bak figuren, og «vanlig feil». */
+  --coach-glow: #1f4a39;
+  --coach-bad: #ff8a78;
   --ck-headwind: #ff9c8a;
   --ck-vipps: #ff5b24;
   --ck-sun: #ffd54a;
@@ -167,6 +170,7 @@
   --color-sg-signal: var(--sg-signal);
   --color-sg-signal-soft: var(--sg-signal-soft);
   --color-sg-signal-tint: var(--sg-signal-tint);
+  --color-coach-bad: var(--coach-bad);
   --color-sg-text: var(--sg-text);
   --color-sg-text-muted: var(--sg-text-muted);
   --color-sg-pill-text: var(--sg-signal-soft);

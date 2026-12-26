@@ -33,6 +33,8 @@ const shims = {
   setup(b) {
     b.onResolve({ filter: /^next\/navigation$/ }, () => ({ path: join(ROOT, "standalone/navigation.ts") }));
     b.onResolve({ filter: /^next\/link$/ }, () => ({ path: join(ROOT, "standalone/link.tsx") }));
+    // 3D-øvelsene og kameratreneren trenger data fra portalen, og er ikke med i demofilen.
+    b.onResolve({ filter: /^(\.\/stage|@\/lib\/coach\/pose)$/ }, () => ({ path: "empty-js", namespace: "empty" }));
     b.onResolve({ filter: /\.css$/ }, () => ({ path: "empty-css", namespace: "empty" }));
     b.onLoad({ filter: /.*/, namespace: "empty" }, () => ({ contents: "", loader: "js" }));
   },

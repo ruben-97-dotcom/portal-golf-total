@@ -1,4 +1,6 @@
 /** Det proen deler med eleven: øvelser med video, svingvideo med tegning, hva man jobber med nå, og notatene til eleven. Aldri de interne notatene. */
+import { LIMITS } from "./coach";
+import { isMovement, type Movement } from "./movement";
 import type { EpochMs } from "./types";
 
 export type ShapeKind = "strek" | "sirkel" | "pil" | "fri";
@@ -19,6 +21,10 @@ export interface Exercise {
   amount: string;
   message: string;
   video: string | null;
+  /** Bevegelsen proen har valgt: vises i 3D, og treneren i kameraet kan følge den. */
+  movement: Movement | null;
+  /** Så mange gode forsøk før treneren går videre. */
+  goal: number;
   timesTrained: number;
   doneToday: boolean;
 }
@@ -69,7 +75,7 @@ export function parseTraining(raw: unknown): Training {
     focus: list(t.fokus).map((f) => ({ pro: str(f.pro), text: str(f.tekst) })),
     exercises: list(t.ovelser).map((o) => ({
       id: str(o.id), studentId: str(o.elev), pro: str(o.pro), title: str(o.tittel), text: str(o.tekst), amount: str(o.mengde), message: str(o.beskjed),
-      video: video(o.url), timesTrained: num(o.trent), doneToday: o.i_dag === true,
+      video: video(o.url), movement: isMovement(o.bevegelse) ? o.bevegelse : null, goal: Math.min(Math.max(Math.round(num(o.gode)), 0), 30) || LIMITS.goal, timesTrained: num(o.trent), doneToday: o.i_dag === true,
     })),
     swings: list(t.svinger).map((s) => ({
       id: str(s.id), pro: str(s.pro), text: str(s.tekst), video: video(s.url), at: num(s.tidspunkt), date: Date.parse(str(s.tid)) || null,

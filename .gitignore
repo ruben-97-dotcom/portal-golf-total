@@ -10,3 +10,4 @@ certificates/
 coverage/
 out-demo/
 skjermbilder/*.zip
+/public/pose/vision_wasm_internal.*

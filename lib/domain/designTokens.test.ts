@@ -60,6 +60,7 @@ describe("design-tokens", () => {
       expect(contrastRatio(over(tok("--ck-muted"), surface), surface)).toBeGreaterThanOrEqual(MIN_TEXT_CONTRAST);
       expect(contrastRatio(tok("--sg-signal-soft"), surface)).toBeGreaterThanOrEqual(MIN_TEXT_CONTRAST);
       expect(contrastRatio(tok("--ck-headwind"), surface)).toBeGreaterThanOrEqual(MIN_TEXT_CONTRAST);
+      expect(contrastRatio(tok("--coach-bad"), surface)).toBeGreaterThanOrEqual(MIN_TEXT_CONTRAST);
     }
   });
 

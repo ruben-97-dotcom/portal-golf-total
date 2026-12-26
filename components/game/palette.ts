@@ -48,3 +48,5 @@ export const BURST = { grass: 0x7fae4c, sand: 0xe6d3a0, water: 0xe8f4fa } as con
 /** Utslagene bakfra: hvit, gul, blå og rød. */
 export const TEE_PAINT = [0xffffff, 0xffd54a, 0x3d7bd9, 0xe2574c] as const;
 export const teeCss = (i: number) => `#${(TEE_PAINT[i] ?? 0xffffff).toString(16).padStart(6, "0")}`;
+/** Hjelpelinjene på treningssiden: riktig, feil, og veien hendene går. */
+export const COACH = { good: 0x5fe3a1, bad: 0xff6b57, path: 0xffffff, turf: 0x2f6b45, turfEdge: 0x1c4a31, back: 0x12352a, sun: 0xfff3dc, sky: 0xcfe6da, ground: 0x24503a } as const;
