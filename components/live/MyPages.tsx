@@ -23,7 +23,7 @@ import { MyClubs } from "./MyClubs";
 import { ChangePickup } from "./PickupTime";
 import { OrderFeedbackForm, useOrderFeedback } from "./OrderFeedback";
 import { TrackmanRow } from "./TrackmanPage";
-import { TrainingRow } from "./TrainingPage";
+import { LessonsRow } from "./TrainingPage";
 import { bookingWhen, LivePage, LoadGate, Note, PayButton, PickupNumber, useLoad } from "./parts";
 
 /**
@@ -179,7 +179,7 @@ export function LiveMePage() {
         <GlassCard className="px-3.5">
           <GlassRow href={`/${club.slug}/meg/bookinger`} icon={IconCalendar} title={s.mine} sub={account ? s.mineAccount : s.mineSub} last />
         </GlassCard>
-        <TrainingRow />
+        <LessonsRow />
         <TrackmanRow />
         <GlassCard className="flex flex-col items-start gap-2 p-4 text-[14px]">
           <h2 className="m-0 text-[17px] font-semibold">{s.details}</h2>

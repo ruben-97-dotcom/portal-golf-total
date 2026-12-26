@@ -312,6 +312,9 @@ Etter Stripe-oppsettet, avtalt med eieren (som ser over rapportene før noen klu
   egen kode, og har elever, notater, svingvideo med tegning og øvelser (`db/golf-oppfolging-*.sql`, `api/_lib/ovelser-handler.js`). Eleven ser
   det som er delt, på `/[klubb]/ovelser` (`TrainingPage`, `lib/domain/training.ts`), med inngang fra Meg og Rangeballer når det finnes noe. Tilgangen er
   nøkkelen til en protime booket i appen, og proen knytter selv timen til eleven. **Proens notater og videoer som ikke er delt, skal aldri ut i appen.**
+  Proen har to slags notater i hver sin tabell: interne (`golf_pro_notater`) og til eleven (`golf_pro_elevnotater`, det eneste `clubkey_ovelser` leser). Meg har
+  alltid raden «Protimer» når klubben har protimer. Testkundene kan ha en oppdiktet eksempelelev (`eksempel`), som vises uten booking og bare hos demokunder
+  (Gavin hos Haugaland Golfklubb Test, `db/haugaland-test-gavin-2026-12-26.sql` i portal-syntriq).
   Tegningen lagres som figurer (0–1) og må tegnes likt i `shapePath` og i portalens `protimer.js`.
 - **Kamera og lyd på øvelsene (ses på senere, ikke bygg):** mobilen filmer, sier fra i AirPods eller høyttaler om øvelsen gjøres riktig, og går
   videre til neste. Bygger på øvelsene over. Prøv først på få, enkle øvelser (repetisjoner, tempo, holdning, hodet i ro): å bedømme hele

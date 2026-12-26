@@ -117,8 +117,9 @@ export interface PortalService {
   mine(portalSlug: string): Promise<PortalBooking[] | null>;
   /** Avbestill. Er bookingen betalt, betales pengene tilbake. */
   cancel(portalSlug: string, booking: PortalBooking): Promise<void>;
-  /** Øvelser, svingvideo og «dette jobber du med nå» fra proen. Aldri proens notater. */
-  training(portalSlug: string): Promise<Training>;
+  /** Øvelser, svingvideo og «dette jobber du med nå» fra proen, og notatene til eleven. Aldri de interne notatene.
+   *  `example`: testklubbene har en oppdiktet elev i portalen, som vises også uten en booket time. */
+  training(portalSlug: string, example?: boolean): Promise<Training>;
   /** Ferdig med øvelsen i dag. Proen ser det. */
   trained(portalSlug: string, exercise: Exercise): Promise<void>;
   paymentMode(portalSlug: string): Promise<PaymentMode>;

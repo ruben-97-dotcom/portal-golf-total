@@ -1,4 +1,4 @@
-/** Det proen deler med eleven: øvelser med video, svingvideo med tegning, og hva man jobber med nå. Aldri proens notater. */
+/** Det proen deler med eleven: øvelser med video, svingvideo med tegning, hva man jobber med nå, og notatene til eleven. Aldri de interne notatene. */
 import type { EpochMs } from "./types";
 
 export type ShapeKind = "strek" | "sirkel" | "pil" | "fri";
@@ -32,14 +32,22 @@ export interface SwingVideo {
   at: number;
   date: EpochMs | null;
 }
+/** Et notat proen har skrevet til eleven. De interne notatene ligger et annet sted i portalen og kommer aldri hit. */
+export interface ProNote {
+  id: string;
+  pro: string;
+  text: string;
+  date: EpochMs | null;
+}
 export interface Training {
+  notes: ProNote[];
   focus: { pro: string; text: string }[];
   exercises: Exercise[];
   swings: SwingVideo[];
 }
 
-export const NO_TRAINING: Training = { focus: [], exercises: [], swings: [] };
-export const hasTraining = (t: Training) => t.focus.length + t.exercises.length + t.swings.length > 0;
+export const NO_TRAINING: Training = { notes: [], focus: [], exercises: [], swings: [] };
+export const hasTraining = (t: Training) => t.notes.length + t.focus.length + t.exercises.length + t.swings.length > 0;
 
 const obj = (v: unknown): Record<string, unknown> => (v !== null && typeof v === "object" ? (v as Record<string, unknown>) : {});
 const list = (v: unknown) => (Array.isArray(v) ? v.map(obj) : []);
@@ -57,6 +65,7 @@ function parseShape(s: Record<string, unknown>): Shape[] {
 export function parseTraining(raw: unknown): Training {
   const t = obj(raw);
   return {
+    notes: list(t.notater).filter((n) => str(n.tekst)).map((n) => ({ id: str(n.id), pro: str(n.pro), text: str(n.tekst), date: Date.parse(str(n.tid)) || null })),
     focus: list(t.fokus).map((f) => ({ pro: str(f.pro), text: str(f.tekst) })),
     exercises: list(t.ovelser).map((o) => ({
       id: str(o.id), studentId: str(o.elev), pro: str(o.pro), title: str(o.tittel), text: str(o.tekst), amount: str(o.mengde), message: str(o.beskjed),

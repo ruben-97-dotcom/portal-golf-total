@@ -14,6 +14,13 @@ it("tolker øvelser, fokus og svingvideo, og slipper aldri inn annet enn nettadr
   expect(hasTraining(t)).toBe(true);
 });
 
+it("viser notatet til eleven, og tar aldri med noe internt om det skulle stå i svaret", () => {
+  const t = parseTraining({ notater: [{ id: "n", pro: "Gavin", tekst: "Bra time", tid: "2026-12-26T10:00:00Z", internt: "Hemmelig" }], interne: [{ tekst: "Hemmelig" }] });
+  expect(t.notes).toEqual([{ id: "n", pro: "Gavin", text: "Bra time", date: Date.UTC(2026, 11, 26, 10) }]);
+  expect(hasTraining(t)).toBe(true);
+  expect(JSON.stringify(t)).not.toContain("Hemmelig");
+});
+
 it("tåler tomt og rart svar", () => {
   expect(parseTraining(null)).toEqual(NO_TRAINING);
   expect(hasTraining(parseTraining({ ovelser: "x" }))).toBe(false);

@@ -157,10 +157,10 @@ export class SyntriqPortalService implements PortalService {
     if (!r?.ok) throw r?.error ? new BookingRejected(r.error) : new PortalUnavailable("avbestill");
   }
 
-  /** Øvelsene og svingvideoene proen har delt. Bare den som har booket en protime på telefonen, kan ha noe her. */
-  async training(slug: string): Promise<Training> {
+  /** Øvelsene og svingvideoene proen har delt. Bare den som har booket en protime på telefonen, kan ha noe her (og testklubbene, som har et eksempel). */
+  async training(slug: string, example = false): Promise<Training> {
     const nokler = this.receipts(slug);
-    if (!nokler.length) return NO_TRAINING;
+    if (!nokler.length && !example) return NO_TRAINING;
     const r = await this.trainingApi({ fn: "mine", slug, nokler });
     if (r.ok === true) return parseTraining(r);
     if (r.feil !== undefined) throw new PortalUnavailable("ovelser");

@@ -6,25 +6,27 @@ import { GlassRow } from "@/components/ui/GlassRow";
 import { IconCheck, IconCoach } from "@/components/ui/icons";
 import { PillButton, PillLink } from "@/components/ui/PillButton";
 import { SectionHeader } from "@/components/ui/SectionHeader";
-import { hasTraining, type Exercise } from "@/lib/domain/training";
+import { hasTraining, NO_TRAINING, type Exercise } from "@/lib/domain/training";
+import type { ClubConfig } from "@/lib/domain/types";
+import { formatDate } from "@/lib/format";
 import { fmt } from "@/lib/i18n";
 import { useT } from "@/lib/i18n/useT";
 import { getServices } from "@/lib/services";
 import { LivePage, LoadGate, Note, useLoad } from "./parts";
 import { SwingPlayer } from "./SwingPlayer";
 
-const load = async (slug: string) => {
+const load = async (club: ClubConfig) => {
   await getServices().account.sync();
-  return getServices().portal.training(slug);
+  return getServices().portal.training(club.syntriq!.slug, club.test === true);
 };
 /** Første bilde i videoen vises før den spilles av (iPhone viser ellers en svart flate). */
 const poster = (url: string) => `${url}#t=0.1`;
 
-/** Inngangen til øvelsene på Meg og ved rangeballene. Vises bare når proen har delt noe. */
+/** Inngangen til øvelsene ved rangeballene. Vises bare når proen har delt noe. */
 export function TrainingRow() {
   const club = useClub();
   const s = useT().live.training;
-  const [loaded] = useLoad(club.syntriq!.slug, () => load(club.syntriq!.slug));
+  const [loaded] = useLoad(club.syntriq!.slug, () => load(club));
   if (loaded.state !== "ready" || !hasTraining(loaded.data)) return null;
   const n = loaded.data.exercises.length;
   return (
@@ -34,12 +36,29 @@ export function TrainingRow() {
   );
 }
 
-/** Øvelsene fra proen: hva man jobber med nå, svingvideo med tegning, og en trening som går gjennom øvelsene én om gangen. */
+/** «Protimer» på Meg: ligger der alltid når klubben har protimer, så man finner det proen har delt. */
+export function LessonsRow() {
+  const club = useClub();
+  const s = useT().live.training;
+  const [loaded] = useLoad(club.syntriq!.slug, () => load(club));
+  if (!club.features.modules.protime) return null;
+  const t = loaded.state === "ready" ? loaded.data : NO_TRAINING;
+  const count = (n: number, one: string, some: string) => (n === 0 ? [] : [n === 1 ? one : fmt(some, { n })]);
+  const sub = [...count(t.notes.length, s.notesOne, s.notesSome), ...count(t.exercises.length, s.exercisesOne, s.exercisesSome)].join(" · ");
+  return (
+    <GlassCard className="px-3.5">
+      <GlassRow href={`/${club.slug}/ovelser`} icon={IconCoach} title={s.meRow} sub={sub || s.meRowNone} last />
+    </GlassCard>
+  );
+}
+
+/** Det proen har delt: notater, hva man jobber med nå, svingvideo med tegning, og en trening som går gjennom øvelsene én om gangen. */
 export function TrainingPage() {
   const club = useClub();
   const slug = club.syntriq!.slug;
-  const s = useT().live.training;
-  const [loaded, reload] = useLoad(slug, () => load(slug));
+  const { live, common } = useT();
+  const s = live.training;
+  const [loaded, reload] = useLoad(slug, () => load(club));
   const [session, setSession] = useState<{ list: Exercise[]; from: number } | null>(null);
   return (
     <>
@@ -53,6 +72,15 @@ export function TrainingPage() {
               </>
             ) : (
               <>
+                {t.notes.map((n) => (
+                  <GlassCard key={n.id} as="article" className="flex flex-col gap-2 p-4">
+                    <span className="flex items-baseline justify-between gap-3">
+                      <h2 className="m-0 text-[17px] font-semibold">{fmt(s.note, { pro: n.pro })}</h2>
+                      {n.date !== null && <span className="flex-none text-[13px] text-muted">{formatDate(new Date(n.date), getServices().clock.now(), common)}</span>}
+                    </span>
+                    <p className="m-0 text-[15px] whitespace-pre-line">{n.text}</p>
+                  </GlassCard>
+                ))}
                 {t.focus.map((f) => (
                   <GlassCard key={f.pro + f.text} as="section" className="flex flex-col gap-1 p-4">
                     <h2 className="m-0 text-[13px] font-semibold text-muted">{s.focus}</h2>
@@ -62,6 +90,7 @@ export function TrainingPage() {
                 ))}
                 {t.exercises.length > 0 && (
                   <>
+                    <SectionHeader title={s.exercises} className="mt-2" />
                     <PillButton variant="green" size="lg" onClick={() => setSession({ list: t.exercises, from: 0 })}>{s.start}</PillButton>
                     <span className="-mt-1 text-center text-[13px] text-muted">{t.exercises.length === 1 ? s.startOne : fmt(s.startSub, { n: t.exercises.length })}</span>
                     {t.exercises.map((e, i) => (
@@ -91,6 +120,7 @@ export function TrainingPage() {
                     <span className="text-[13px] text-muted">{fmt(s.from, { pro: v.pro })}</span>
                   </GlassCard>
                 ))}
+                {club.features.modules.protime && <PillLink href={`/${club.slug}/book/protime`} variant="glass" className="mt-2 self-start">{s.book}</PillLink>}
               </>
             )
           }
