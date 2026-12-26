@@ -327,7 +327,9 @@ Etter Stripe-oppsettet, avtalt med eieren (som ser over rapportene før noen klu
   `aiTrainer.test.ts`). Anthropic kan beholde det i 30 dager. Skilt fra kameraet på øvelsene, der bildet ALDRI forlater telefonen. Betales per analyse eller med abonnement på klubbens Stripe-konto
   (`supabase/syntriq/clubkey-ai-trener-2026-12-26.sql`, handlingene `ai`, `ai-abo`, `ai-sjekk`, `ai-si-opp` og `abonnementer` i `clubkey-betaling`). En analyse som ikke ble noe av, er ikke
   brukt. Prisen og veiledningen fra proen settes i kundeportalen (Protimer → AI-trener, `db/golf-ai-trener-2026-12-26.sql`), bak `golf_clubkey` og av fra start. Rekkefølge: `clubkey-ai-trener`,
-  `golf-ai-trener`, `clubkey-betaling`, portalen, så appen. Kjøp er skjult i Capacitor-appen: App Store og Google Play krever egne kjøp for slikt. **Før en ekte klubb åpner den:**
+  `golf-ai-trener`, `clubkey-betaling`, portalen, så appen. SQL-en og `clubkey-betaling` er lagt ut 26.12.2026; siden i
+  kundeportalen venter på at PR-en i portal-syntriq slås sammen. Kjøp er skjult i Capacitor-appen: App Store krever Apples eget kjøp for digitale abonnementer (booking, baller, mat og
+  protimer kan betales med Stripe). Kjøpt på nettsiden kan det brukes i appen, men da må det også kunne kjøpes der. Bygges sammen med App Store-appen (sjekket hos Apple 26.12.2026). **Før en ekte klubb åpner den:**
   personvernerklæring, databehandleravtale, vilkår med angrerett, og prøving med en pro.
 - **Lære av proene (avtalt retning, ikke bygd):** AI-en følger veiledningen proen skriver. Notater og videoer av elever brukes aldri til AI uten eget, frivillig ja fra både eleven og proen.
 - **Utsatt oppsett av Google og Apple (eieren gjør det):** Google: OAuth-klient (Web application) med returadressen
