@@ -183,7 +183,7 @@ export function LiveMePage() {
         </GlassCard>
         <AiTrainerRow />
         <LessonsRow />
-        <CourseMapRow clubSlug={club.slug} />
+        <CourseMapRow href={`/${club.slug}/meg/baner`} />
         <TrackmanRow />
         <GlassCard className="flex flex-col items-start gap-2 p-4 text-[14px]">
           <h2 className="m-0 text-[17px] font-semibold">{s.details}</h2>

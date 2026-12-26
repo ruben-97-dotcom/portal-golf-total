@@ -349,8 +349,8 @@ Etter Stripe-oppsettet, avtalt med eieren (som ser over rapportene før noen klu
   Kjøp er skjult i Capacitor-appen: App Store krever Apples eget kjøp for digitale abonnementer (booking, baller, mat og protimer kan betales med Stripe). Kjøpt på nettsiden kan det brukes i
   appen, men da må det også kunne kjøpes der. Bygges sammen med App Store-appen (sjekket hos Apple 26.12.2026). **Før den åpnes for ekte klubber:** Clubkey sin egen Stripe-konto på kunden
   `clubkey`, personvernerklæring, databehandleravtale, vilkår med angrerett, og prøving med en pro.
-- **Mine baner** (`/[klubb]/meg/baner`, `CourseMapPage`, `NorwayMap`, `lib/domain/courseMap.ts`, `config/norway/`): skrapekart over 164 norske golfbaner fra OpenStreetMap (ODbL, kilden må stå
-  på siden). Bare hos koblede klubber foreløpig. Man skraper selv, eller banen skrapes når SafeGolf sier «spilt» (`safegolf:spilt`: tre ulike hull samme dag, `lib/hull/spilt.ts` der; uten hull,
+- **Mine baner** (`/[klubb]/meg/baner`, og `/baner` fra menyen og Meg på forsiden, `CourseMapPage`, `NorwayMap`, `lib/domain/courseMap.ts`, `config/norway/`): skrapekart over 164 norske golfbaner fra OpenStreetMap (ODbL, kilden må stå
+  på siden). På forsiden for alle; inne i en klubb bare hos koblede klubber foreløpig. Man skraper selv, eller banen skrapes når SafeGolf sier «spilt» (`safegolf:spilt`: tre ulike hull samme dag, `lib/hull/spilt.ts` der; uten hull,
   tid eller sted). Hos testkundene holder det å åpne tre hull. `courseId` på klubben sier hvilken bane det er. **Ligger bare på telefonen**, aldri i kontoen og aldri sammen med
   posisjonen (test i `courseMap.test.ts`). `id` på en bane endres aldri.
   Kartet fyller hele skjermen, uten bunnmeny. Det tegnes rett på et lerret utenom React (`Chart` i `NorwayMap.tsx`), så det følger fingeren: ikke legg uskarphet (`glass`) over det, og ikke la
@@ -403,7 +403,7 @@ Etter Stripe-oppsettet, avtalt med eieren (som ser over rapportene før noen klu
   **Må dobbeltsjekkes med regnskapsfører før en ekte klubb betaler gebyr:** mva på gebyrene til Syntriq og Stripe, og kontoene 1920 og 7770.
 
 **Forsiden før man går inn i en klubb** (`components/picker/`, `HomeShell` har menyen): Klubber (`/?velg=1`), Spill (`/spill`: velg hva, så hvor),
-Turneringer (`/turneringer`) og Meg (`/meg`: bookingene fra alle koblede klubber). Har man valgt klubb, åpner `/` den rett. Turneringene er eksempler
+Turneringer (`/turneringer`) og Mine baner (`/baner`, hele skjermen). Meg (`/meg`: bookingene fra alle koblede klubber, og Mine baner) er en sirkel øverst til høyre. Har man valgt klubb, åpner `/` den rett. Turneringene er eksempler
 (`lib/preview/tournaments.ts`) hos oppdiktede klubber og Golf Test; det neste er at klubbene legger dem inn i portalen (bak `golf_clubkey`), med påmelding.
 Posisjonen (`usePosition`) er bare i minnet og sendes ikke noe sted.
 

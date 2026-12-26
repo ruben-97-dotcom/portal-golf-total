@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useClub } from "@/components/club/ClubContext";
 import { DemoBadge } from "@/components/ui/DemoBadge";
@@ -22,19 +23,28 @@ const MAX_HITS = 12;
 const FLOAT = "border border-tabbar-border bg-map-float shadow-tabbar";
 
 /** Inngangen på Meg, både i klubben og på forsiden. */
-export function CourseMapRow({ clubSlug }: { clubSlug: string }) {
+export function CourseMapRow({ href }: { href: string }) {
   const s = useT().live.courseMap;
   const n = usePlayedCourses()?.length ?? 0;
   return (
     <GlassCard className="px-3.5">
-      <GlassRow href={`/${clubSlug}/meg/baner`} icon={IconFlag} title={s.row} sub={n === 0 ? s.rowNone : fmt(s.rowSome, { n, total: NORWAY_COURSES.length })} last />
+      <GlassRow href={href} icon={IconFlag} title={s.row} sub={n === 0 ? s.rowNone : fmt(s.rowSome, { n, total: NORWAY_COURSES.length })} last />
     </GlassCard>
   );
 }
 
-/** Meg → Mine baner: skrapekartet over hele skjermen, med alt annet oppå. Alt ligger bare på telefonen (lib/hooks/usePlayedCourses.ts). */
+/** Meg → Mine baner i klubben. */
 export function CourseMapPage() {
-  const club = useClub();
+  return <CourseMap back={`/${useClub().slug}/meg`} />;
+}
+
+/** Fra menyen på forsiden, eller fra Meg der (?fra=meg). Tilbake går dit man kom fra. */
+export function FrontCourseMapPage() {
+  return <CourseMap back={useSearchParams().get("fra") === "meg" ? "/meg" : "/?velg=1"} />;
+}
+
+/** Skrapekartet over hele skjermen, med alt annet oppå. Alt ligger bare på telefonen (lib/hooks/usePlayedCourses.ts). */
+function CourseMap({ back }: { back: string }) {
   const t = useT();
   const s = t.live.courseMap;
   const stored = usePlayedCourses();
@@ -92,7 +102,7 @@ export function CourseMapPage() {
 
       <div className="pointer-events-none absolute inset-x-0 top-0 mx-auto flex max-w-xl flex-col gap-2.5 *:pointer-events-auto" style={{ paddingTop: "calc(12px + var(--top))" }}>
         <div className="flex items-center gap-2 px-3">
-          <Link href={`/${club.slug}/meg`} aria-label={t.common.back} className={`grid h-12 w-12 flex-none place-items-center rounded-full ${FLOAT}`}>
+          <Link href={back} aria-label={t.common.back} className={`grid h-12 w-12 flex-none place-items-center rounded-full ${FLOAT}`}>
             <IconChevronLeft size={20} strokeWidth={2.2} />
           </Link>
           <label className={`flex h-12 min-w-0 flex-1 items-center gap-2.5 rounded-full px-4 focus-within:border-sg-signal ${FLOAT}`}>

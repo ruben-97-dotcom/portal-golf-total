@@ -25,7 +25,7 @@ import { LiveBallsPage, LiveBookIndex, LiveCartPage, LiveCoursePage, LiveTimePag
 import { LiveBookingsPage, LiveMePage } from "@/components/live/MyPages";
 import { InfoPage } from "@/components/live/InfoPage";
 import { LoginPage } from "@/components/live/LoginPage";
-import { CourseMapPage } from "@/components/live/CourseMapPage";
+import { CourseMapPage, FrontCourseMapPage } from "@/components/live/CourseMapPage";
 import { TrackmanPage } from "@/components/live/TrackmanPage";
 import { AiTrainerPage } from "@/components/aitrainer/AiTrainerPage";
 import { TrainingPage } from "@/components/live/TrainingPage";
@@ -52,6 +52,7 @@ export function resolveRoute(path: string): ReactNode {
   if (slug === "spill") return <PlayPage />;
   if (slug === "turneringer") return <TournamentsPage />;
   if (slug === "meg") return <MyPage />;
+  if (slug === "baner") return <FrontCourseMapPage />;
   const club = findClub(slug);
   if (!club) return <ClubPicker />;
 

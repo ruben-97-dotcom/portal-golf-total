@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { ClubkeyLogo } from "@/components/brand/ClubkeyLogo";
 import { BackButton } from "@/components/ui/BackButton";
 import { DemoBadge } from "@/components/ui/DemoBadge";
-import { IconCalendar, IconCourse, IconLocate, IconTrophy, IconUser } from "@/components/ui/icons";
+import { IconCalendar, IconCourse, IconFlag, IconLocate, IconTrophy, IconUser } from "@/components/ui/icons";
 import { PhotoBackground } from "@/components/ui/PhotoBackground";
 import { locate, usePosition } from "@/lib/hooks/usePosition";
 import { useSelectedClub } from "@/lib/hooks/useServices";
@@ -13,15 +13,16 @@ import { useStatusBar } from "@/lib/hooks/useStatusBar";
 import { useT } from "@/lib/i18n/useT";
 import { getServices } from "@/lib/services";
 
-/** Forsiden før man går inn i en klubb: Klubber · Spill · Turneringer · Meg. ?velg=1 så man ikke sendes rett til klubben sin. */
+/** Forsiden før man går inn i en klubb: Klubber · Spill · Turneringer · Mine baner, og Meg øverst til høyre. ?velg=1 så man ikke sendes rett til klubben sin. */
 const TABS = [
   { id: "clubs", href: "/?velg=1", path: "/", icon: IconCourse },
   { id: "play", href: "/spill", path: "/spill", icon: IconCalendar },
   { id: "tournaments", href: "/turneringer", path: "/turneringer", icon: IconTrophy },
-  { id: "me", href: "/meg", path: "/meg", icon: IconUser },
+  { id: "map", href: "/baner", path: "/baner", icon: IconFlag },
 ] as const;
 
-export function HomeShell({ title, lead, children }: { title: string; lead: string; children: ReactNode }) {
+/** `back` er for Meg, som ikke er en fane: tilbake til forsiden, og ingen knapp til seg selv. */
+export function HomeShell({ title, lead, back, children }: { title: string; lead: string; back?: string; children: ReactNode }) {
   useStatusBar("--ck-bg", "light");
   const t = useT();
   const pathname = usePathname();
@@ -35,10 +36,18 @@ export function HomeShell({ title, lead, children }: { title: string; lead: stri
           <div className="flex h-11 items-center justify-between gap-3">
             <span className="flex items-center gap-3">
               {/* Kom man fra klubben sin, kan man gå tilbake dit. */}
-              {club && <BackButton href={`/${club.slug}`} />}
-              <ClubkeyLogo variant="negativ" height={22} />
+              {back ? <BackButton href={back} /> : club && <BackButton href={`/${club.slug}`} />}
+              {/* På de smaleste telefonene er det ikke plass til både logoen og tilbakeknappen. */}
+              <span className={back || club ? "max-[350px]:hidden" : undefined}><ClubkeyLogo variant="negativ" height={22} /></span>
             </span>
-            <DemoBadge tone="onPhoto" />
+            <span className="flex flex-none items-center gap-2">
+              <DemoBadge tone="onPhoto" />
+              {!back && (
+                <Link href="/meg" aria-label={t.nav.me} className="glass grid h-11 w-11 place-items-center rounded-full transition active:scale-95">
+                  <IconUser size={19} />
+                </Link>
+              )}
+            </span>
           </div>
           <h1 className="mt-5 mb-0 text-[38px] leading-none font-bold headline">{title}</h1>
           <p className="mt-2 mb-5 text-[14px] text-muted">{lead}</p>

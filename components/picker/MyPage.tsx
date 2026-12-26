@@ -45,7 +45,7 @@ export function MyPage() {
   const upcoming = !Array.isArray(rows) || now === undefined ? [] : splitBookings(rows.map((r) => r.booking), now).upcoming.map((b) => rows.find((r) => r.booking === b)!);
   const home = connected.find((c) => c.slug === selected) ?? connected[0];
   return (
-    <HomeShell title={t.nav.me} lead={s.lead}>
+    <HomeShell title={t.nav.me} lead={s.lead} back="/?velg=1">
       <SectionHeader title={s.upcoming} />
       {rows === undefined || now === undefined ? (
         <div className="glass h-[76px] animate-pulse rounded-[22px]" aria-busy />
@@ -73,7 +73,7 @@ export function MyPage() {
           <GlassRow href={account ? `/${home.slug}/meg` : `/${home.slug}/logg-inn`} icon={IconUser} title={account ? account.name || account.email : s.signIn} sub={account ? s.account : s.signInSub} last />
         </GlassCard>
       )}
-      {home && <CourseMapRow clubSlug={home.slug} />}
+      <CourseMapRow href="/baner?fra=meg" />
       {home && <MyClubs loginSlug={home.slug} />}
     </HomeShell>
   );

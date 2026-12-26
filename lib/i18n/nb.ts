@@ -52,7 +52,7 @@ export const nb = {
   },
   /** Forsiden før man går inn i en klubb. */
   front: {
-    tabs: { clubs: "Klubber", play: "Spill", tournaments: "Turneringer", me: "Meg" },
+    tabs: { clubs: "Klubber", play: "Spill", tournaments: "Turneringer", map: "Mine baner" },
     seeAll: "Se alle",
     km: "{km} km unna",
     locate: "Vis det nærmeste først",
