@@ -160,7 +160,10 @@ export function GamePage() {
           scores={scores}
           paused={sheet}
           onScores={(s, next) => store(s, next, settings.tee)}
-          onHole={(hole) => setMode({ kind: "play", hole })}
+          onHole={(hole) => {
+            store(scores, hole, settings.tee);
+            setMode({ kind: "play", hole });
+          }}
           onExit={toMenu}
           onWeather={weather}
         />

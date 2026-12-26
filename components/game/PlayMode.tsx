@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { IconAbove, IconBulb, IconChevronLeft, IconChevronRight, IconDirection, IconFly, IconScoreCard } from "@/components/ui/icons";
+import { IconAbove, IconBulb, IconChevronDown, IconChevronLeft, IconChevronRight, IconDirection, IconFly, IconScoreCard } from "@/components/ui/icons";
 import { PillButton } from "@/components/ui/PillButton";
 import { windFor, WIND_FROM_DEG, type Conditions } from "@/lib/domain/course/conditions";
 import { distance, type Course, type CourseHole, type Point } from "@/lib/domain/course/course";
@@ -11,7 +11,7 @@ import { fmt } from "@/lib/i18n";
 import { useT } from "@/lib/i18n/useT";
 import type { RoundSettings } from "./GamePage";
 import { HoleMap } from "./HoleMap";
-import { PANEL, RoundButton, ScoreCard, Sheet, SKY_ICON, Slider, ToolButton, useDrag, useToPar } from "./parts";
+import { HolePicker, PANEL, RoundButton, ScoreCard, Sheet, SKY_ICON, Slider, ToolButton, useDrag, useToPar } from "./parts";
 import type { CourseScene } from "./scene";
 
 interface Aim {
@@ -21,7 +21,7 @@ interface Aim {
   /** Hvor langt putten ruller på flatt. */
   roll: number;
 }
-type Open = "clubs" | "plan" | "card" | null;
+type Open = "clubs" | "plan" | "card" | "holes" | null;
 const PUTT_FROM = 22;
 
 /** Spill ett hull: sikt, velg kølle, slå, og se hvor ballen havner. */
@@ -200,16 +200,20 @@ export function PlayMode({ course, scene, id, hole, settings, clubs, conditions,
           <RoundButton label={s.toMenu} onClick={onExit}>
             <IconChevronLeft size={20} strokeWidth={2.2} />
           </RoundButton>
-          <div className={`flex min-h-12 min-w-0 flex-1 items-center justify-between rounded-full px-4 ${PANEL}`}>
+          <button type="button" disabled={busy} onClick={() => setOpen("holes")} className={`pointer-events-auto flex min-h-12 min-w-0 flex-1 items-center justify-between rounded-full px-4 text-left transition active:scale-[0.98] ${PANEL}`}>
             <span className="flex flex-col leading-tight">
-              <b className="text-[16px] font-bold">{fmt(s.hole, { n: hole.n })}</b>
+              <b className="flex items-center gap-1 text-[16px] font-bold">
+                {fmt(s.hole, { n: hole.n })}
+                <IconChevronDown size={16} className="text-muted" />
+                <span className="sr-only">{s.changeHole}</span>
+              </b>
               <span className="text-[12px] text-muted tabular">{`${fmt(s.par, { n: hole.par })} · ${fmt(s.meters, { n: hole.length[settings.tee] ?? 0 })}`}</span>
             </span>
             <span className="flex flex-col text-right leading-tight">
               <b className="text-[16px] font-bold tabular">{state.done ? fmt(s.strokes, { n: state.strokes }) : fmt(s.shotNo, { n: Math.min(state.strokes + 1, MAX_STROKES) })}</b>
               <span className="text-[12px] text-muted">{s.lieNow[lie]}</span>
             </span>
-          </div>
+          </button>
           <button type="button" onClick={onWeather} aria-label={`${s.weather}: ${t.weather.symbols[conditions.symbol]}. ${fmt(s.wind, { n: conditions.wind, dir: from })}`} className={`pointer-events-auto flex min-h-12 items-center gap-2 rounded-full px-3 ${PANEL}`}>
             <Sky size={22} />
             <span className="flex flex-col text-left text-[12px] leading-tight font-semibold tabular">
@@ -286,6 +290,12 @@ export function PlayMode({ course, scene, id, hole, settings, clubs, conditions,
           </div>
         </Sheet>
       )}
+      {open === "holes" && (
+        <Sheet title={s.pickHole} onClose={() => setOpen(null)}>
+          {state.strokes > 0 && !state.done && <p className="m-0 text-[14px] text-muted">{fmt(s.leaveHole, { n: hole.n })}</p>}
+          <HolePicker holes={course.head.holes} value={hole.n} scores={scores} onPick={(n) => (n === hole.n ? setOpen(null) : onHole(n))} />
+        </Sheet>
+      )}
       {open === "plan" && <PlanSheet course={course} id={id} hole={hole} tee={state.tee} pin={pin} clubs={clubs} conditions={conditions} onClose={() => setOpen(null)} />}
       {open === "card" && (
         <Sheet title={s.card} onClose={() => setOpen(null)}>
@@ -308,6 +318,7 @@ export function PlayMode({ course, scene, id, hole, settings, clubs, conditions,
               >
                 {s.replay}
               </PillButton>
+              {total.played < 18 && <PillButton variant="glass" onClick={() => setOpen("holes")}>{s.pickHole}</PillButton>}
               {total.played === 18 && <PillButton variant="glass" onClick={() => (onScores({}, 1), onExit())}>{s.newRound}</PillButton>}
             </>
           }
