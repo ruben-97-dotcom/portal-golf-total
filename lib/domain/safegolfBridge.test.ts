@@ -1,9 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { numbersMessage, parseSafeGolfMessage, safeGolfUrl, sharingMessage } from "./safegolfBridge";
+import { numbersMessage, parseSafeGolfMessage, parseSafeGolfSettings, safeGolfUrl, settingsMessage, sharingMessage, statusMessage } from "./safegolfBridge";
 
 describe("samtalen med SafeGolf", () => {
   it("forstår meldingene fra SafeGolf, og ingenting annet", () => {
-    expect(parseSafeGolfMessage({ type: "safegolf:hei" })).toEqual({ type: "hello" });
+    expect(parseSafeGolfMessage({ type: "safegolf:hei" })).toEqual({ type: "hello", settings: false });
+    expect(parseSafeGolfMessage({ type: "safegolf:hei", innstillinger: true })).toEqual({ type: "hello", settings: true });
+    expect(parseSafeGolfMessage({ type: "safegolf:stopp" })).toEqual({ type: "stop" });
+    expect(parseSafeGolfMessage({ type: "safegolf:lukk" })).toEqual({ type: "close" });
     expect(parseSafeGolfMessage({ type: "safegolf:del" })).toEqual({ type: "share" });
     expect(parseSafeGolfMessage({ type: "safegolf:butikk", hull: 7 })).toEqual({ type: "shop", hole: 7 });
     for (const hull of [undefined, "7", 0, 99, 1.5]) expect(parseSafeGolfMessage({ type: "safegolf:butikk", hull })).toEqual({ type: "shop", hole: null });
@@ -12,6 +15,16 @@ describe("samtalen med SafeGolf", () => {
   it("sender bare den tilfeldige nøkkelen", () => {
     expect(Object.keys(sharingMessage("k")).sort()).toEqual(["nokkel", "type"]);
     expect(sharingMessage(null).nokkel).toBeNull();
+  });
+  it("sier om det deles i en egen melding, uten nøkkelen", () => {
+    expect(statusMessage("on")).toEqual({ type: "clubkey:status", deling: "on" });
+  });
+  it("husker bare innstillingene på hullet, og ingenting annet som følger med", () => {
+    const saved = { turnering: true, vaken: false, mat: false, tee: "Gul" };
+    expect(parseSafeGolfMessage({ type: "safegolf:innstillinger", valg: { ...saved, nokkel: "abc", lat: 59.4 } })).toEqual({ type: "settings", settings: saved });
+    expect(parseSafeGolfSettings({ tee: "x".repeat(21), turnering: "ja" })).toEqual({ turnering: false, vaken: false, mat: true, tee: null });
+    for (const valg of [null, undefined, "x"]) expect(parseSafeGolfMessage({ type: "safegolf:innstillinger", valg })).toBeNull();
+    expect(settingsMessage(null).valg).toBeNull();
   });
   it("tallene per kølle er bare tall, i en egen melding uten nøkkelen til runden", () => {
     expect(parseSafeGolfMessage({ type: "safegolf:trackman", hull: 3 })).toEqual({ type: "numbers", hole: 3 });

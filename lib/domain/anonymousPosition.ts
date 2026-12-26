@@ -5,7 +5,9 @@
  * som sender (lib/services/real/syntriqSafeGolf.ts) importerer aldri innlogging, kontakt eller booking.
  * anonymousPosition.test.ts vokter begge deler.
  *
- *  - Nøkkelen er tilfeldig, lages når man trykker «Del», og ligger bare i minnet. Ny nøkkel hver gang.
+ *  - Nøkkelen er tilfeldig, lages når delingen starter, og ligger bare i minnet. Ny nøkkel hver gang.
+ *  - Ingenting deles før man har sagt ja. Ja eller nei huskes på telefonen (aldri nøkkelen), og et ja starter delingen neste
+ *    gang man åpner SafeGolf.
  *  - «Stopp» sletter punktet på serveren med en gang og kaster nøkkelen. Lukkes appen, gjøres det samme.
  *  - Serveren har bare siste punkt, aldri et spor, og rydder bort punkter som ikke er oppdatert på to timer.
  *  - Delingen stopper av seg selv etter seks timer.

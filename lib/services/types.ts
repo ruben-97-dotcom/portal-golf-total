@@ -11,6 +11,7 @@ import type { PortalShop, ShopPlace, ShopOrder } from "@/lib/domain/shop";
 import type { StoreAction, StoreFeed } from "@/lib/domain/storeScreen";
 import type { AuthSession, ClubConfig, ClubMessage, CourseConditions, EpochMs, LatLng, TodaySummary } from "@/lib/domain/types";
 import type { SafeGolfOverview } from "@/lib/domain/anonymousPosition";
+import type { SafeGolfSettings } from "@/lib/domain/safegolfBridge";
 import type { BallProduct, CartDay, Contact, PortalBooking, PortalCourse, TimeKind, TimeResource, PaymentMode, PaymentStatus } from "@/lib/domain/portal";
 import type { Account, AccountProvider } from "@/lib/domain/account";
 import type { Weather } from "@/lib/domain/weather";
@@ -37,6 +38,12 @@ export interface PreferenceStore {
   /** Medlemmets driverlengde i meter (Meg → «Min driverlengde»). Brukes til «Driveren i dag» på forsiden. */
   getDriverLength(): number;
   setDriverLength(meters: number): void;
+  /** Om man har sagt ja (true) eller nei (false) til å dele posisjonen anonymt i SafeGolf. `null`: ikke spurt. Bare ja eller nei, aldri nøkkelen. */
+  getShareChoice(): boolean | null;
+  setShareChoice(share: boolean): void;
+  /** Innstillingene på hullet i SafeGolf (turneringsmodus o.l.). */
+  getSafeGolfSettings(): SafeGolfSettings | null;
+  setSafeGolfSettings(settings: SafeGolfSettings): void;
   subscribe(cb: () => void): Unsubscribe;
 }
 export type ThemeChoice = "auto" | "light" | "dark";
