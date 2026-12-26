@@ -355,6 +355,12 @@ Etter Stripe-oppsettet, avtalt med eieren (som ser over rapportene før noen klu
   posisjonen (test i `courseMap.test.ts`). `id` på en bane endres aldri.
   Kartet fyller hele skjermen, uten bunnmeny. Det tegnes rett på et lerret utenom React (`Chart` i `NorwayMap.tsx`), så det følger fingeren: ikke legg uskarphet (`glass`) over det, og ikke la
   dra og knip gå gjennom React-tilstand. Baner som ligger tett, samles i ett merke med antallet (`groupCourses`).
+- **Mål og premier** (bestilt 26.12.2026, bare Golf Test og Haugaland Golfklubb Test): startmål, månedsmål og sesongmål med premier. Fire steg, og stopp etter hvert: 1 databasen
+  (`supabase/syntriq/clubkey-maal-2026-12-26.sql`, med `clubkey-maal.test.sql`; **ikke kjørt i portalen ennå**), 2 siden i kundeportalen, 3 appen, 4 innløsing og push. Krever `golf_clubkey` OG `golf_maal`.
+  Hver booking og hvert kjøp blir én rad i loggen (`golf_maal_hendelser`, unik `kilde`), og framgangen regnes alltid ut fra den: aldri lagre den for seg. Bookingene leses bare (`golf_maal_kilde`), uten
+  triggere på dem. En booking teller når tiden er ute, den er betalt (golfbil også når den er utlevert) og ikke avbestilt; baller når maskinen har meldt levert. Det som er betalt med en premie, teller aldri.
+  Bare medlemmer klubben har bekreftet, og som selv har slått det på. Melder man seg av, slettes framgangen, men utdelte premier står, så startpremien ikke gis to ganger. En publisert pakke kan bare bli
+  snillere (triggere). Rekkefølge: etter `clubkey-konto`, `clubkey-medlem`, `clubkey-butikk`, `clubkey-gebyr`, `betalingsterminal` og `golf-biler`. **SafeGolf-posisjoner skal aldri brukes her.**
 - **Lære av proene (avtalt retning, ikke bygd):** AI-en følger veiledningen proen skriver. Notater og videoer av elever brukes aldri til AI uten eget, frivillig ja fra både eleven og proen.
 - **Utsatt oppsett av Google og Apple (eieren gjør det):** Google: OAuth-klient (Web application) med returadressen
   `https://mwbhevrybjlhzgsyrrwy.supabase.co/functions/v1/clubkey-konto/google`, og `CLUBKEY_GOOGLE_ID`, `CLUBKEY_GOOGLE_SECRET` og
