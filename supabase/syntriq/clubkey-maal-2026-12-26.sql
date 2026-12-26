@@ -41,6 +41,8 @@ create table if not exists public.golf_maal_premier (
   bruk_ukedager smallint[] check (bruk_ukedager is null or (cardinality(bruk_ukedager) > 0 and bruk_ukedager <@ '{1,2,3,4,5,6,7}'::smallint[])),
   bruk_fra time, bruk_til time,
   maks_antall integer check (maks_antall is null or maks_antall between 1 and 100000),
+  -- Hva premien er verdt for klubben. Bare til statistikken, vises ikke i appen.
+  verdi_ore integer check (verdi_ore between 0 and 10000000),
   opprettet timestamptz not null default now(),
   unique (id, tenant_id),
   check (type <> 'annet' or antall = 1),
