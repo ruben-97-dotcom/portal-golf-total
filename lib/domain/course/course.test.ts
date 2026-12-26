@@ -5,6 +5,7 @@ import { cartBlocked, cartStart, driveCart } from "./cart";
 import { CALM, conditionsNow, windFor, withSymbol, withTemperature, type Conditions } from "./conditions";
 import { alongLine, bearing, centroid, distance, move, pinPosition, readCourse, type Point } from "./course";
 import { aimOffset, greenGrid } from "./green";
+import { canHitFrom, realPin, toCourse } from "./place";
 import { holeFacts, planHole, startingChip, startingPutt, suggest, suggestPutt } from "./plan";
 import { afterShot, parseRound, scoreName, startHole, totalScore } from "./round";
 import { gameBag, playPutt, playShot, spreadFor, type ShotInput } from "./shot";
@@ -24,6 +25,32 @@ const seeded = (a: number) => () => {
 const club = (id: string, list = clubs) => list.find((c) => c.id === id)!;
 const hole3 = course.hole(3);
 const shot = (o: Partial<ShotInput>) => playShot(course, { from: hole3.line[0]!, dir: bearing(hole3.line[0]!, hole3.line[1]!), club: club("7i"), power: 1, conditions: still, trees: false, ...o });
+
+describe("fra kartet til banen (slagsimulatoren)", () => {
+  const ORIGIN = { lat: 59.55969976, lng: 5.37190056 };
+  const toMap = ([x, z]: Point) => ({ lng: ORIGIN.lng + x / (1e5 * 0.56534), lat: ORIGIN.lat - z / (1e5 * 1.1132) });
+  const h = course.hole(1);
+  const pin = pinPosition(course, h);
+  it("treffer det samme stedet i modellen, og sier nei til baner den ikke kjenner", () => {
+    const tee = toCourse("haugaland", toMap(h.tee[0]!))!;
+    expect(distance(tee, h.tee[0]!)).toBeLessThan(0.1);
+    expect(toCourse("ukjent", ORIGIN)).toBeNull();
+  });
+  it("man slår fra der man står på hullet, men ikke fra greenen, et annet hull eller utenfor banen", () => {
+    expect(canHitFrom(course, h, pin, h.tee[0]!)).toBe(true);
+    const far = holes.map((x) => x.tee[0]!).find((p) => alongLine(h.line, p).off > 150)!;
+    expect(canHitFrom(course, h, pin, pin)).toBe(false);
+    expect(canHitFrom(course, h, pin, far)).toBe(false);
+    expect(canHitFrom(course, h, pin, [99_999, 0])).toBe(false);
+  });
+  it("bruker flagget fra klubben bare når det står på greenen", () => {
+    const flag = centroid(h.green);
+    expect(distance(realPin("haugaland", course, h, toMap(flag))!, flag)).toBeLessThan(0.1);
+    expect(realPin("haugaland", course, h, toMap(h.tee[0]!))).toBeNull();
+    expect(realPin("haugaland", course, h, toMap(centroid(course.hole(9).green)))).toBeNull();
+    expect(realPin("haugaland", course, h, null)).toBeNull();
+  });
+});
 
 describe("banen", () => {
   it("har 18 hull, par 72 stemmer, og greenen og utslagene ligger der de skal", () => {

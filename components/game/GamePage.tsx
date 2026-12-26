@@ -9,7 +9,6 @@ import { CALM, conditionsNow, type Conditions } from "@/lib/domain/course/condit
 import type { Course } from "@/lib/domain/course/course";
 import { totalScore, type SavedRound, type Scores } from "@/lib/domain/course/round";
 import { gameBag } from "@/lib/domain/course/shot";
-import { loadCourse } from "@/lib/game/load";
 import { readRound, saveRound } from "@/lib/game/saved";
 import { useWeather } from "@/lib/hooks/useServices";
 import { useStatusBar } from "@/lib/hooks/useStatusBar";
@@ -20,7 +19,7 @@ import { CartMode } from "./CartMode";
 import { GameSetup } from "./GameSetup";
 import { PlayMode } from "./PlayMode";
 import { PANEL, useToPar } from "./parts";
-import type { CourseScene } from "./scene";
+import { useCourseScene } from "./useCourseScene";
 import { WeatherSheet } from "./WeatherSheet";
 
 export interface RoundSettings {
@@ -29,10 +28,6 @@ export interface RoundSettings {
   vary: boolean;
 }
 type Mode = { kind: "menu" } | { kind: "setup" } | { kind: "play"; hole: number } | { kind: "cart"; hole: number };
-interface World {
-  course: Course;
-  scene: CourseScene;
-}
 
 /**
  * Banespillet: banen i 3D, spilt med egne lengder fra Meg → TrackMan i været som er nå, eller fri kjøring i golfbil.
@@ -43,9 +38,6 @@ export function GamePage() {
   const t = useT().game;
   const id = club.course3d!;
   const canvas = useRef<HTMLCanvasElement>(null);
-  const [world, setWorld] = useState<World | null>(null);
-  const [failed, setFailed] = useState(false);
-  const [attempt, setAttempt] = useState(0);
   const [mode, setMode] = useState<Mode>({ kind: "menu" });
   const [settings, setSettings] = useState<RoundSettings>({ tee: 1, vary: true });
   const [scores, setScores] = useState<Scores>({});
@@ -56,48 +48,13 @@ export function GamePage() {
   const trackman = useTrackman();
   const clubs = useMemo(() => gameBag(trackman?.bag ?? {}), [trackman]);
   const conditions = useMemo(() => own ?? (live ? conditionsNow(live) : CALM), [own, live]);
-  const first = useRef(conditions);
-  first.current = conditions;
-  useStatusBar("--ck-bg", "light");
+  const [edge, setEdge] = useState("--ck-bg");
+  const { world, failed, attempt, retry } = useCourseScene(id, canvas, conditions, setEdge);
+  useStatusBar(edge, "light", true);
 
   useEffect(() => {
-    const el = canvas.current;
-    if (!el) return;
-    let gone = false;
-    let scene: CourseScene | null = null;
-    let watch: ResizeObserver | null = null;
-    setFailed(false);
-    const visible = () => (document.hidden ? scene?.stop() : scene?.start());
-    void (async () => {
-      try {
-        const [{ CourseScene }, { course, images }] = await Promise.all([import("./scene"), loadCourse(id)]);
-        if (gone) return;
-        scene = new CourseScene(el, course, images);
-        const fit = () => scene?.resize(el.clientWidth || 1, el.clientHeight || 1);
-        fit();
-        watch = new ResizeObserver(fit);
-        watch.observe(el);
-        scene.setConditions(first.current);
-        scene.setView({ kind: "tour" }, true);
-        scene.start();
-        document.addEventListener("visibilitychange", visible);
-        setSaved(readRound(club.slug, course.head.holes.length, course.head.tees.length));
-        setWorld({ course, scene });
-      } catch (e) {
-        console.error(e);
-        if (!gone) setFailed(true);
-      }
-    })();
-    return () => {
-      gone = true;
-      watch?.disconnect();
-      document.removeEventListener("visibilitychange", visible);
-      scene?.dispose();
-      setWorld(null);
-    };
-  }, [id, club.slug, attempt]);
-
-  useEffect(() => world?.scene.setConditions(conditions), [world, conditions]);
+    if (world) setSaved(readRound(club.slug, world.course.head.holes.length, world.course.head.tees.length));
+  }, [world, club.slug]);
 
   const toMenu = useCallback(() => {
     if (!world) return;
@@ -118,7 +75,7 @@ export function GamePage() {
   return (
     <div className="fixed inset-0 z-40 h-dvh touch-none overflow-hidden overscroll-none bg-bg text-text select-none">
       <canvas key={attempt} ref={canvas} aria-label={t.title} className={`absolute inset-0 h-full w-full transition-opacity duration-700 ${world ? "opacity-100" : "opacity-0"}`} />
-      {!world && <Loading failed={failed} back={`/${club.slug}/info`} retry={() => setAttempt((n) => n + 1)} />}
+      {!world && <Loading failed={failed} back={`/${club.slug}/info`} retry={retry} />}
       {world && (mode.kind === "menu" || mode.kind === "setup") && (
         <>
           {mode.kind === "menu" && <Menu

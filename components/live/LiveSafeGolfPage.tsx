@@ -4,11 +4,13 @@ import { Suspense, useCallback, useEffect, useState } from "react";
 import { SafeGolfLogo } from "@/components/brand/SafeGolfLogo";
 import { SafeGolfEmbed } from "./SafeGolfEmbed";
 import { SafeGolfShop } from "./SafeGolfShop";
+import { ShotSimulator } from "./ShotSimulator";
 import { useClub } from "@/components/club/ClubContext";
 import { DemoBadge } from "@/components/ui/DemoBadge";
 import { IconLock } from "@/components/ui/icons";
 import { useSharing } from "@/lib/hooks/useServices";
 import { useStatusBar } from "@/lib/hooks/useStatusBar";
+import type { LatLng } from "@/lib/domain/types";
 import { fmt } from "@/lib/i18n";
 import { useT } from "@/lib/i18n/useT";
 import { getServices } from "@/lib/services";
@@ -46,9 +48,12 @@ function Embedded({ app }: { app: string }) {
   });
   const [shop, setShop] = useState<{ hole: number | null; payment: { id: string; cancelled: boolean } | null } | null>(back);
   const open = useCallback((hole: number | null) => setShop({ hole, payment: null }), []);
+  const [shot, setShot] = useState<{ hole: number; flag: LatLng | null } | null>(null);
+  const simulate = useCallback((hole: number, flag: LatLng | null) => setShot({ hole, flag }), []);
   return (
     <>
-      <SafeGolfEmbed app={app} startHole={back?.hole ?? null} covered={shop !== null} onShop={open} />
+      <SafeGolfEmbed app={app} startHole={back?.hole ?? null} covered={shop !== null || shot !== null} onShop={open} onSimulate={simulate} />
+      {shot && <ShotSimulator {...shot} onClose={() => setShot(null)} />}
       {shop && (
         <SafeGolfShop
           {...shop}

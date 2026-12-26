@@ -67,22 +67,25 @@ export interface MapSize {
   aspect: number;
 }
 /** Nærmere enn dette er det ingenting mer å se. */
-export const MIN_WIDTH_KM = 45;
+export const MIN_WIDTH_KM = 22;
 
-/** Hele Norge, midt på. */
+/** Hele Norge, midt på, med litt luft på sidene. */
 export function wholeMap({ width, height, aspect }: MapSize): View {
-  const w = Math.max(width, height / aspect);
+  const w = Math.max(width * 1.1, height / aspect);
   return { x: (width - w) / 2, y: (height - w * aspect) / 2, w };
 }
-/** Man kan dra litt forbi kanten nederst, så kortet over kartet ikke dekker banene helt sør. */
-const BELOW = 0.3;
+/** Kartet ligger bak feltene øverst og nederst. Jo nærmere man er, jo lenger forbi kanten kan man dra, så ingen bane blir dekket. */
+const BEYOND = 0.35;
 /** Holder utsnittet innenfor kartet og innenfor grensene for zoom. */
 export function clampView(v: View, size: MapSize): View {
   const whole = wholeMap(size);
   const w = Math.min(whole.w, Math.max(MIN_WIDTH_KM, v.w));
-  const h = w * size.aspect;
-  const fit = (at: number, length: number, full: number, extra: number) => (length >= full ? (full - length) / 2 : Math.min(full - length + extra, Math.max(0, at)));
-  return { x: fit(v.x, w, size.width, 0), y: fit(v.y, h, size.height, h * BELOW), w };
+  const beyond = BEYOND * Math.min(1, (1 - w / whole.w) * 3);
+  const fit = (at: number, length: number, full: number) => {
+    const [from, to] = [0 - length * beyond, full - length + length * beyond];
+    return to < from ? (full - length) / 2 : Math.min(to, Math.max(from, at));
+  };
+  return { x: fit(v.x, w, size.width), y: fit(v.y, w * size.aspect, size.height), w };
 }
 /** `factor` over 1 går nærmere. Punktet på kartet blir stående der det er på skjermen. */
 export function zoomAt(v: View, factor: number, px: number, py: number, size: MapSize): View {
@@ -90,17 +93,18 @@ export function zoomAt(v: View, factor: number, px: number, py: number, size: Ma
   const k = w / v.w;
   return clampView({ x: px - (px - v.x) * k, y: py - (py - v.y) * k, w }, size);
 }
-/** Utsnittet som viser alle disse, med litt luft. */
-export function viewOf(courses: readonly NorwayCourse[], size: MapSize): View {
+/** Utsnittet som viser alle disse, med litt luft. `cover` er hvor stor del av høyden feltene øverst og nederst dekker. */
+export function viewOf(courses: readonly NorwayCourse[], size: MapSize, cover = { top: 0, bottom: 0 }): View {
   if (courses.length === 0) return wholeMap(size);
   const xs = courses.map((c) => c.x), ys = courses.map((c) => c.y);
   const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
-  const w = Math.max(MIN_WIDTH_KM, (x1 - x0) * 1.2, ((y1 - y0) * 1.2) / size.aspect, courses.length === 1 ? 140 : 0);
-  return clampView({ x: (x0 + x1 - w) / 2, y: (y0 + y1 - w * size.aspect) / 2, w }, size);
+  const free = 1 - cover.top - cover.bottom;
+  const w = Math.max(MIN_WIDTH_KM, (x1 - x0) * 1.2, ((y1 - y0) * 1.2) / (size.aspect * free), courses.length === 1 ? 140 : 0);
+  return clampView({ x: (x0 + x1 - w) / 2, y: (y0 + y1) / 2 - w * size.aspect * (cover.top + free / 2), w }, size);
 }
 /** Banen man traff, eller ingen når det er langt til den nærmeste. */
-export function courseAt(courses: readonly NorwayCourse[], x: number, y: number, withinKm: number): NorwayCourse | null {
-  let best: NorwayCourse | null = null;
+export function courseAt<T extends { x: number; y: number }>(courses: readonly T[], x: number, y: number, withinKm: number): T | null {
+  let best: T | null = null;
   let far = withinKm;
   for (const c of courses) {
     const d = Math.hypot(c.x - x, c.y - y);
@@ -109,9 +113,43 @@ export function courseAt(courses: readonly NorwayCourse[], x: number, y: number,
   return best;
 }
 
-/** Navnene det er plass til, uten at de ligger oppå hverandre. De første i listen går foran. `box` er plassen et navn tar, i kilometer. */
-export function placeNames(list: readonly NorwayCourse[], box: (c: NorwayCourse) => { x: number; y: number; w: number; h: number }): NorwayCourse[] {
-  const taken: { x: number; y: number; w: number; h: number }[] = [];
+/** Et merke på kartet: én bane, eller flere som ligger for tett til å trykkes på hver for seg. */
+export interface Marker {
+  id: string;
+  x: number;
+  y: number;
+  courses: readonly NorwayCourse[];
+}
+/** Samler banene som ligger nærmere hverandre enn `radius` kilometer. Den tetteste gjengen får velge først. */
+export function groupCourses(courses: readonly NorwayCourse[], radius: number): Marker[] {
+  const near = (a: NorwayCourse) => courses.filter((b) => Math.hypot(a.x - b.x, a.y - b.y) <= radius);
+  const order = courses.map((c) => ({ c, near: near(c) })).sort((a, b) => b.near.length - a.near.length);
+  const taken = new Set<string>();
+  const marker = (id: string, list: readonly NorwayCourse[]): Marker => {
+    const mean = (k: "x" | "y") => list.reduce((s, n) => s + n[k], 0) / list.length;
+    return { id, x: mean("x"), y: mean("y"), courses: list };
+  };
+  const out = order.flatMap(({ c, near }) => {
+    if (taken.has(c.id)) return [];
+    const list = near.filter((n) => !taken.has(n.id));
+    list.forEach((n) => taken.add(n.id));
+    return [marker(c.id, list)];
+  });
+  // Merket står midt i gjengen sin, så to av dem kan ha havnet oppå hverandre. Da blir de én.
+  for (let i = 0; i < out.length; i++)
+    for (let j = i + 1; j < out.length; j++) {
+      const [a, b] = [out[i]!, out[j]!];
+      if (Math.hypot(a.x - b.x, a.y - b.y) >= radius * 0.9) continue;
+      out[i] = marker(a.id, [...a.courses, ...b.courses]);
+      out.splice(j, 1);
+      [i, j] = [-1, Infinity];
+    }
+  return out;
+}
+
+/** Navnene det er plass til, uten at de ligger oppå hverandre. De første i listen går foran. `box` er plassen et navn tar, og `used` er plass som alt er brukt, i kilometer. */
+export function placeNames(list: readonly NorwayCourse[], box: (c: NorwayCourse) => { x: number; y: number; w: number; h: number }, used: readonly { x: number; y: number; w: number; h: number }[] = []): NorwayCourse[] {
+  const taken = [...used];
   return list.filter((c) => {
     const b = box(c);
     if (taken.some((t) => b.x < t.x + t.w && t.x < b.x + b.w && b.y < t.y + t.h && t.y < b.y + b.h)) return false;
@@ -124,7 +162,7 @@ export function placeNames(list: readonly NorwayCourse[], box: (c: NorwayCourse)
 export const scratchRadius = (kmPerPx: number): number => Math.min(60, Math.max(3, kmPerPx * 21));
 
 /** Strøkene frem og tilbake, som med en mynt. Fast for hver bane, så de ikke flytter seg. */
-export function scratchPath(c: NorwayCourse, r: number): string {
+export function scratchStrokes(c: NorwayCourse, r: number): { x: number; y: number }[] {
   let seed = [...c.id].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) >>> 0, 7);
   const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
   const n = 6;
@@ -133,7 +171,7 @@ export function scratchPath(c: NorwayCourse, r: number): string {
     const half = r * Math.sqrt(Math.max(0.12, 1 - t * t)) * (0.85 + rnd() * 0.35);
     const across = (i % 2 ? 1 : -1) * half;
     // Skrått, som når man skraper med høyre hånd.
-    return `${(c.x + across * 0.82 + t * r * 0.5).toFixed(1)} ${(c.y - across * 0.57 + t * r * 0.82).toFixed(1)}`;
+    return { x: c.x + across * 0.82 + t * r * 0.5, y: c.y - across * 0.57 + t * r * 0.82 };
   };
-  return `M${Array.from({ length: n + 1 }, (_, i) => at(i)).join("L")}`;
+  return Array.from({ length: n + 1 }, (_, i) => at(i));
 }

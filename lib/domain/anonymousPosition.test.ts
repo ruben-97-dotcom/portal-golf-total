@@ -108,6 +108,13 @@ describe("SafeGolf-posisjonen er anonym", () => {
     expect(/useState<(\{ hole[^>]*?)>\(back\)/.exec(page)![1]).toBe("{ hole: number | null; payment: { id: string; cancelled: boolean } | null } | null");
   });
 
+  it("slagsimulatoren leser posisjonen selv, og kjenner verken delingen, kontoen eller en server", () => {
+    for (const f of ["components/live/ShotSimulator.tsx", "lib/hooks/positionOnce.ts", "lib/domain/course/place.ts"]) {
+      const code = readFileSync(join(process.cwd(), f), "utf8").replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "");
+      expect(code, f).not.toMatch(/roundKey|useSharing|sharingMessage|safegolfBridge|anonymousPosition|\.safegolf\.|sg_app|account|useAuth|contact|fetch\(|localStorage|console\./i);
+    }
+  });
+
   it("sender høyst hvert tiende sekund og stopper av seg selv", async () => {
     const t = setup();
     await t.s.start("golf-test");

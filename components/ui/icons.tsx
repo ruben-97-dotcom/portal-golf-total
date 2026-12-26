@@ -48,9 +48,6 @@ export const IconCoach = ({ size, ...p }: P) => (
 export const IconFlag = ({ size, ...p }: P) => (
   <svg {...base(size)} {...p}><path d="M6 21V4" /><path d="M6 4h11l-2.5 4L17 12H6" /></svg>
 );
-export const IconWhole = ({ size, ...p }: P) => (
-  <svg {...base(size)} {...p}><path d="M4 9V4h5" /><path d="M20 9V4h-5" /><path d="M4 15v5h5" /><path d="M20 15v5h-5" /></svg>
-);
 export const IconBalls = ({ size, ...p }: P) => (
   <svg {...base(size)} {...p}><path d="M4 11h16l-2 9H6z" /><circle cx="9" cy="8" r="2.5" /><circle cx="15" cy="8" r="2.5" /><circle cx="12" cy="5" r="2.2" /></svg>
 );

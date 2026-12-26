@@ -157,3 +157,5 @@ for s in range(12):
             nytt.paste(atlas.crop((sx, sy, sx + c, sy + c)), ((s % 2 * 4 + y) * c, (s // 2 * 3 + e) * c)) if sy + c <= atlas.size[1] else None
 nytt.save(ut.parent / "traer.webp", quality=80, method=6, exact=True)
 print(f"{len(D['holes'])} hull, {len(tx)} trær, {W:.0f} x {H:.0f} m,", ", ".join(f"{p.name} {p.stat().st_size // 1024} kB" for p in [*sorted(ut.iterdir()), ut.parent / "traer.webp"]), {k: int((S == k).sum()) for k in range(9)})
+if D.get("o"):
+    print("ORIGIN i lib/domain/course/place.ts:", {"lng": round(D["o"][0] + (x0 + x1) / 2e5, 8), "lat": round(D["o"][1] + (y0 + y1) / 2e5, 8), "kx": KX})

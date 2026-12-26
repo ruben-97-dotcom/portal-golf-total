@@ -170,6 +170,13 @@ supabase/functions/clubkey-betaling/    Betaling med Stripe Connect (Edge Functi
   tilpasset vanlige tall, og flaggene er ikke de ekte plasseringene. På greenen og ved chip (under 40 m) siktes det rett på
   hullet med omtrentlig fart, og kurven vises ikke: man leser helningen av rutenettet med kuler (`green.ts`), som bruker samme helning som ballen. Alt skjer på telefonen, ingenting sendes. three.js lastes bare på denne siden.
   Ny bane: `python3 -I scripts/build-course.py <bane3d-mappen i portal-syntriq> <nøkkel> <mappe>`, og skriv kildene i `public/bane3d/KILDER.md`.
+- **Feltet bak klokka** (iPhone): bildet i SafeGolf, slagsimulatoren og spillet går helt opp. Der Safari ikke slipper bildet bak klokka, får feltet fargen øverst i bildet
+  (`useStatusBar(…, true)`, `scene.onEdge`, og meldingen `safegolf:kant` fra SafeGolf). SafeGolf får plassen klokka tar med `clubkey:kant`. Bare prøvd i Chromium.
+- **Green i 3D i SafeGolf** (app-safegolf: `public/bane3d/safegolf.js`): knappen «Green» viser den ekte 3D-modellen på skrå, med flagget der Flaggplassering sist fant det, når det var,
+  og helningen som rutenett med kuler, som kan slås av. Av i turneringsmodus. Bare baner med 3D-modell.
+- **Slagsimulatoren** (`ShotSimulator`, `lib/domain/course/place.ts`, `lib/hooks/positionOnce.ts`): «Simuler slag» på hullet i SafeGolf åpner et lag over rammen med motoren fra banespillet: velg
+  kølle, slå fra der du står (eller en tee, eller der ballen ligger), med egne lengder og været nå. Bare klubber med `course3d`; ellers brukes simulatoren i SafeGolf. Posisjonen leses én
+  gang, ligger i minnet og sendes ikke noe sted, og laget kjenner ikke delingen (test i `anonymousPosition.test.ts`). Flagget kommer fra SafeGolf og brukes bare når det står på greenen.
 - **Nødfunksjon i SafeGolf** (app-safegolf og safegolf-portal, SQL-en kjørt 24.12.2026, bare med `golf_clubkey`): «Ring 113», møtepunkt og hjertestartere, og
   alarm til klubben med åpningstider. Appen varsler ALDRI 113. Alt om en alarm slettes senest etter 24 timer. Gjenstår: leverandør av SMS og oppringning
   (eieren velger), varsel til spillere i nærheten (trenger push), og juridisk kontroll av `docs/nodfunksjon-personvern.md` i safegolf-portal.
@@ -339,6 +346,8 @@ Etter Stripe-oppsettet, avtalt med eieren (som ser over rapportene før noen klu
   på siden). Bare hos koblede klubber foreløpig. Man skraper selv, eller banen skrapes når SafeGolf sier «spilt» (`safegolf:spilt`: tre ulike hull samme dag, `lib/hull/spilt.ts` der; uten hull,
   tid eller sted). Hos testkundene holder det å åpne tre hull. `courseId` på klubben sier hvilken bane det er. **Ligger bare på telefonen**, aldri i kontoen og aldri sammen med
   posisjonen (test i `courseMap.test.ts`). `id` på en bane endres aldri.
+  Kartet fyller hele skjermen, uten bunnmeny. Det tegnes rett på et lerret utenom React (`Chart` i `NorwayMap.tsx`), så det følger fingeren: ikke legg uskarphet (`glass`) over det, og ikke la
+  dra og knip gå gjennom React-tilstand. Baner som ligger tett, samles i ett merke med antallet (`groupCourses`).
 - **Lære av proene (avtalt retning, ikke bygd):** AI-en følger veiledningen proen skriver. Notater og videoer av elever brukes aldri til AI uten eget, frivillig ja fra både eleven og proen.
 - **Utsatt oppsett av Google og Apple (eieren gjør det):** Google: OAuth-klient (Web application) med returadressen
   `https://mwbhevrybjlhzgsyrrwy.supabase.co/functions/v1/clubkey-konto/google`, og `CLUBKEY_GOOGLE_ID`, `CLUBKEY_GOOGLE_SECRET` og

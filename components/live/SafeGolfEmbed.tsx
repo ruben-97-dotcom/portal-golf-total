@@ -4,13 +4,15 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { BackButton } from "@/components/ui/BackButton";
 import { useClub } from "@/components/club/ClubContext";
 import { IconLock } from "@/components/ui/icons";
-import { numbersMessage, parseSafeGolfMessage, safeGolfUrl, settingsMessage, sharingMessage, statusMessage } from "@/lib/domain/safegolfBridge";
+import { luminance } from "@/lib/domain/color";
+import { abilitiesMessage, edgeMessage, numbersMessage, parseSafeGolfMessage, safeGolfUrl, settingsMessage, sharingMessage, statusMessage } from "@/lib/domain/safegolfBridge";
 import { useSharing } from "@/lib/hooks/useServices";
 import { scratchFromSafeGolf } from "@/lib/hooks/usePlayedCourses";
 import { useTrackman } from "@/lib/hooks/useTrackman";
 import { useStatusBar } from "@/lib/hooks/useStatusBar";
 import { useT } from "@/lib/i18n/useT";
 import { getServices } from "@/lib/services";
+import type { LatLng } from "@/lib/domain/types";
 
 /** Hullet man var på da man gikk til TrackMan-siden, så man kommer tilbake dit. Bare i minnet. */
 let lastHole: number | null = null;
@@ -28,7 +30,7 @@ const HELLO_WAIT_MS = 6_000;
  * Banen fyller hele skjermen. Bryteren for delingen og veien tilbake ligger i SafeGolf (Innstillinger på hullet). Linja øverst
  * vises bare når SafeGolf-appen er for gammel til å ha dem, eller ikke svarer.
  */
-export function SafeGolfEmbed({ app, startHole, covered, onShop }: { app: string; startHole: number | null; /** Butikken ligger over. */ covered: boolean; onShop: (hole: number | null) => void }) {
+export function SafeGolfEmbed({ app, startHole, covered, onShop, onSimulate }: { app: string; startHole: number | null; /** Butikken eller slagsimulatoren ligger over. */ covered: boolean; onShop: (hole: number | null) => void; onSimulate: (hole: number, flag: LatLng | null) => void }) {
   const club = useClub();
   const slug = club.syntriq!.slug;
   const s = useT().live.safegolf;
@@ -38,7 +40,11 @@ export function SafeGolfEmbed({ app, startHole, covered, onShop }: { app: string
   const [src] = useState(() => safeGolfUrl(app, startHole ?? lastHole));
   const [info, setInfo] = useState(false);
   const [bar, setBar] = useState(false);
-  useStatusBar(covered ? "--sg-paper" : "--sg-green", covered ? "dark" : "light");
+  // Feltet bak klokka: bildet går helt opp, og der telefonen ikke lar det, får feltet fargen øverst i bildet.
+  const [edge, setEdge] = useState<string | null>(null);
+  const [under, setUnder] = useState(true);
+  const notch = useRef<HTMLDivElement>(null);
+  useStatusBar(covered ? "--sg-paper" : (edge ?? "--sg-green"), covered ? "dark" : "light", true);
 
   const active = state === "on" || state === "outside" || state === "starting" || state === "error";
   const origin = new URL(app).origin;
@@ -62,6 +68,11 @@ export function SafeGolfEmbed({ app, startHole, covered, onShop }: { app: string
     asked = true;
     if (getServices().safegolf.snapshot() === "off") setInfo(true);
   }, [covered]);
+  const tellEdge = useCallback(() => frame.current?.contentWindow?.postMessage(edgeMessage(notch.current?.offsetHeight ?? 0), origin), [origin]);
+  useEffect(() => {
+    window.addEventListener("resize", tellEdge);
+    return () => window.removeEventListener("resize", tellEdge);
+  }, [tellEdge]);
   const answered = useRef(false);
   useEffect(() => {
     const id = setTimeout(() => !answered.current && setBar(true), HELLO_WAIT_MS);
@@ -74,11 +85,15 @@ export function SafeGolfEmbed({ app, startHole, covered, onShop }: { app: string
       if (m?.type === "hello") {
         answered.current = true;
         setBar(!m.settings);
+        setUnder(m.edge);
+        if (m.edge) tellEdge();
         tell();
         tellState();
         tellNumbers();
+        frame.current.contentWindow!.postMessage(abilitiesMessage(Boolean(club.course3d)), origin);
         frame.current.contentWindow!.postMessage(settingsMessage(getServices().preferences.getSafeGolfSettings()), origin);
       }
+      if (m?.type === "edge") setEdge(m.color);
       if (m?.type === "share") setInfo(true);
       if (m?.type === "stop") {
         getServices().preferences.setShareChoice(false);
@@ -89,6 +104,7 @@ export function SafeGolfEmbed({ app, startHole, covered, onShop }: { app: string
       if (m?.type === "played") scratchFromSafeGolf(club.courseId, getServices().clock.now());
       if (m?.type === "close") router.push(`/${club.slug}`);
       if (m?.type === "shop") onShop(m.hole);
+      if (m?.type === "simulate" && club.course3d) onSimulate(m.hole, m.flag);
       if (m?.type === "numbers") {
         lastHole = m.hole;
         router.push(`/${club.slug}/meg/trackman?fra=safegolf`);
@@ -96,12 +112,14 @@ export function SafeGolfEmbed({ app, startHole, covered, onShop }: { app: string
     };
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);
-  }, [origin, tell, tellState, tellNumbers, router, club.slug, club.courseId, onShop]);
+  }, [origin, tell, tellState, tellNumbers, tellEdge, router, club.slug, club.courseId, club.course3d, onShop, onSimulate]);
 
   return (
-    <div inert={covered} className="fixed inset-0 flex flex-col bg-sg-green font-sora text-sg-text">
-      {!bar && <div aria-hidden style={{ height: "env(safe-area-inset-top)" }} />}
-      {bar && <header className="flex items-center gap-2 px-3 py-1.5" style={{ paddingTop: "calc(6px + env(safe-area-inset-top))" }}>
+    <div inert={covered} className="fixed inset-0 flex flex-col font-sora text-sg-text">
+      <div ref={notch} aria-hidden className={`flex-none ${under || bar ? "invisible absolute" : ""}`} style={{ height: "env(safe-area-inset-top)" }} />
+      {/* Klokka på telefonen er hvit når appen ligger på hjemskjermen. På lyse sider trenger den en skygge. */}
+      {!bar && edge && luminance(edge) > 0.4 && <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 bg-linear-to-b from-black/55 to-transparent" style={{ height: "env(safe-area-inset-top)" }} />}
+      {bar && <header className="flex items-center gap-2 bg-sg-green px-3 py-1.5" style={{ paddingTop: "calc(6px + env(safe-area-inset-top))" }}>
         <BackButton href={`/${club.slug}`} />
         <button type="button" onClick={() => setInfo(true)} className="flex min-h-11 flex-1 items-center gap-2 text-left text-[13px] leading-tight font-semibold">
           <span aria-hidden className={`h-2.5 w-2.5 flex-none rounded-full ${state === "on" ? "bg-sg-signal" : active || state === "denied" ? "bg-caution" : "bg-white/30"}`} />

@@ -6,11 +6,16 @@
  * Tallene per kølle (Meg → TrackMan) sendes i en egen melding: bare tall, og SafeGolf bruker dem bare på telefonen.
  *   inn: safegolf:hei · safegolf:del (vil dele) · safegolf:stopp · safegolf:butikk { hull } · safegolf:trackman { hull }
  *        safegolf:innstillinger { valg } (skal huskes) · safegolf:lukk (tilbake til klubben)
+ *        safegolf:simuler { hull, flagg } (åpne slagsimulatoren; flagget er klubbens, fra Flaggplassering, aldri hvor noen står)
  *        safegolf:spilt (har vært på minst tre hull i dag; uten hull, tid eller sted)
+ *        safegolf:kant { farge } (fargen øverst på siden, så feltet bak klokka fortsetter bildet)
  *   ut:  clubkey:deling { nokkel } (null når ingenting deles) · clubkey:koller { koller } (null når ingenting er lagt inn)
+ *        clubkey:kan { simulering } (hva denne Clubkey kan åpne, så eldre utgaver på begge sider virker som før)
+ *        clubkey:kant { topp } (hvor mange piksler klokka dekker, så knappene i SafeGolf ligger under den)
  *        clubkey:status { deling } (om det deles, uten nøkkel) · clubkey:innstillinger { valg } (null når ingenting er valgt)
  */
 import type { Bag } from "./trackman";
+import type { LatLng } from "./types";
 
 /** Innstillingene på hullet. SafeGolf eier dem; Clubkey husker dem, fordi lagringen til en side i en ramme kan bli tømt. */
 export interface SafeGolfSettings {
@@ -34,14 +39,17 @@ export function parseSafeGolfSettings(raw: unknown): SafeGolfSettings | null {
 
 export type FromSafeGolf =
   /** `settings`: SafeGolf har egen knapp for innstillinger, delingen og veien tilbake, så Clubkey viser ingen linje øverst. */
-  | { type: "hello"; settings: boolean }
+  | { type: "hello"; settings: boolean; /** Bildet kan gå helt opp bak klokka. */ edge: boolean }
+  | { type: "edge"; color: string | null }
   | { type: "share" | "stop" | "close" | "played" }
   | { type: "shop" | "numbers"; hole: number | null }
+  | { type: "simulate"; hole: number; flag: LatLng | null }
   | { type: "settings"; settings: SafeGolfSettings };
 
 export function parseSafeGolfMessage(data: unknown): FromSafeGolf | null {
-  const d = (data && typeof data === "object" ? data : {}) as { type?: unknown; hull?: unknown; innstillinger?: unknown; valg?: unknown };
-  if (d.type === "safegolf:hei") return { type: "hello", settings: d.innstillinger === true };
+  const d = (data && typeof data === "object" ? data : {}) as { type?: unknown; hull?: unknown; innstillinger?: unknown; valg?: unknown; flagg?: unknown; kant?: unknown; farge?: unknown };
+  if (d.type === "safegolf:hei") return { type: "hello", settings: d.innstillinger === true, edge: d.kant === true };
+  if (d.type === "safegolf:kant") return { type: "edge", color: typeof d.farge === "string" && /^#[0-9a-f]{6}$/i.test(d.farge) ? d.farge : null };
   if (d.type === "safegolf:del") return { type: "share" };
   if (d.type === "safegolf:stopp") return { type: "stop" };
   if (d.type === "safegolf:lukk") return { type: "close" };
@@ -50,12 +58,21 @@ export function parseSafeGolfMessage(data: unknown): FromSafeGolf | null {
     const settings = parseSafeGolfSettings(d.valg);
     return settings && { type: "settings", settings };
   }
-  if (d.type === "safegolf:butikk" || d.type === "safegolf:trackman") {
-    const h = d.hull;
-    return { type: d.type === "safegolf:butikk" ? "shop" : "numbers", hole: typeof h === "number" && Number.isInteger(h) && h >= 1 && h <= 36 ? h : null };
-  }
+  const h = d.hull;
+  const hole = typeof h === "number" && Number.isInteger(h) && h >= 1 && h <= 36 ? h : null;
+  if (d.type === "safegolf:butikk" || d.type === "safegolf:trackman") return { type: d.type === "safegolf:butikk" ? "shop" : "numbers", hole };
+  if (d.type === "safegolf:simuler" && hole !== null) return { type: "simulate", hole, flag: place(d.flagg) };
   return null;
 }
+
+function place(raw: unknown): LatLng | null {
+  const p = (raw && typeof raw === "object" ? raw : {}) as { lat?: unknown; lng?: unknown };
+  return typeof p.lat === "number" && typeof p.lng === "number" && Math.abs(p.lat) <= 90 && Math.abs(p.lng) <= 180 ? { lat: p.lat, lng: p.lng } : null;
+}
+
+export const abilitiesMessage = (simulate: boolean) => ({ type: "clubkey:kan" as const, simulering: simulate });
+
+export const edgeMessage = (top: number) => ({ type: "clubkey:kant" as const, topp: top });
 
 export const sharingMessage = (roundKey: string | null) => ({ type: "clubkey:deling" as const, nokkel: roundKey });
 

@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { numbersMessage, parseSafeGolfMessage, parseSafeGolfSettings, safeGolfUrl, settingsMessage, sharingMessage, statusMessage } from "./safegolfBridge";
+import { abilitiesMessage, edgeMessage, numbersMessage, parseSafeGolfMessage, parseSafeGolfSettings, safeGolfUrl, settingsMessage, sharingMessage, statusMessage } from "./safegolfBridge";
 
 describe("samtalen med SafeGolf", () => {
   it("forstår meldingene fra SafeGolf, og ingenting annet", () => {
-    expect(parseSafeGolfMessage({ type: "safegolf:hei" })).toEqual({ type: "hello", settings: false });
-    expect(parseSafeGolfMessage({ type: "safegolf:hei", innstillinger: true })).toEqual({ type: "hello", settings: true });
+    expect(parseSafeGolfMessage({ type: "safegolf:hei" })).toEqual({ type: "hello", settings: false, edge: false });
+    expect(parseSafeGolfMessage({ type: "safegolf:hei", innstillinger: true, kant: true })).toEqual({ type: "hello", settings: true, edge: true });
     expect(parseSafeGolfMessage({ type: "safegolf:stopp" })).toEqual({ type: "stop" });
     expect(parseSafeGolfMessage({ type: "safegolf:lukk" })).toEqual({ type: "close" });
     // «Spilt» kan aldri ta med seg et sted, uansett hva som sendes.
@@ -13,6 +13,18 @@ describe("samtalen med SafeGolf", () => {
     expect(parseSafeGolfMessage({ type: "safegolf:butikk", hull: 7 })).toEqual({ type: "shop", hole: 7 });
     for (const hull of [undefined, "7", 0, 99, 1.5]) expect(parseSafeGolfMessage({ type: "safegolf:butikk", hull })).toEqual({ type: "shop", hole: null });
     for (const d of [null, undefined, "safegolf:hei", {}, { type: "annet" }]) expect(parseSafeGolfMessage(d)).toBeNull();
+  });
+  it("åpner slagsimulatoren bare for et ekte hull, med flagget og ingenting annet", () => {
+    const flagg = { lat: 59.55, lng: 5.37 };
+    expect(parseSafeGolfMessage({ type: "safegolf:simuler", hull: 4, flagg: { ...flagg, meg: 1 }, lat: 1 })).toEqual({ type: "simulate", hole: 4, flag: flagg });
+    for (const feil of [null, undefined, {}, { lat: "59", lng: 5 }, { lat: 159, lng: 5 }]) expect(parseSafeGolfMessage({ type: "safegolf:simuler", hull: 4, flagg: feil })).toMatchObject({ flag: null });
+    for (const hull of [undefined, 0, 99, "4"]) expect(parseSafeGolfMessage({ type: "safegolf:simuler", hull, flagg })).toBeNull();
+    expect(abilitiesMessage(true)).toEqual({ type: "clubkey:kan", simulering: true });
+  });
+  it("tar bare imot en ren farge til feltet bak klokka", () => {
+    expect(parseSafeGolfMessage({ type: "safegolf:kant", farge: "#5b7a3c" })).toEqual({ type: "edge", color: "#5b7a3c" });
+    for (const farge of [null, "red", "#5b7a3c;background:url(x)", 3]) expect(parseSafeGolfMessage({ type: "safegolf:kant", farge })).toEqual({ type: "edge", color: null });
+    expect(edgeMessage(59)).toEqual({ type: "clubkey:kant", topp: 59 });
   });
   it("sender bare den tilfeldige nøkkelen", () => {
     expect(Object.keys(sharingMessage("k")).sort()).toEqual(["nokkel", "type"]);

@@ -54,6 +54,9 @@ interface Flight extends FlightInput {
 /** Så lenge ser man ballen ligge før spillet går videre. */
 const LINGER = 1.3;
 
+/** Så ofte leses fargen øverst i bildet. */
+const EDGE_S = 0.6;
+
 export class CourseScene {
   private readonly renderer: THREE.WebGLRenderer;
   private readonly scene = new THREE.Scene();
@@ -757,6 +760,26 @@ export class CourseScene {
       g.mesh.visible = d < (this.shared.uSight!.value as number) * 1.4;
     }
     this.renderer.render(this.scene, cam);
+    if (this.onEdge && this.time - this.edgeAt > EDGE_S) {
+      this.edgeAt = this.time;
+      this.onEdge(this.topColor());
+    }
+  }
+
+  /** Fargen øverst i bildet, så feltet bak klokka på telefonen ser ut som bildet fortsetter. Må leses rett etter at bildet er tegnet. */
+  onEdge: ((color: string) => void) | null = null;
+  private edgeAt = 0;
+  private dot: CanvasRenderingContext2D | null = null;
+  private topColor(): string {
+    if (!this.dot) {
+      const el = document.createElement("canvas");
+      el.width = el.height = 1;
+      this.dot = el.getContext("2d", { willReadFrequently: true })!;
+    }
+    const from = this.renderer.domElement;
+    this.dot.drawImage(from, 0, 0, from.width, Math.max(1, from.height >> 7), 0, 0, 1, 1);
+    const [r, g, b] = this.dot.getImageData(0, 0, 1, 1).data;
+    return `#${[r!, g!, b!].map((v) => v.toString(16).padStart(2, "0")).join("")}`;
   }
 
   private readonly frustum = new THREE.Frustum();
@@ -880,7 +903,19 @@ export class CourseScene {
     });
   }
 
+  /** Løfter bildet så mange piksler, når et kort dekker nederste del av skjermen. */
+  setLift(px: number) {
+    this.lift.to = px;
+  }
+  private lift = { now: 0, to: 0 };
+
   private moveCamera(dt: number) {
+    if (this.lift.now !== this.lift.to) {
+      this.lift.now += (this.lift.to - this.lift.now) * (1 - Math.exp(-dt * 5));
+      if (Math.abs(this.lift.now - this.lift.to) < 0.5) this.lift.now = this.lift.to;
+    }
+    if (this.lift.now) this.camera.setViewOffset(this.size.w, this.size.h, 0, this.lift.now, this.size.w, this.size.h);
+    else if (this.camera.view) this.camera.clearViewOffset();
     const v = this.view;
     const { pos, look } = this.want;
     const c = this.course;
