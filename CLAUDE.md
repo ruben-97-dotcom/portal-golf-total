@@ -331,7 +331,7 @@ Etter Stripe-oppsettet, avtalt med eieren (som ser over rapportene før noen klu
   lages av Claude i portalen (portal-syntriq: `api/_lib/ai-trener-handler.js`, krever `ANTHROPIC_API_KEY` på Vercel). Videoen, navn og konto sendes aldri, og verken bilder eller råd lagres hos
   oss (tester i `aiTrainer.test.ts`). Anthropic kan beholde det i 30 dager. Skilt fra kameraet på øvelsene, der bildet ALDRI forlater telefonen. Betales per analyse eller med abonnement
   (`supabase/syntriq/clubkey-ai-trener-2026-12-26.sql`, handlingene `ai`, `ai-abo`, `ai-sjekk`, `ai-si-opp` og `abonnementer` i `clubkey-betaling`). En analyse som ikke ble noe av, er ikke brukt.
-  Rekkefølge: `clubkey-ai-trener`, portalens `golf-ai-trener`, så `clubkey-ai-egen-2026-12-26.sql` (lager kunden og fjerner klubbenes funksjoner; ikke kjørt ennå, og til da er AI-treneren stengt).
+  Rekkefølge: `clubkey-ai-trener`, portalens `golf-ai-trener`, så `clubkey-ai-egen-2026-12-26.sql` (lager kunden og fjerner klubbenes funksjoner). Alt er kjørt 26.12.2026. AI-treneren er stengt til Syntriq åpner den.
   Kjøp er skjult i Capacitor-appen: App Store krever Apples eget kjøp for digitale abonnementer (booking, baller, mat og protimer kan betales med Stripe). Kjøpt på nettsiden kan det brukes i
   appen, men da må det også kunne kjøpes der. Bygges sammen med App Store-appen (sjekket hos Apple 26.12.2026). **Før den åpnes for ekte klubber:** Clubkey sin egen Stripe-konto på kunden
   `clubkey`, personvernerklæring, databehandleravtale, vilkår med angrerett, og prøving med en pro.
