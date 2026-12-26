@@ -279,7 +279,9 @@ export function playShot(course: Course, s: ShotInput): ShotResult {
 }
 
 /** Radiusen ballen går i hullet innenfor. Litt romsligere enn det ekte hullet (5,4 cm), for høydene er grove. */
-export const CUP = 0.11;
+export const CUP = 0.095;
+/** Så fort kan ballen rulle midt over hullet og likevel falle i. Treffer den kanten, må den gå saktere. */
+const CUP_SPEED = 1.7;
 
 /** Sprett og rull til ballen ligger stille. Flytter `p`. */
 function settle(course: Course, p: Vec3, v: Vec3, o: { path: Vec3[]; wet: boolean; roll: number; spin: number; cup?: Point }): Ending {
@@ -343,7 +345,8 @@ function roll(course: Course, p: Vec3, v: Vec3, o: { roll: number; wetSlow: numb
     p.z += v.z * STEP;
     p.y = course.heightAt(p.x, p.z);
     o.tick();
-    if (o.cup && Math.hypot(p.x - o.cup[0], p.z - o.cup[1]) < CUP + STEP * speed * 0.4 && speed < 2) {
+    const off = o.cup ? Math.hypot(p.x - o.cup[0], p.z - o.cup[1]) / (CUP + STEP * speed * 0.4) : 1;
+    if (o.cup && off < 1 && speed < CUP_SPEED * (1 - 0.6 * off * off)) {
       p.x = o.cup[0];
       p.z = o.cup[1];
       return "holed";
@@ -370,7 +373,7 @@ export const PUTT_MAX = 25;
 export function playPutt(course: Course, s: { from: Point; dir: number; length: number; cup: Point; conditions: Conditions; random?: () => number }): ShotResult {
   const slow = GROUND.green.slow * (isWet(s.conditions) ? 1.45 : 1);
   const length = s.length * (s.random ? 1 + gauss(s.random) * 0.05 : 1);
-  const dir = s.dir + (s.random ? rad(gauss(s.random) * 0.9) : 0);
+  const dir = s.dir + (s.random ? rad(gauss(s.random) * 0.8) : 0);
   const speed = Math.sqrt(2 * slow * Math.max(length, 0.1));
   const v: Vec3 = { x: Math.sin(dir) * speed, y: 0, z: -Math.cos(dir) * speed };
   const p: Vec3 = { x: s.from[0], y: course.heightAt(s.from[0], s.from[1]), z: s.from[1] };

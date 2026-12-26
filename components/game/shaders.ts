@@ -206,6 +206,66 @@ void main() {
 }`;
 
 /** Regn og snø i en boks rundt kameraet. */
+/**
+ * Rutenettet på greenen. Alt løftes litt mot kameraet i dybden, så bakken ikke spiser strekene. Kulene ruller fra `position`
+ * til `to`, fortere jo brattere det er.
+ */
+const LIFT = /* glsl */ `
+vec4 lifted(vec3 p) {
+  vec4 v = viewMatrix * vec4(p, 1.);
+  vec4 c = projectionMatrix * v;
+  vec4 n = projectionMatrix * (v + vec4(0., 0., min(.35, -v.z * .1), 0.));
+  c.z = n.z / n.w * c.w;
+  return c;
+}`;
+export const GRID_V = /* glsl */ `
+attribute vec3 other;
+attribute vec3 tint;
+attribute float side;
+uniform vec2 uSize;
+varying vec3 vC;
+varying float vA;
+${LIFT}
+void main() {
+  vC = tint;
+  vec4 a = lifted(position);
+  vec4 b = lifted(other);
+  // Streker som går bak kameraet, tegnes ikke.
+  if (a.w < .4 || b.w < .4) { gl_Position = vec4(2., 2., 2., 1.); return; }
+  vec2 along = (b.xy / b.w - a.xy / a.w) * uSize;
+  vec2 n = normalize(vec2(-along.y, along.x) + 1e-5);
+  // Tykkelsen i CSS-piksler: litt tynnere langt borte.
+  a.xy += n * side * mix(1.15, .6, smoothstep(4., 24., a.w)) * 2. / uSize * a.w;
+  gl_Position = a;
+  vA = 1. - smoothstep(30., 70., a.w);
+}`;
+export const GRID_F = /* glsl */ `
+varying vec3 vC;
+varying float vA;
+void main() { gl_FragColor = vec4(vC, vA * .8); }`;
+export const BEAD_V = /* glsl */ `
+attribute vec3 to;
+attribute vec3 tint;
+attribute vec2 run;
+uniform float uTime, uPx;
+varying vec3 vC;
+varying float vA;
+${LIFT}
+void main() {
+  float t = fract(run.x + uTime * run.y);
+  vC = tint;
+  gl_Position = lifted(mix(position, to, t));
+  float d = gl_Position.w;
+  vA = (1. - smoothstep(30., 70., d)) * smoothstep(0., .12, t) * (1. - smoothstep(.88, 1., t)) * step(.001, run.y);
+  gl_PointSize = uPx * clamp(70. / d, 4., 12.);
+}`;
+export const BEAD_F = /* glsl */ `
+varying vec3 vC;
+varying float vA;
+void main() {
+  float r = length(gl_PointCoord - .5);
+  gl_FragColor = vec4(mix(vec3(1.), vC, smoothstep(.12, .4, r)), vA * (1. - smoothstep(.4, .5, r)));
+}`;
 export const FALL_V = /* glsl */ `
 attribute vec3 seed;
 attribute float tail;

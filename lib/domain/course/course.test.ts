@@ -4,7 +4,8 @@ import { describe, expect, it } from "vitest";
 import { cartBlocked, cartStart, driveCart } from "./cart";
 import { CALM, conditionsNow, windFor, withSymbol, withTemperature, type Conditions } from "./conditions";
 import { alongLine, bearing, centroid, distance, move, pinPosition, readCourse, type Point } from "./course";
-import { holeFacts, planHole, suggest, suggestPutt } from "./plan";
+import { aimOffset, greenGrid } from "./green";
+import { holeFacts, planHole, startingChip, startingPutt, suggest, suggestPutt } from "./plan";
 import { afterShot, parseRound, scoreName, startHole, totalScore } from "./round";
 import { gameBag, playPutt, playShot, spreadFor, type ShotInput } from "./shot";
 
@@ -131,6 +132,64 @@ describe("runden", () => {
       if (playPutt(course, { from, ...suggestPutt(course, from, pin, still), cup: pin, conditions: still }).end === "holed") holed++;
     }
     expect(holed).toBeGreaterThanOrEqual(14);
+  });
+  it("putting: rett på hullet holder på korte putter, men ikke på lange. Leser man greenen, går mye mer i", () => {
+    const rate = (m: number, read: boolean) => {
+      let n = 0;
+      let holed = 0;
+      for (const h of holes) {
+        const pin = pinPosition(course, h);
+        for (let a = 0; a < 8; a++) {
+          const from = move(pin, a * 0.785, m);
+          if (course.surfaceAt(from[0], from[1]) !== "green") continue;
+          const aim = read ? suggestPutt(course, from, pin, still) : startingPutt(course, from, pin);
+          const random = seeded(a + h.n * 31 + m * 7);
+          for (let k = 0; k < 6; k++, n++) if (playPutt(course, { from, ...aim, cup: pin, conditions: still, random }).end === "holed") holed++;
+        }
+      }
+      return holed / n;
+    };
+    expect(rate(1.2, false)).toBeGreaterThan(0.75);
+    expect(rate(3, false)).toBeLessThan(0.5);
+    expect(rate(6, false)).toBeLessThan(0.25);
+    expect(rate(3, true)).toBeGreaterThan(rate(3, false) + 0.2);
+    expect(rate(6, true)).toBeGreaterThan(rate(6, false) + 0.2);
+    expect(rate(6, true)).toBeLessThan(0.75);
+  });
+  it("farten som er satt opp, stopper i nærheten av hullet", () => {
+    for (const h of holes) {
+      const pin = pinPosition(course, h);
+      const from = [0, 1, 2, 3, 4, 5, 6, 7].map((a) => move(pin, a * 0.785, 6)).find((p) => course.surfaceAt(p[0], p[1]) === "green");
+      if (!from) continue;
+      const r = playPutt(course, { from, ...startingPutt(course, from, pin), cup: pin, conditions: still });
+      expect(distance(r.rest, pin), `hull ${h.n}`).toBeLessThan(3.2);
+    }
+  });
+  it("chip: siktes rett på flagget, og lengden er omtrent riktig", () => {
+    for (const h of holes) {
+      const pin = pinPosition(course, h);
+      const from = move(pin, bearing(pin, h.line[0]!), 28);
+      const c = startingChip(course, h, from, pin, clubs, still);
+      expect(aimOffset(from, pin, c.dir)).toBeCloseTo(0);
+      expect(c.power * 20).toBeCloseTo(Math.round(c.power * 20));
+    }
+  });
+  it("rutenettet dekker greenen, og strekene går alltid nedover slik ballen ruller", () => {
+    for (const h of holes) {
+      const pin = pinPosition(course, h);
+      const lines = greenGrid(course, h, move(pin, 1, 5), pin);
+      expect(lines.length).toBeGreaterThan(150);
+      for (const l of lines) {
+        const [x, z] = course.slopeAt((l.a[0] + l.b[0]) / 2, (l.a[1] + l.b[1]) / 2);
+        expect(x * (l.b[0] - l.a[0]) + z * (l.b[1] - l.a[1])).toBeLessThanOrEqual(1e-9);
+        expect(l.fall).toBeLessThanOrEqual(l.steep + 1e-9);
+        expect(course.surfaceAt(l.a[0], l.a[1])).toBe("green");
+      }
+    }
+  });
+  it("hvor man sikter, i meter ved hullet", () => {
+    expect(aimOffset([0, 0], [0, -4], 0.1)).toBeCloseTo(0.4, 1);
+    expect(aimOffset([0, 0], [0, -4], -0.1)).toBeCloseTo(-0.4, 1);
   });
   it("scorekortet og lagret runde", () => {
     expect(totalScore(holes, { 1: 5, 2: 3 })).toEqual({ strokes: 8, toPar: 1, played: 2 });

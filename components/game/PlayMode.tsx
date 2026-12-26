@@ -3,8 +3,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { IconAbove, IconBulb, IconChevronDown, IconChevronLeft, IconChevronRight, IconDirection, IconFly, IconScoreCard } from "@/components/ui/icons";
 import { PillButton } from "@/components/ui/PillButton";
 import { windFor, WIND_FROM_DEG, type Conditions } from "@/lib/domain/course/conditions";
-import { distance, type Course, type CourseHole, type Point } from "@/lib/domain/course/course";
-import { holeFacts, planHole, suggest, suggestPutt, type PlanStep } from "@/lib/domain/course/plan";
+import { distance, move, type Course, type CourseHole, type Point } from "@/lib/domain/course/course";
+import { aimOffset, CHIP_FROM, greenGrid } from "@/lib/domain/course/green";
+import { holeFacts, planHole, startingChip, startingPutt, suggest, type PlanStep } from "@/lib/domain/course/plan";
 import { afterShot, MAX_STROKES, scoreName, startHole, totalScore, type Scores, type ShotEvent } from "@/lib/domain/course/round";
 import { playPutt, playShot, PUTT_MAX, spreadFor, type ClubId, type GameClub, type ShotResult } from "@/lib/domain/course/shot";
 import { fmt } from "@/lib/i18n";
@@ -23,6 +24,10 @@ interface Aim {
 }
 type Open = "clubs" | "plan" | "card" | "holes" | null;
 const PUTT_FROM = 22;
+/** Forklaringen av rutenettet vises én gang. */
+let toldGreen = false;
+/** En ring på bakken: der man sikter, eller der chippen lander. */
+const ring = (at: Point, r: number): Point[] => Array.from({ length: 24 }, (_, i) => move(at, (i / 24) * Math.PI * 2, r));
 
 /** Spill ett hull: sikt, velg kølle, slå, og se hvor ballen havner. */
 export function PlayMode({ course, scene, id, hole, settings, clubs, conditions, scores, paused, onScores, onHole, onExit, onWeather }: {
@@ -54,13 +59,16 @@ export function PlayMode({ course, scene, id, hole, settings, clubs, conditions,
   const lie = course.surfaceAt(ball[0], ball[1]);
   const green = lie === "green";
   const left = distance(ball, pin);
+  /** Nær greenen må spilleren selv lese helningen: farten er satt omtrent, og kurven vises ikke. */
+  const near = green || left < CHIP_FROM;
 
   const best = useCallback((): Aim => {
     const c = conditionsRef.current;
     if (green) {
-      const p = suggestPutt(course, ball, pin, c);
+      const p = startingPutt(course, ball, pin);
       return { club: "putter", dir: p.dir, power: 1, roll: p.length };
     }
+    if (left < CHIP_FROM) return { ...startingChip(course, hole, ball, pin, clubsRef.current, c), roll: startingPutt(course, ball, pin).length };
     const x = suggest(course, hole, ball, pin, clubsRef.current, c);
     return { club: x.club, dir: x.dir, power: x.power, roll: Math.min(left * 1.1, PUTT_MAX) };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -82,17 +90,23 @@ export function PlayMode({ course, scene, id, hole, settings, clubs, conditions,
   }, [ball, best]);
 
   const expected = useMemo(() => {
-    if (putting) return { shot: playPutt(course, { from: ball, dir: aim.dir, length: aim.roll, cup: pin, conditions }), zone: null };
+    if (putting) {
+      // Bare siktet, rett fram: hvor ballen tar veien, må man lese av greenen.
+      const to = move(ball, aim.dir, left);
+      const line = Array.from({ length: 21 }, (_, i) => move(ball, aim.dir, (left * i) / 20)).map(([x, z]) => ({ x, y: course.heightAt(x, z), z }));
+      return { path: line, zone: ring(to, 0.11), shot: null };
+    }
     const base = { from: ball, dir: aim.dir, club, power: aim.power, conditions };
     const shot = playShot(course, { ...base, cup: pin });
+    if (near) return { path: shot.path.slice(0, shot.landAt + 1), zone: ring(shot.landing, 0.6), shot };
     const spread = spreadFor(club.id, lie);
     const zone: Point[] = [];
     for (let i = 0; i < 14; i++) {
       const a = (i / 14) * Math.PI * 2;
       zone.push(playShot(course, { ...base, trees: false, offset: { angle: Math.sin(a) * spread.angle * 1.3, length: Math.cos(a) * spread.length * 1.3 } }).rest);
     }
-    return { shot, zone: settings.vary && !shot.tree ? zone : null };
-  }, [course, ball, pin, aim, club, conditions, lie, putting, settings.vary]);
+    return { path: shot.path, zone: settings.vary && !shot.tree ? zone : null, shot };
+  }, [course, ball, pin, aim, club, conditions, lie, putting, near, left, settings.vary]);
 
   /* --- scenen */
   useEffect(() => {
@@ -104,19 +118,21 @@ export function PlayMode({ course, scene, id, hole, settings, clubs, conditions,
       scene.setGolfer(null);
       scene.setAim(null);
       scene.setPlan(null);
+      scene.setGrid(null);
       scene.clearTrail();
       scene.onFrame = null;
     };
   }, [scene, hole, settings.tee, pin]);
+  useEffect(() => scene.setGrid(near && !state.done ? greenGrid(course, hole, ball, pin) : null), [scene, course, hole, ball, pin, near, state.done]);
   useEffect(() => {
     if (busy) return;
     scene.setBall(state.done ? null : ball);
-    scene.setAim(state.done || view === "hole" ? null : { path: expected.shot.path, zone: expected.zone });
+    scene.setAim(state.done || view === "hole" ? null : { path: expected.path, zone: expected.zone, flat: putting });
     scene.setGolfer(state.done ? null : { at: ball, dir: aim.dir, putt: putting, wood: /^(D|3W|5W)$/.test(aim.club) });
     if (view === "hole") scene.setView({ kind: "hole", line: [state.tee, ...hole.line.slice(1)] });
-    else if (view === "above") scene.setView({ kind: "above", from: ball, to: distance(ball, expected.shot.rest) > left ? expected.shot.rest : pin });
+    else if (view === "above") scene.setView({ kind: "above", from: ball, to: !near && expected.shot && distance(ball, expected.shot.rest) > left ? expected.shot.rest : pin, low: near });
     else scene.setView({ kind: "player", from: ball, dir: aim.dir, putt: putting });
-  }, [scene, busy, state.done, state.tee, ball, aim, expected, view, putting, hole, left, pin]);
+  }, [scene, busy, state.done, state.tee, ball, aim, expected, view, putting, near, hole, left, pin]);
   const firstView = useRef(true);
   useEffect(() => {
     if (!firstView.current) return;
@@ -168,7 +184,11 @@ export function PlayMode({ course, scene, id, hole, settings, clubs, conditions,
         const e = next.event;
         if (next.state.done && e !== "holed" && e !== "gimme") setNote(fmt(s.event.max, { n: MAX_STROKES }));
         else if (e === "water" || e === "out" || e === "tree") setNote(s.event[e]);
-        else if (!putting && !next.state.done) setNote(fmt(s.result, { m: Math.round(distance(ball, r.rest)), lie: s.lies[r.surface] }));
+        else if (!putting && !next.state.done) {
+          const told = toldGreen || (r.surface !== "green" && distance(r.rest, pin) >= CHIP_FROM);
+          toldGreen ||= !told;
+          setNote([fmt(s.result, { m: Math.round(distance(ball, r.rest)), lie: s.lies[r.surface] }), told ? "" : s.readGreen].filter(Boolean).join(". "));
+        }
       },
     );
   }
@@ -184,8 +204,10 @@ export function PlayMode({ course, scene, id, hole, settings, clubs, conditions,
   const rise = Math.round((course.heightAt(pin[0], pin[1]) - course.heightAt(ball[0], ball[1])) * 100);
   const hint = putting
     ? `${fmt(s.toPin, { n: left.toFixed(1).replace(".", ",") })} · ${rise > 0 ? fmt(s.rise, { n: rise }) : rise < 0 ? fmt(s.fall, { n: -rise }) : s.level}`
-    : r.tree ? s.treeAhead : r.end === "water" ? s.waterAhead : r.end === "out" ? s.outAhead : `${fmt(s.lands, { a: Math.round(r.carry), b: Math.round(distance(ball, r.rest)) })} ${s.lies[r.surface]}`;
-  const warn = !putting && (r.tree || r.end === "water" || r.end === "out");
+    : !r ? "" : r.tree ? s.treeAhead : r.end === "water" ? s.waterAhead : r.end === "out" ? s.outAhead : near ? fmt(s.chipLands, { a: Math.round(r.carry) }) : `${fmt(s.lands, { a: Math.round(r.carry), b: Math.round(distance(ball, r.rest)) })} ${s.lies[r.surface]}`;
+  const warn = r !== null && (r.tree || r.end === "water" || r.end === "out");
+  const off = Math.round(aimOffset(ball, pin, aim.dir) * 100);
+  const aimed = Math.abs(off) < 1 ? s.aimMiddle : fmt(off < 0 ? s.aimLeft : s.aimRight, { n: Math.abs(off) });
   const total = totalScore(course.head.holes, scores);
 
   return (
@@ -255,7 +277,7 @@ export function PlayMode({ course, scene, id, hole, settings, clubs, conditions,
                 <button type="button" aria-label={s.prevClub} disabled={putting || aim.club === clubs[0]!.id} onClick={() => step(-1)} className="grid h-12 w-12 flex-none place-items-center rounded-full bg-glass disabled:opacity-30"><IconChevronLeft size={20} /></button>
                 <button type="button" onClick={() => setOpen("clubs")} aria-label={s.clubs} className="flex min-h-12 min-w-0 flex-1 flex-col items-center justify-center leading-tight">
                   <b className="text-[19px] font-bold">{putting ? s.putter : t.live.trackman.clubs[club.id]}</b>
-                  <span className="text-[12px] text-muted tabular">{putting ? s.aimHint : `${fmt(s.meters, { n: Math.round(club.carry) })} · ${s.aimHint}`}</span>
+                  <span className="text-[12px] text-muted tabular">{putting ? aimed : `${fmt(s.meters, { n: Math.round(club.carry) })} · ${s.aimHint}`}</span>
                 </button>
                 <button type="button" aria-label={s.nextClub} disabled={putting || aim.club === clubs[clubs.length - 1]!.id} onClick={() => step(1)} className="grid h-12 w-12 flex-none place-items-center rounded-full bg-glass disabled:opacity-30"><IconChevronRight size={20} /></button>
               </div>
@@ -275,7 +297,7 @@ export function PlayMode({ course, scene, id, hole, settings, clubs, conditions,
       )}
 
       {open === "clubs" && (
-        <Sheet title={s.clubs} onClose={() => setOpen(null)} footer={<PillButton variant="white" onClick={() => (setAim(best()), setOpen(null))}>{s.useSuggested}</PillButton>}>
+        <Sheet title={s.clubs} onClose={() => setOpen(null)} footer={<PillButton variant="white" onClick={() => (setAim(best()), setOpen(null))}>{near ? s.aimAtPin : s.useSuggested}</PillButton>}>
           <div className="grid grid-cols-2 gap-2">
             {[...(left < PUTT_FROM && lie !== "bunker" ? (["putter"] as const) : []), ...clubs.map((c) => c.id)].map((c) => {
               const on = c === aim.club;

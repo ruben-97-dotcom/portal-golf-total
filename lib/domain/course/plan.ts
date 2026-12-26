@@ -177,6 +177,23 @@ export function holeFacts(course: Course, hole: CourseHole, tee: Point): HoleFac
   };
 }
 
+/**
+ * Det spilleren får satt opp på greenen: rett på hullet, med farten sånn omtrent. Skruen må man lese og sikte for selv,
+ * ellers går alt i. Opp eller ned er med i farten, men avrundet.
+ */
+export function startingPutt(course: Course, from: Point, cup: Point): { dir: number; length: number } {
+  const m = distance(from, cup);
+  const rise = course.heightAt(cup[0], cup[1]) - course.heightAt(from[0], from[1]);
+  const length = Math.max(m + rise * 10.7, m * 0.35) + 0.35;
+  const round = length < 3 ? 0.2 : 0.5;
+  return { dir: bearing(from, cup), length: Math.min(Math.max(Math.round(length / round) * round, 0.4), PUTT_MAX) };
+}
+/** En chip: kølle og omtrentlig lengde er satt, men man må selv sikte for helningen den ruller i. */
+export function startingChip(course: Course, hole: CourseHole, from: Point, pin: Point, clubs: readonly GameClub[], conditions: Conditions): { club: ClubId; dir: number; power: number } {
+  const s = suggest(course, hole, from, pin, clubs, conditions);
+  return { club: s.club, dir: bearing(from, pin), power: Math.min(Math.max(Math.round(s.power * 20) / 20, 0.15), 1) };
+}
+
 /** Putten som går i hullet uten tilfeldigheter, ut fra helningen på greenen. */
 export function suggestPutt(course: Course, from: Point, cup: Point, conditions: Conditions): { dir: number; length: number } {
   const m = distance(from, cup);

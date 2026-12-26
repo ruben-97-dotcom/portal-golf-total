@@ -30,6 +30,8 @@ export const PAINT = {
   aim: 0x7fe2ad,
   plan: 0xffd54a,
   zone: 0x3ccb7f,
+  /** Rutenettet på greenen: flatt, litt, ganske og veldig bratt. */
+  slope: [0x7cc8ff, 0xffffff, 0xffe04a, 0xff5630],
   water: 0x17323a,
   sea: 0x1d3f4e,
   cartBody: 0xf3f1ea,

@@ -160,7 +160,8 @@ supabase/functions/clubkey-betaling/    Betaling med Stripe Connect (Edge Functi
 - **Banen i 3D** (`/[klubb]/info/spill`, `GamePage`): spill banen med egne lengder fra TrackMan (ellers vanlige lengder), eller kjør fritt rundt i golfbil.
   Bare klubber med `course3d` i konfigurasjonen, foreløpig bare `haugaland-test` (test i clubs.test.ts). Været er det som er nå fra Yr, eller det spilleren
   velger, og det påvirker slagene. «Tips» viser hvordan hullet bør spilles (`plan.ts`). Fysikken er en tilnærming (`shot.ts`): sprett, rull og vind er
-  tilpasset vanlige tall, og flaggene er ikke de ekte plasseringene. Alt skjer på telefonen, ingenting sendes. three.js lastes bare på denne siden.
+  tilpasset vanlige tall, og flaggene er ikke de ekte plasseringene. På greenen og ved chip (under 40 m) siktes det rett på
+  hullet med omtrentlig fart, og kurven vises ikke: man leser helningen av rutenettet med kuler (`green.ts`), som bruker samme helning som ballen. Alt skjer på telefonen, ingenting sendes. three.js lastes bare på denne siden.
   Ny bane: `python3 -I scripts/build-course.py <bane3d-mappen i portal-syntriq> <nøkkel> <mappe>`, og skriv kildene i `public/bane3d/KILDER.md`.
 - **Nødfunksjon i SafeGolf** (app-safegolf og safegolf-portal, SQL-en kjørt 24.12.2026, bare med `golf_clubkey`): «Ring 113», møtepunkt og hjertestartere, og
   alarm til klubben med åpningstider. Appen varsler ALDRI 113. Alt om en alarm slettes senest etter 24 timer. Gjenstår: leverandør av SMS og oppringning

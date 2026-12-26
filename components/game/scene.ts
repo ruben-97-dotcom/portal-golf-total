@@ -5,9 +5,10 @@ import { LineMaterial } from "three/examples/jsm/lines/LineMaterial.js";
 import type { CartState } from "@/lib/domain/course/cart";
 import { isWet, type Conditions } from "@/lib/domain/course/conditions";
 import { alongLine, bearing, distance, lineLength, move, pointOn, TREE_ART, wrapAngle, type Course, type Point, type Vec3 } from "@/lib/domain/course/course";
+import type { GridLine } from "@/lib/domain/course/green";
 import { Golfer } from "./golfer";
 import { BURST, PAINT, SKY, TEE_PAINT } from "./palette";
-import { FALL_F, FALL_V, FAR_F, FAR_V, SKY_F, SKY_V, TERRAIN_F, TERRAIN_V, TREE_F, TREE_V, WATER_F } from "./shaders";
+import { BEAD_F, BEAD_V, FALL_F, FALL_V, FAR_F, FAR_V, GRID_F, GRID_V, SKY_F, SKY_V, TERRAIN_F, TERRAIN_V, TREE_F, TREE_V, WATER_F } from "./shaders";
 
 /**
  * 3D-verdenen i banespillet: tegner banen, været, ballen, flagget og golfbilen, og flytter kameraet. Kjenner ingen
@@ -16,7 +17,7 @@ import { FALL_F, FALL_V, FAR_F, FAR_V, SKY_F, SKY_V, TERRAIN_F, TERRAIN_V, TREE_
 export type View =
   | { kind: "tour" }
   | { kind: "player"; from: Point; dir: number; putt: boolean }
-  | { kind: "above"; from: Point; to: Point }
+  | { kind: "above"; from: Point; to: Point; /** Nær greenen: lavere, så man ser helningen. */ low?: boolean }
   | { kind: "hole"; line: readonly Point[] }
   | { kind: "cart" };
 
@@ -71,6 +72,8 @@ export class CourseScene {
   private readonly trail = line(PAINT.trail, 3.5, false);
   private readonly plan = line(PAINT.plan, 3.5, true);
   private readonly zone: THREE.Mesh;
+  private readonly grid: THREE.Mesh;
+  private readonly beads: THREE.Points;
   private readonly rain: THREE.LineSegments;
   private readonly snow: THREE.Points;
   private readonly sunLight = new THREE.DirectionalLight();
@@ -95,6 +98,7 @@ export class CourseScene {
   private slow = 0;
   private ratio: number;
   private size = { w: 1, h: 1 };
+  private readonly gridSize = new THREE.Vector2(1, 1);
   /** Kjøres før hvert bilde: siden flytter golfbilen og merkelappene her. */
   onFrame: ((dt: number) => void) | null = null;
 
@@ -146,9 +150,17 @@ export class CourseScene {
     this.zone.renderOrder = 8;
     this.zone.visible = false;
     this.zone.frustumCulled = false;
+    const seeThrough = { transparent: true, depthWrite: false };
+    this.grid = new THREE.Mesh(new THREE.BufferGeometry(), this.material(GRID_V, GRID_F, { uSize: { value: this.gridSize } }, { ...seeThrough, side: THREE.DoubleSide }));
+    this.beads = new THREE.Points(new THREE.BufferGeometry(), this.material(BEAD_V, BEAD_F, { uPx: { value: this.ratio } }, seeThrough));
+    for (const o of [this.grid, this.beads]) {
+      o.visible = false;
+      o.frustumCulled = false;
+      o.renderOrder = 6;
+    }
     this.cart = this.buildCart();
     this.cart.visible = false;
-    this.scene.add(this.ball, this.flag, this.markers, this.aim, this.trail, this.plan, this.zone, this.cart, this.golfer.group);
+    this.scene.add(this.ball, this.flag, this.markers, this.aim, this.trail, this.plan, this.zone, this.grid, this.beads, this.cart, this.golfer.group);
     this.burst = this.addBurst();
     [this.rain, this.snow] = this.addFall();
   }
@@ -530,17 +542,17 @@ export class CourseScene {
   }
 
   /** Siktet: ballbanen for snittslaget, og området ballen som regel havner i. */
-  setAim(a: { path: readonly Vec3[]; zone: readonly Point[] | null } | null) {
+  setAim(a: { path: readonly Vec3[]; zone: readonly Point[] | null; /** Putt: tett på bakken. */ flat?: boolean } | null) {
     this.aim.visible = Boolean(a);
     this.zone.visible = Boolean(a?.zone);
     if (!a) return;
-    setLine(this.aim, a.path, 0.08);
+    setLine(this.aim, a.path, a.flat ? 0.025 : 0.08);
     if (!a.zone) return;
     const g = this.zone.geometry;
     const p = g.getAttribute("position") as THREE.BufferAttribute;
     const n = a.zone.length;
     const c = a.zone.reduce((s, q) => [s[0] + q[0] / n, s[1] + q[1] / n] as const, [0, 0] as readonly [number, number]);
-    const put = (k: number, x: number, z: number) => p.setXYZ(k, x, this.course.heightAt(x, z) + 0.15, z);
+    const put = (k: number, x: number, z: number) => p.setXYZ(k, x, this.course.heightAt(x, z) + (a.flat ? 0.025 : 0.15), z);
     let k = 0;
     for (let ring = 0; ring <= ZONE_RINGS; ring++)
       for (let i = 0; i < ZONE; i++) {
@@ -549,6 +561,51 @@ export class CourseScene {
         put(k++, c[0] + (q[0] - c[0]) * r, c[1] + (q[1] - c[1]) * r);
       }
     p.needsUpdate = true;
+  }
+
+  /** Helningen på greenen: et rutenett der kulene ruller nedover. null tar det bort. */
+  setGrid(lines: readonly GridLine[] | null) {
+    this.grid.visible = this.beads.visible = Boolean(lines?.length);
+    if (!lines?.length) return;
+    const n = lines.length;
+    // Fire hjørner per strek, så den får en tykkelse som synes på en telefon.
+    const [ends, others, tints, sides] = [new Float32Array(n * 12), new Float32Array(n * 12), new Float32Array(n * 12), new Float32Array(n * 4)];
+    const index: number[] = [];
+    const [from, to, tint, run] = [new Float32Array(n * 3), new Float32Array(n * 3), new Float32Array(n * 3), new Float32Array(n * 2)];
+    const steps = PAINT.slope.map((c) => new THREE.Color(c).convertLinearToSRGB());
+    const color = new THREE.Color();
+    lines.forEach((l, i) => {
+      // Fargen skifter jevnt: flatt ved 0 %, bratt fra 7 %.
+      const k = Math.min(l.steep / 0.07, 1) * (steps.length - 1);
+      const j = Math.min(Math.floor(k), steps.length - 2);
+      color.copy(steps[j]!).lerp(steps[j + 1]!, k - j);
+      const a = [l.a[0], this.course.heightAt(l.a[0], l.a[1]) + 0.03, l.a[1]];
+      const b = [l.b[0], this.course.heightAt(l.b[0], l.b[1]) + 0.03, l.b[1]];
+      ends.set([...a, ...a, ...b, ...b], i * 12);
+      others.set([...b, ...b, ...a, ...a], i * 12);
+      sides.set([1, -1, -1, 1], i * 4);
+      for (let k = 0; k < 4; k++) color.toArray(tints, (i * 4 + k) * 3);
+      index.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4 + 2, i * 4 + 1, i * 4 + 3);
+      from.set(a, i * 3);
+      to.set(b, i * 3);
+      color.toArray(tint, i * 3);
+      // Nesten flatt gir ingen kule. Ellers går den så fort som det heller.
+      run.set([(i * 0.618) % 1, l.fall < 0.004 ? 0 : Math.min(0.12 + l.fall * 14, 1.3)], i * 2);
+    });
+    const set = (g: THREE.BufferGeometry, name: string, v: Float32Array, size: number) => g.setAttribute(name, new THREE.BufferAttribute(v, size));
+    this.grid.geometry.dispose();
+    this.beads.geometry.dispose();
+    this.grid.geometry = new THREE.BufferGeometry();
+    this.beads.geometry = new THREE.BufferGeometry();
+    set(this.grid.geometry, "position", ends, 3);
+    set(this.grid.geometry, "other", others, 3);
+    set(this.grid.geometry, "tint", tints, 3);
+    set(this.grid.geometry, "side", sides, 1);
+    this.grid.geometry.setIndex(index);
+    set(this.beads.geometry, "position", from, 3);
+    set(this.beads.geometry, "to", to, 3);
+    set(this.beads.geometry, "tint", tint, 3);
+    set(this.beads.geometry, "run", run, 2);
   }
 
   setPlan(paths: readonly (readonly Vec3[])[] | null) {
@@ -629,6 +686,7 @@ export class CourseScene {
   /* ----------------------------------------------------------- hvert bilde */
 
   resize(w: number, h: number) {
+    this.gridSize.set(Math.max(w, 1), Math.max(h, 1));
     this.size = { w, h };
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
@@ -881,10 +939,10 @@ export class CourseScene {
       ease = 5;
     } else if (v.kind === "above") {
       const dir = bearing(v.from, v.to);
-      const m = Math.max(distance(v.from, v.to), 25);
+      const m = Math.max(distance(v.from, v.to), v.low ? 5 : 25);
       const mid = move(v.from, dir, m * 0.56);
-      const p = move(v.from, dir, -m * 0.22 - 8);
-      pos.set(p[0], c.heightAt(v.from[0], v.from[1]) + m * 0.82 + 14, p[1]);
+      const p = move(v.from, dir, -m * 0.22 - (v.low ? 2 : 8));
+      pos.set(p[0], c.heightAt(v.from[0], v.from[1]) + m * 0.82 + (v.low ? 4 : 14), p[1]);
       look.set(mid[0], c.heightAt(mid[0], mid[1]), mid[1]);
       focus.copy(pos);
       ease = 4;
