@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useClub } from "@/components/club/ClubContext";
 import { DemoBadge } from "@/components/ui/DemoBadge";
+import { FullScreen } from "@/components/ui/FullScreen";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { GlassRow } from "@/components/ui/GlassRow";
 import { IconChevronLeft, IconChevronRight, IconClose, IconCourse, IconFlag, IconSearch } from "@/components/ui/icons";
@@ -85,11 +86,11 @@ export function CourseMapPage() {
   );
   const areas = [{ region: "all" as const, name: s.whole, played: total.played, total: total.total }, ...total.regions.map((r) => ({ ...r, name: r.region }))];
   return (
-    <main className="fixed inset-0 overflow-hidden bg-bg">
+    <FullScreen as="main" className="bg-bg">
       <h1 className="sr-only">{s.title}</h1>
       <NorwayMap control={map} played={played} animate={animate} selected={selected} onSelect={select} />
 
-      <div className="pointer-events-none absolute inset-x-0 top-0 mx-auto flex max-w-xl flex-col gap-2.5 *:pointer-events-auto" style={{ paddingTop: "calc(12px + env(safe-area-inset-top))" }}>
+      <div className="pointer-events-none absolute inset-x-0 top-0 mx-auto flex max-w-xl flex-col gap-2.5 *:pointer-events-auto" style={{ paddingTop: "calc(12px + var(--top))" }}>
         <div className="flex items-center gap-2 px-3">
           <Link href={`/${club.slug}/meg`} aria-label={t.common.back} className={`grid h-12 w-12 flex-none place-items-center rounded-full ${FLOAT}`}>
             <IconChevronLeft size={20} strokeWidth={2.2} />
@@ -179,7 +180,7 @@ export function CourseMapPage() {
           </section>
         </div>
       )}
-    </main>
+    </FullScreen>
   );
 }
 

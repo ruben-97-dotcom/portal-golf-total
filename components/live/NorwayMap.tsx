@@ -51,7 +51,7 @@ export function NorwayMap({ played, animate, selected, onSelect, control }: { pl
       aria-label={s.map}
       tabIndex={0}
       className="absolute inset-0 h-full w-full cursor-grab touch-none outline-none select-none active:cursor-grabbing"
-      style={{ scrollMarginTop: "env(safe-area-inset-top)", scrollMarginBottom: "env(safe-area-inset-bottom)" }}
+      style={{ scrollMarginTop: "var(--top)", scrollMarginBottom: "env(safe-area-inset-bottom)" }}
       onPointerDown={(e) => map.current?.down(e)}
       onPointerMove={(e) => map.current?.move(e)}
       onPointerUp={(e) => map.current?.up(e)}
@@ -246,7 +246,7 @@ class Chart {
     }
     this.onSelect(hit.courses[0]!.id);
     // Blir banen liggende bak feltene øverst eller nederst, flyttes den frem.
-    if (p.y > this.px.h * 0.68 || p.y < 150) this.go(clampView({ ...this.view, y: hit.y - this.px.h * 0.45 * this.km }, this.size));
+    if (p.y > this.px.h * 0.68 || p.y < 150 + parseFloat(getComputedStyle(this.el).scrollMarginTop)) this.go(clampView({ ...this.view, y: hit.y - this.px.h * 0.45 * this.km }, this.size));
   }
 
   /* --- tegning */

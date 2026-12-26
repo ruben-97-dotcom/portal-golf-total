@@ -111,7 +111,7 @@ export function CartMode({ course, scene, id, start, tee, conditions, onExit, on
   return (
     <>
       <div className="absolute inset-0 touch-none" {...look} />
-      <div className="pointer-events-none absolute inset-x-0 top-0 flex flex-col gap-2 px-3" style={{ paddingTop: "calc(12px + env(safe-area-inset-top))" }}>
+      <div className="pointer-events-none absolute inset-x-0 top-0 flex flex-col gap-2 px-3" style={{ paddingTop: "calc(12px + var(--top))" }}>
         <div className="flex items-center gap-2">
           <RoundButton label={s.toMenu} onClick={onExit}>
             <IconChevronLeft size={20} strokeWidth={2.2} />

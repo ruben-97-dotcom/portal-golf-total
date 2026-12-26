@@ -70,8 +70,9 @@ export function SafeGolfEmbed({ app, startHole, covered, onShop, onSimulate }: {
   }, [covered]);
   const tellEdge = useCallback(() => frame.current?.contentWindow?.postMessage(edgeMessage(notch.current?.offsetHeight ?? 0), origin), [origin]);
   useEffect(() => {
-    window.addEventListener("resize", tellEdge);
-    return () => window.removeEventListener("resize", tellEdge);
+    const watch = new ResizeObserver(tellEdge);
+    watch.observe(notch.current!);
+    return () => watch.disconnect();
   }, [tellEdge]);
   const answered = useRef(false);
   useEffect(() => {
@@ -115,11 +116,11 @@ export function SafeGolfEmbed({ app, startHole, covered, onShop, onSimulate }: {
   }, [origin, tell, tellState, tellNumbers, tellEdge, router, club.slug, club.courseId, club.course3d, onShop, onSimulate]);
 
   return (
-    <div inert={covered} className="fixed inset-0 flex flex-col font-sora text-sg-text">
-      <div ref={notch} aria-hidden className={`flex-none ${under || bar ? "invisible absolute" : ""}`} style={{ height: "env(safe-area-inset-top)" }} />
+    <div inert={covered} className="absolute inset-0 flex flex-col font-sora text-sg-text">
+      <div ref={notch} aria-hidden className={`flex-none ${under || bar ? "invisible absolute" : ""}`} style={{ height: "var(--top)" }} />
       {/* Klokka på telefonen er hvit når appen ligger på hjemskjermen. På lyse sider trenger den en skygge. */}
       {!bar && edge && luminance(edge) > 0.4 && <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 bg-linear-to-b from-black/55 to-transparent" style={{ height: "env(safe-area-inset-top)" }} />}
-      {bar && <header className="flex items-center gap-2 bg-sg-green px-3 py-1.5" style={{ paddingTop: "calc(6px + env(safe-area-inset-top))" }}>
+      {bar && <header className="flex items-center gap-2 bg-sg-green px-3 py-1.5" style={{ paddingTop: "calc(6px + var(--top))" }}>
         <BackButton href={`/${club.slug}`} />
         <button type="button" onClick={() => setInfo(true)} className="flex min-h-11 flex-1 items-center gap-2 text-left text-[13px] leading-tight font-semibold">
           <span aria-hidden className={`h-2.5 w-2.5 flex-none rounded-full ${state === "on" ? "bg-sg-signal" : active || state === "denied" ? "bg-caution" : "bg-white/30"}`} />
@@ -148,7 +149,7 @@ function SharingInfo({ active, text, onStart, onClose }: { active: boolean; text
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => box.current?.focus(), []);
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60" onClick={(e) => e.target === e.currentTarget && onClose()}>
+    <div className="absolute inset-0 z-50 flex items-end justify-center bg-black/60" onClick={(e) => e.target === e.currentTarget && onClose()}>
       <div
         ref={box}
         role="dialog"

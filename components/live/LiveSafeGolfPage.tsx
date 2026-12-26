@@ -6,6 +6,7 @@ import { SafeGolfEmbed } from "./SafeGolfEmbed";
 import { SafeGolfShop } from "./SafeGolfShop";
 import { ShotSimulator } from "./ShotSimulator";
 import { useClub } from "@/components/club/ClubContext";
+import { FullScreen } from "@/components/ui/FullScreen";
 import { DemoBadge } from "@/components/ui/DemoBadge";
 import { IconLock } from "@/components/ui/icons";
 import { useSharing } from "@/lib/hooks/useServices";
@@ -52,8 +53,10 @@ function Embedded({ app }: { app: string }) {
   const simulate = useCallback((hole: number, flag: LatLng | null) => setShot({ hole, flag }), []);
   return (
     <>
-      <SafeGolfEmbed app={app} startHole={back?.hole ?? null} covered={shop !== null || shot !== null} onShop={open} onSimulate={simulate} />
-      {shot && <ShotSimulator {...shot} onClose={() => setShot(null)} />}
+      <FullScreen>
+        <SafeGolfEmbed app={app} startHole={back?.hole ?? null} covered={shop !== null || shot !== null} onShop={open} onSimulate={simulate} />
+        {shot && <ShotSimulator {...shot} onClose={() => setShot(null)} />}
+      </FullScreen>
       {shop && (
         <SafeGolfShop
           {...shop}

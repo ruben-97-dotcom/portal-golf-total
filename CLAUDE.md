@@ -172,6 +172,8 @@ supabase/functions/clubkey-betaling/    Betaling med Stripe Connect (Edge Functi
   Ny bane: `python3 -I scripts/build-course.py <bane3d-mappen i portal-syntriq> <nøkkel> <mappe>`, og skriv kildene i `public/bane3d/KILDER.md`.
 - **Feltet bak klokka** (iPhone): bildet i SafeGolf, slagsimulatoren og spillet går helt opp. Der Safari ikke slipper bildet bak klokka, får feltet fargen øverst i bildet
   (`useStatusBar(…, true)`, `scene.onEdge`, og meldingen `safegolf:kant` fra SafeGolf). SafeGolf får plassen klokka tar med `clubkey:kant`. Bare prøvd i Chromium.
+  Sidene ligger i `FullScreen` (`lib/runway.ts`): i en fane i Safari gir alt som er `fixed` i full bredde øverst en ensfarget stripe, så de ligger i vanlig flyt og er
+  rullet litt ned. Bruk `absolute` og `var(--top)` inne i dem, aldri `fixed` eller `env(safe-area-inset-top)`.
 - **Green i 3D i SafeGolf** (app-safegolf: `public/bane3d/safegolf.js`): knappen «Green» viser den ekte 3D-modellen på skrå, med flagget der Flaggplassering sist fant det, når det var,
   og helningen som rutenett med kuler, som kan slås av. Av i turneringsmodus. Bare baner med 3D-modell.
 - **Slagsimulatoren** (`ShotSimulator`, `lib/domain/course/place.ts`, `lib/hooks/positionOnce.ts`): «Simuler slag» på hullet i SafeGolf åpner et lag over rammen med motoren fra banespillet: velg

@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { FullScreen } from "@/components/ui/FullScreen";
 import { useClub } from "@/components/club/ClubContext";
 import { DemoBadge } from "@/components/ui/DemoBadge";
 import { IconCart, IconChevronLeft, IconFlag } from "@/components/ui/icons";
@@ -73,7 +74,7 @@ export function GamePage() {
 
   const weather = () => setSheet(true);
   return (
-    <div className="fixed inset-0 z-40 h-dvh touch-none overflow-hidden overscroll-none bg-bg text-text select-none">
+    <FullScreen className="z-40 touch-none overscroll-none bg-bg text-text select-none">
       <canvas key={attempt} ref={canvas} aria-label={t.title} className={`absolute inset-0 h-full w-full transition-opacity duration-700 ${world ? "opacity-100" : "opacity-0"}`} />
       {!world && <Loading failed={failed} back={`/${club.slug}/info`} retry={retry} />}
       {world && (mode.kind === "menu" || mode.kind === "setup") && (
@@ -127,7 +128,7 @@ export function GamePage() {
       )}
       {world && mode.kind === "cart" && <CartMode key="cart" {...world} id={id} start={mode.hole} tee={settings.tee} conditions={conditions} onExit={toMenu} onWeather={weather} onPlay={(hole) => setMode({ kind: "play", hole })} />}
       {sheet && <WeatherSheet now={live} value={conditions} own={own !== null} clubs={clubs} onChange={setOwn} onClose={() => setSheet(false)} />}
-    </div>
+    </FullScreen>
   );
 }
 
@@ -159,7 +160,7 @@ function Menu({ saved, course, clubs, ownNumbers, onPlay, onDrive, onResume }: {
   const carry = (k: string) => Math.round(clubs.find((c) => c.id === k)?.carry ?? 0);
   return (
     <div className="absolute inset-0 flex flex-col justify-between">
-      <div className="flex items-center justify-between px-4 pb-16" style={{ paddingTop: "calc(16px + env(safe-area-inset-top))", background: "linear-gradient(180deg, rgba(0,0,0,.45), transparent)" }}>
+      <div className="flex items-center justify-between px-4 pb-16" style={{ paddingTop: "calc(16px + var(--top))", background: "linear-gradient(180deg, rgba(0,0,0,.45), transparent)" }}>
         <Link href={`/${club.slug}/info`} aria-label={t.back} className={`grid h-12 w-12 place-items-center rounded-full ${PANEL}`}>
           <IconChevronLeft size={20} strokeWidth={2.2} />
         </Link>

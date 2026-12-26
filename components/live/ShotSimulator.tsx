@@ -44,7 +44,7 @@ export function ShotSimulator({ hole, flag, onClose }: { hole: number; flag: Lat
   const target = world?.course.head.holes.find((h) => h.n === hole);
 
   return (
-    <div role="dialog" aria-modal aria-label={s.title} className="fixed inset-0 z-30 touch-none overflow-hidden overscroll-none font-sora text-sg-text select-none">
+    <div role="dialog" aria-modal aria-label={s.title} className="absolute inset-0 z-30 touch-none overflow-hidden overscroll-none font-sora text-sg-text select-none">
       <canvas key={attempt} ref={canvas} aria-hidden className={`absolute inset-0 h-full w-full transition-opacity duration-500 ${world ? "opacity-100" : "opacity-0"}`} />
       {world && target ? (
         <Play {...world} id={id} hole={target} pin={realPin(id, world.course, target, flag)} clubs={clubs} own={Boolean(bag && Object.keys(bag).length)} conditions={conditions} onClose={onClose} />
@@ -221,7 +221,7 @@ function Play({ course, scene, id, hole, pin: real, clubs, own, conditions, onCl
         {fmt(g.meters, { n: Math.round(left) })}
       </div>
 
-      <div className="pointer-events-none absolute inset-x-0 top-0 mx-auto flex max-w-xl flex-col gap-2 px-3" style={{ paddingTop: "calc(12px + env(safe-area-inset-top))" }}>
+      <div className="pointer-events-none absolute inset-x-0 top-0 mx-auto flex max-w-xl flex-col gap-2 px-3" style={{ paddingTop: "calc(12px + var(--top))" }}>
         <div className="flex items-center gap-2">
           <button type="button" aria-label={s.back} onClick={onClose} className={`pointer-events-auto grid h-12 w-12 flex-none place-items-center rounded-full ${CARD}`}>
             <IconChevronLeft size={20} strokeWidth={2.4} />
