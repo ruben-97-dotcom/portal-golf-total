@@ -154,7 +154,7 @@ supabase/functions/clubkey-betaling/    Betaling med Stripe Connect (Edge Functi
   anonyme delingen og butikken. Rammen får bare den tilfeldige nøkkelen, og bare mens det deles (og TrackMan-tallene, se over), så «spill igjennom» virker (faste svar, aldri fri tekst).
   **Butikken åpnes inne i SafeGolf** (`SafeGolfShop`, et lag over rammen, som blir stående på hullet): bare varene klubben har krysset av for SafeGolf
   (`steder`), alltid «nå», med egen handlekurv, kasse og betaling der, og den samme boblen. Laget kjenner kunden, og får derfor aldri vite noe om
-  delingen (test i `anonymousPosition.test.ts`). SQL: `clubkey-butikk-2026-12-22.sql` (sted `safegolf`), test i `clubkey-butikk-safegolf.test.sql`. Hullene der butikken foreslås, velger klubben i
+  delingen (test i `anonymousPosition.test.ts`). SQL: `clubkey-butikk-2026-12-22.sql` (sted `safegolf`), test i `clubkey-butikk-safegolf.test.sql` (lagt ut 26.12.2026; mat, drikke og baller er krysset av hos testkundene). Betalingen inne i laget er ikke prøvd med ekte Stripe ennå. Hullene der butikken foreslås, velger klubben i
   kundeportalen (`golf_butikk.popup_hull`). Flaggene kommer fra Flaggplassering. SQL: `db/safegolf-clubkey-*.sql` i portal-syntriq (kjørt 23.12.2026). På for begge testkundene.
 - **TrackMan** (Meg → TrackMan, `TrackmanPage`, `lib/domain/trackman.ts`, `lib/hooks/useTrackman.ts`): tallene per kølle, bare for klubber med
   `safegolfApp`. De ligger på telefonen, og i kontoen når man er logget inn (`supabase/syntriq/clubkey-trackman-2026-12-24.sql` og handlingen `trackman` i
@@ -314,7 +314,7 @@ Etter Stripe-oppsettet, avtalt med eieren (som ser over rapportene før noen klu
   nøkkelen til en protime booket i appen, og proen knytter selv timen til eleven. **Proens notater og videoer som ikke er delt, skal aldri ut i appen.**
   Proen har to slags notater i hver sin tabell: interne (`golf_pro_notater`) og til eleven (`golf_pro_elevnotater`, det eneste `clubkey_ovelser` leser). Meg har
   alltid raden «Protimer» når klubben har protimer. Testkundene kan ha en oppdiktet eksempelelev (`eksempel`), som vises uten booking og bare hos demokunder
-  (Gavin hos Haugaland Golfklubb Test, `db/haugaland-test-gavin-2026-12-26.sql` i portal-syntriq).
+  (Gavin hos Haugaland Golfklubb Test, `db/haugaland-test-gavin-2026-12-26.sql` i portal-syntriq, kjørt 26.12.2026).
   Tegningen lagres som figurer (0–1) og må tegnes likt i `shapePath` og i portalens `protimer.js`.
 - **Kamera og lyd på øvelsene (ses på senere, ikke bygg):** mobilen filmer, sier fra i AirPods eller høyttaler om øvelsen gjøres riktig, og går
   videre til neste. Bygger på øvelsene over. Prøv først på få, enkle øvelser (repetisjoner, tempo, holdning, hodet i ro): å bedømme hele
