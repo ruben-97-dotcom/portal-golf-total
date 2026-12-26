@@ -21,6 +21,7 @@ import { getServices } from "@/lib/services";
 import { AccountCard } from "./AccountParts";
 import { OrderLines } from "./OrderBubble";
 import { MyClubs } from "./MyClubs";
+import { CourseMapRow } from "./CourseMapPage";
 import { ChangePickup } from "./PickupTime";
 import { OrderFeedbackForm, useOrderFeedback } from "./OrderFeedback";
 import { TrackmanRow } from "./TrackmanPage";
@@ -182,6 +183,7 @@ export function LiveMePage() {
         </GlassCard>
         <AiTrainerRow />
         <LessonsRow />
+        <CourseMapRow clubSlug={club.slug} />
         <TrackmanRow />
         <GlassCard className="flex flex-col items-start gap-2 p-4 text-[14px]">
           <h2 className="m-0 text-[17px] font-semibold">{s.details}</h2>

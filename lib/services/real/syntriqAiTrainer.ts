@@ -8,11 +8,15 @@ interface Receipts {
   remember(slug: string, r: { id?: unknown; nokkel?: unknown }): void;
 }
 
-/** Kjøpene er nøkler på telefonen, som for bookinger. Kontoen er aldri med i analysen. */
+/** Clubkey er sin egen kunde i portalen. AI-treneren selges av Clubkey, ikke av klubben, så kjøpene ligger der uansett hvilken klubb man er i. */
+export const CLUBKEY_SLUG = "clubkey";
+const slug = CLUBKEY_SLUG;
+
+/** Kjøpene er nøkler på telefonen, som for bookinger. Kontoen og klubben er aldri med i analysen. */
 export class SyntriqAiTrainerService implements AiTrainerService {
   constructor(private rpc: Rpc, private payApi: PayApi, private aiApi: PayApi, private keys: Receipts, private webOrigin: () => string) {}
 
-  async info(slug: string): Promise<AiTrainerInfo> {
+  async info(): Promise<AiTrainerInfo> {
     try {
       return parseAiInfo(await this.rpc("public_clubkey_ai", { p_slug: slug, p_nokler: this.keys.receipts(slug) }));
     } catch (e) {
@@ -27,7 +31,7 @@ export class SyntriqAiTrainerService implements AiTrainerService {
     return r;
   }
 
-  async buy(slug: string, what: "one" | "sub", info: AiTrainerInfo, returnPath: string): Promise<string | null> {
+  async buy(what: "one" | "sub", info: AiTrainerInfo, returnPath: string): Promise<string | null> {
     if (info.test) {
       this.keys.remember(slug, this.done((await this.rpc("public_clubkey_ai_testkjop", { p_slug: slug })) as Record<string, unknown>));
       return null;
@@ -40,15 +44,15 @@ export class SyntriqAiTrainerService implements AiTrainerService {
     return r.url;
   }
 
-  async refresh(slug: string, paymentId?: string) {
+  async refresh(paymentId?: string) {
     if (paymentId) await this.payApi({ action: "status", betaling: paymentId });
     else if (this.keys.receipts(slug).length) await this.payApi({ action: "ai-sjekk", slug, nokler: this.keys.receipts(slug) });
   }
-  async cancel(slug: string) {
+  async cancel() {
     this.done(await this.payApi({ action: "ai-si-opp", slug, nokler: this.keys.receipts(slug) }));
   }
 
-  async analyse(slug: string, body: AnalysisBody) {
+  async analyse(body: AnalysisBody) {
     const raw = await this.aiApi({ slug, nokler: this.keys.receipts(slug), ...body }).catch(() => {
       throw new AnalysisFailed("nede");
     });

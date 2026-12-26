@@ -18,7 +18,7 @@ import { MockWeatherService } from "./mock/mockWeather";
 import { SupabaseAuthService, SupabaseClubMessageService, SupabaseCourseStatusService, SupabaseTodayService } from "./real/supabase";
 import { createPayApi, createRpc, createPortalApi } from "./real/syntriqClient";
 import { readTrackman, writeTrackman } from "@/lib/hooks/useTrackman";
-import { SyntriqAiTrainerService } from "./real/syntriqAiTrainer";
+import { CLUBKEY_SLUG, SyntriqAiTrainerService } from "./real/syntriqAiTrainer";
 import { SyntriqCourseStatusService } from "./real/syntriqCourseStatus";
 import { createAccountApi, SyntriqAccountService } from "./real/syntriqAccount";
 import { SyntriqPortalService } from "./real/syntriqPortal";
@@ -45,7 +45,7 @@ function createServices(): Services {
   const webOrigin = () => env.apiBase || window.location.origin;
   const portal = new SyntriqPortalService(rpc, clock, undefined, payApi, webOrigin, createPortalApi(env.syntriqPortal, "ovelser"));
   const aiTrainer = new SyntriqAiTrainerService(rpc, payApi, createPortalApi(env.syntriqPortal, "ai-trener"), portal, webOrigin);
-  const account = new SyntriqAccountService(createAccountApi(env.syntriqUrl, env.syntriqKey), portal, () => clubs.list().flatMap((c) => (c.syntriq ? [c.syntriq.slug] : [])),
+  const account = new SyntriqAccountService(createAccountApi(env.syntriqUrl, env.syntriqKey), portal, () => [CLUBKEY_SLUG, ...clubs.list().flatMap((c) => (c.syntriq ? [c.syntriq.slug] : []))],
     undefined, undefined, undefined, (club) => clubs.get(club)?.syntriq?.slug);
   account.numbers = { read: readTrackman, write: writeTrackman };
   portal.onBooked = () => void account.sync();

@@ -53,6 +53,13 @@
   --ck-water: #2f6f96;
   /* Mørk reserveflate når et bilde mangler. */
   --ck-fallback: #1a231e;
+  /* Banekartet: folien som skrapes bort, og gresset under. */
+  --ck-foil-light: #aeb9b4;
+  --ck-foil-dark: #7d8a84;
+  --ck-foil-line: #5d6963;
+  --ck-grass-light: #3ccb7f;
+  --ck-grass-dark: #1f9d5c;
+  --ck-map-ink: #0a0f0c;
   --ck-ball-edge: #c9d1cc;
   --ck-bucket-handle: rgba(255, 255, 255, 0.5);
   --ck-on-vipps: #ffffff;
@@ -212,6 +219,11 @@
 }
 
 @keyframes rise { from { opacity: 0; transform: translateY(8px) } to { opacity: 1; transform: none } }
+/* En bane som skrapes frem på banekartet: strøkene tegnes én gang. */
+@keyframes scratch { from { stroke-dashoffset: 1 } to { stroke-dashoffset: 0 } }
+.ck-scratch { stroke-dasharray: 1; animation: scratch 1.1s ease-in-out 0.35s both; }
+@keyframes pop { from { opacity: 0 } to { opacity: 1 } }
+.ck-pop { animation: pop 0.3s ease-out 1.2s both; }
 /* Baller som faller fra ballmaskinen ned i kurven (hentesiden for rangeballer). */
 @keyframes drop { from { opacity: 0; transform: translateY(-6px) } 20% { opacity: 1 } to { opacity: 0.2; transform: translateY(46px) } }
 

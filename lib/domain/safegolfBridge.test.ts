@@ -7,6 +7,8 @@ describe("samtalen med SafeGolf", () => {
     expect(parseSafeGolfMessage({ type: "safegolf:hei", innstillinger: true })).toEqual({ type: "hello", settings: true });
     expect(parseSafeGolfMessage({ type: "safegolf:stopp" })).toEqual({ type: "stop" });
     expect(parseSafeGolfMessage({ type: "safegolf:lukk" })).toEqual({ type: "close" });
+    // «Spilt» kan aldri ta med seg et sted, uansett hva som sendes.
+    expect(parseSafeGolfMessage({ type: "safegolf:spilt", hull: 4, lat: 59.1, lng: 5.2 })).toEqual({ type: "played" });
     expect(parseSafeGolfMessage({ type: "safegolf:del" })).toEqual({ type: "share" });
     expect(parseSafeGolfMessage({ type: "safegolf:butikk", hull: 7 })).toEqual({ type: "shop", hole: 7 });
     for (const hull of [undefined, "7", 0, 99, 1.5]) expect(parseSafeGolfMessage({ type: "safegolf:butikk", hull })).toEqual({ type: "shop", hole: null });

@@ -149,6 +149,8 @@ export interface ClubConfig {
     /** SafeGolf-appen for klubben, vist inne i Clubkey. Settes først når banen ligger ute der. Uten den vises delingssiden. */
     safegolfApp?: string;
   };
+  /** Banen på banekartet (config/norway/courses.ts). SafeGolf skraper den frem når man har spilt. */
+  courseId: string;
   /** Banen i 3D (mappen i public/bane3d), til banespillet under Info. Bare testkunder til klubben har bestemt noe annet. */
   course3d?: string;
   /** Testkunde, ikke en ekte klubb: merkes i appen, er aldri «nærmeste klubb» og er skjult i klubbvelgeren i drift. */

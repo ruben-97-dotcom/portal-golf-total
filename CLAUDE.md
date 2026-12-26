@@ -324,16 +324,21 @@ Etter Stripe-oppsettet, avtalt med eieren (som ser over rapportene før noen klu
   gjennom kameraet, sier fra i headsettet og går videre når den sitter. Kroppen finnes med MediaPipe **på telefonen**: bildet tas aldri opp og sendes aldri
   (`coachPrivacy.test.ts`, ikke mykne den). `@mediapipe/tasks-vision` er låst til 0.10.32, fordi nyere utgaver sender statistikk til Google. Filene kopieres til `public/pose/` av
   `scripts/pose-files.mjs`. Grensene (`LIMITS`) er anslag og må prøves med en pro; putt er minst sikker. Ikke prøvd med et ekte menneske, headset eller stativ.
-- **AI-trener** (`/[klubb]/ai-trener`, raden over Protimer på Meg; `components/aitrainer/`, `lib/aitrainer/`, `lib/domain/aiTrainer.ts`): filmer slaget (jern, driver, wedge, chip,
-  bunker, putt) fra opptil tre vinkler, finner svingen på telefonen, og sender høyst 15 stillbilder med sladdet ansikt etter et eget ja. Svaret lages av Claude i portalen
-  (portal-syntriq: `api/_lib/ai-trener-handler.js`, krever `ANTHROPIC_API_KEY` på Vercel). Videoen, navn og konto sendes aldri, og verken bilder eller råd lagres hos oss (tester i
-  `aiTrainer.test.ts`). Anthropic kan beholde det i 30 dager. Skilt fra kameraet på øvelsene, der bildet ALDRI forlater telefonen. Betales per analyse eller med abonnement på klubbens Stripe-konto
-  (`supabase/syntriq/clubkey-ai-trener-2026-12-26.sql`, handlingene `ai`, `ai-abo`, `ai-sjekk`, `ai-si-opp` og `abonnementer` i `clubkey-betaling`). En analyse som ikke ble noe av, er ikke
-  brukt. Prisen og veiledningen fra proen settes i kundeportalen (Protimer → AI-trener, `db/golf-ai-trener-2026-12-26.sql`), bak `golf_clubkey` og av fra start. Rekkefølge: `clubkey-ai-trener`,
-  `golf-ai-trener`, `clubkey-betaling`, portalen, så appen. SQL-en og `clubkey-betaling` er lagt ut 26.12.2026; siden i
-  kundeportalen venter på at PR-en i portal-syntriq slås sammen. Kjøp er skjult i Capacitor-appen: App Store krever Apples eget kjøp for digitale abonnementer (booking, baller, mat og
-  protimer kan betales med Stripe). Kjøpt på nettsiden kan det brukes i appen, men da må det også kunne kjøpes der. Bygges sammen med App Store-appen (sjekket hos Apple 26.12.2026). **Før en ekte klubb åpner den:**
-  personvernerklæring, databehandleravtale, vilkår med angrerett, og prøving med en pro.
+- **AI-trener** (`/[klubb]/ai-trener`, raden over Protimer på Meg; `components/aitrainer/`, `lib/aitrainer/`, `lib/domain/aiTrainer.ts`): **en tjeneste Clubkey selger selv, ikke klubben**
+  (bestemt av eieren 26.12.2026). Clubkey er sin egen kunde i portalen (`clubkey`, `CLUBKEY_SLUG` i `syntriqAiTrainer.ts`), så kjøp, abonnement, salgsbok og Stripe-konto hører til den, uansett klubb.
+  Syntriq åpner den og setter pris og veiledning i admin-portalen (Økonomi → AI-trener, `page-clubkey-ai.jsx`); klubbene har ingen innstilling for den.
+  Den filmer slaget (jern, driver, wedge, chip, bunker, putt) fra opptil tre vinkler, finner svingen på telefonen, og sender høyst 15 stillbilder med sladdet ansikt etter et eget ja. Svaret
+  lages av Claude i portalen (portal-syntriq: `api/_lib/ai-trener-handler.js`, krever `ANTHROPIC_API_KEY` på Vercel). Videoen, navn og konto sendes aldri, og verken bilder eller råd lagres hos
+  oss (tester i `aiTrainer.test.ts`). Anthropic kan beholde det i 30 dager. Skilt fra kameraet på øvelsene, der bildet ALDRI forlater telefonen. Betales per analyse eller med abonnement
+  (`supabase/syntriq/clubkey-ai-trener-2026-12-26.sql`, handlingene `ai`, `ai-abo`, `ai-sjekk`, `ai-si-opp` og `abonnementer` i `clubkey-betaling`). En analyse som ikke ble noe av, er ikke brukt.
+  Rekkefølge: `clubkey-ai-trener`, portalens `golf-ai-trener`, så `clubkey-ai-egen-2026-12-26.sql` (lager kunden og fjerner klubbenes funksjoner; ikke kjørt ennå, og til da er AI-treneren stengt).
+  Kjøp er skjult i Capacitor-appen: App Store krever Apples eget kjøp for digitale abonnementer (booking, baller, mat og protimer kan betales med Stripe). Kjøpt på nettsiden kan det brukes i
+  appen, men da må det også kunne kjøpes der. Bygges sammen med App Store-appen (sjekket hos Apple 26.12.2026). **Før den åpnes for ekte klubber:** Clubkey sin egen Stripe-konto på kunden
+  `clubkey`, personvernerklæring, databehandleravtale, vilkår med angrerett, og prøving med en pro.
+- **Mine baner** (`/[klubb]/meg/baner`, `CourseMapPage`, `NorwayMap`, `lib/domain/courseMap.ts`, `config/norway/`): skrapekart over 164 norske golfbaner fra OpenStreetMap (ODbL, kilden må stå
+  på siden). Bare hos koblede klubber foreløpig. Man skraper selv, eller banen skrapes når SafeGolf sier «spilt» (`safegolf:spilt`: tre ulike hull samme dag, `lib/hull/spilt.ts` der; uten hull,
+  tid eller sted). Hos testkundene holder det å åpne tre hull. `courseId` på klubben sier hvilken bane det er. **Ligger bare på telefonen**, aldri i kontoen og aldri sammen med
+  posisjonen (test i `courseMap.test.ts`). `id` på en bane endres aldri.
 - **Lære av proene (avtalt retning, ikke bygd):** AI-en følger veiledningen proen skriver. Notater og videoer av elever brukes aldri til AI uten eget, frivillig ja fra både eleven og proen.
 - **Utsatt oppsett av Google og Apple (eieren gjør det):** Google: OAuth-klient (Web application) med returadressen
   `https://mwbhevrybjlhzgsyrrwy.supabase.co/functions/v1/clubkey-konto/google`, og `CLUBKEY_GOOGLE_ID`, `CLUBKEY_GOOGLE_SECRET` og

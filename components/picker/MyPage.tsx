@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ClubLogo } from "@/components/club/ClubLogo";
+import { CourseMapRow } from "@/components/live/CourseMapPage";
 import { MyClubs } from "@/components/live/MyClubs";
 import { bookingWhen } from "@/components/live/parts";
 import { GlassCard } from "@/components/ui/GlassCard";
@@ -72,6 +73,7 @@ export function MyPage() {
           <GlassRow href={account ? `/${home.slug}/meg` : `/${home.slug}/logg-inn`} icon={IconUser} title={account ? account.name || account.email : s.signIn} sub={account ? s.account : s.signInSub} last />
         </GlassCard>
       )}
+      {home && <CourseMapRow clubSlug={home.slug} />}
       {home && <MyClubs loginSlug={home.slug} />}
     </HomeShell>
   );

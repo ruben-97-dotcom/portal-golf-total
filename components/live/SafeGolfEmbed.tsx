@@ -6,6 +6,7 @@ import { useClub } from "@/components/club/ClubContext";
 import { IconLock } from "@/components/ui/icons";
 import { numbersMessage, parseSafeGolfMessage, safeGolfUrl, settingsMessage, sharingMessage, statusMessage } from "@/lib/domain/safegolfBridge";
 import { useSharing } from "@/lib/hooks/useServices";
+import { scratchFromSafeGolf } from "@/lib/hooks/usePlayedCourses";
 import { useTrackman } from "@/lib/hooks/useTrackman";
 import { useStatusBar } from "@/lib/hooks/useStatusBar";
 import { useT } from "@/lib/i18n/useT";
@@ -84,6 +85,8 @@ export function SafeGolfEmbed({ app, startHole, covered, onShop }: { app: string
         void getServices().safegolf.stop();
       }
       if (m?.type === "settings") getServices().preferences.setSafeGolfSettings(m.settings);
+      // Banekartet på telefonen. Bare hvilken bane det er, og det er den samme for alle i klubben.
+      if (m?.type === "played") scratchFromSafeGolf(club.courseId, getServices().clock.now());
       if (m?.type === "close") router.push(`/${club.slug}`);
       if (m?.type === "shop") onShop(m.hole);
       if (m?.type === "numbers") {
@@ -93,7 +96,7 @@ export function SafeGolfEmbed({ app, startHole, covered, onShop }: { app: string
     };
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);
-  }, [origin, tell, tellState, tellNumbers, router, club.slug, onShop]);
+  }, [origin, tell, tellState, tellNumbers, router, club.slug, club.courseId, onShop]);
 
   return (
     <div inert={covered} className="fixed inset-0 flex flex-col bg-sg-green font-sora text-sg-text">

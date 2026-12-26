@@ -22,11 +22,11 @@ import { QuestionsStep } from "./QuestionsStep";
 import { ResultView } from "./ResultView";
 import { ReviewStep } from "./ReviewStep";
 
-/** Raden på Meg, over «Protimer». Vises bare når klubben selger AI-treneren, eller når man har noe igjen. */
+/** Raden på Meg, over «Protimer». AI-treneren leveres av Clubkey, ikke av klubben. Vises bare når den er åpen, eller når man har noe igjen. */
 export function AiTrainerRow() {
   const club = useClub();
   const s = useT().live.aiTrainer;
-  const [loaded] = useLoad(club.syntriq!.slug, () => getServices().aiTrainer.info(club.syntriq!.slug));
+  const [loaded] = useLoad("ai-trener", () => getServices().aiTrainer.info());
   if (loaded.state !== "ready" || !showsAiTrainer(loaded.data)) return null;
   const { left } = loaded.data;
   return (
@@ -41,23 +41,22 @@ type Step = "start" | "film" | "questions" | "review" | "waiting" | "bad" | "res
 /** Film slaget, svar på noen spørsmål, og få råd fra en AI. Betales per gang eller med abonnement. */
 export function AiTrainerPage() {
   const club = useClub();
-  const slug = club.syntriq!.slug;
   const s = useT().live.aiTrainer;
   const router = useRouter();
   const params = useSearchParams();
   const paid = params.get("avbrutt") === "1" ? null : params.get("id");
   const back = paid !== null || params.get("abo") === "1";
-  const [loaded, reload] = useLoad(slug, async () => {
+  const [loaded, reload] = useLoad("ai-trener", async () => {
     const { aiTrainer, account } = getServices();
     await account.sync();
     // Stripe er fasit: spør når man kommer tilbake fra betalingen, og når man har et abonnement.
-    if (back) await aiTrainer.refresh(slug, paid ?? undefined).catch(() => {});
-    const info = await aiTrainer.info(slug);
+    if (back) await aiTrainer.refresh(paid ?? undefined).catch(() => {});
+    const info = await aiTrainer.info();
     if (back || !info.sub) return info;
-    await aiTrainer.refresh(slug).catch(() => {});
-    return aiTrainer.info(slug);
+    await aiTrainer.refresh().catch(() => {});
+    return aiTrainer.info();
   });
-  const history = useAiHistory(slug);
+  const history = useAiHistory();
   const [step, setStep] = useState<Step>("start");
   const [shot, setShot] = useState<Shot>("jern");
   const [clips, setClips] = useState<Clip[]>([]);
@@ -85,7 +84,7 @@ export function AiTrainerPage() {
     const id = request.current;
     go("waiting");
     try {
-      const result = await getServices().aiTrainer.analyse(slug, analysisBody(id, shot, answers, clips));
+      const result = await getServices().aiTrainer.analyse(analysisBody(id, shot, answers, clips));
       request.current = "";
       if (!result.ok) {
         setWhy(result.why);
@@ -197,6 +196,7 @@ function Start({ info, returned, list, onChoose, onOpen, onRemove, onChange }: {
           {s.how.map((h, i) => <li key={h} className="flex gap-3"><b className="grid h-7 w-7 flex-none place-items-center rounded-full bg-glass-soft tabular">{i + 1}</b><span className="self-center">{h}</span></li>)}
         </ol>
         <p className="m-0 border-t border-divider pt-3 text-[13px] text-muted">{s.disclaimer}</p>
+        <p className="m-0 text-[13px] text-muted">{s.provider}</p>
       </GlassCard>
       {list.length > 0 && (
         <>
@@ -218,7 +218,6 @@ function Start({ info, returned, list, onChoose, onOpen, onRemove, onChange }: {
 
 function Buy({ info, onChange }: { info: AiTrainerInfo; onChange: () => void }) {
   const club = useClub();
-  const slug = club.syntriq!.slug;
   const t = useT();
   const s = t.live.aiTrainer;
   const [busy, setBusy] = useState(false);
@@ -243,7 +242,7 @@ function Buy({ info, onChange }: { info: AiTrainerInfo; onChange: () => void }) 
     setBusy(false);
   }
   useEffect(() => setBusy(false), [info]);
-  const buy = (what: "one" | "sub") => act(() => getServices().aiTrainer.buy(slug, what, info, `/${club.slug}/ai-trener`));
+  const buy = (what: "one" | "sub") => act(() => getServices().aiTrainer.buy(what, info, `/${club.slug}/ai-trener`));
 
   return (
     <>
@@ -255,7 +254,7 @@ function Buy({ info, onChange }: { info: AiTrainerInfo; onChange: () => void }) 
           </span>
           {!sub.ending && (asking ? (
             <div className="flex gap-2">
-              <PillButton disabled={busy} onClick={() => act(() => getServices().aiTrainer.cancel(slug))}>{s.cancelSure}</PillButton>
+              <PillButton disabled={busy} onClick={() => act(() => getServices().aiTrainer.cancel())}>{s.cancelSure}</PillButton>
               <PillButton variant="glass" onClick={() => setAsking(false)}>{s.cancelKeep}</PillButton>
             </div>
           ) : <PillButton variant="glass" className="self-start" onClick={() => setAsking(true)}>{s.cancel}</PillButton>)}
@@ -278,7 +277,7 @@ function Buy({ info, onChange }: { info: AiTrainerInfo; onChange: () => void }) 
             <span className="flex flex-col"><b className="text-[17px] font-semibold">{s.one}</b><span className="text-[13px] text-muted">{info.test ? s.testBuy : formatKr(info.priceNok)}</span></span>
             <PillButton disabled={busy} onClick={() => buy("one")}>{s.buy}</PillButton>
           </GlassCard>
-          <span className="text-[12px] text-muted">{club.test ? t.live.pay.testMode : t.live.pay.toClub}</span>
+          <span className="text-[12px] text-muted">{club.test ? t.live.pay.testMode : s.toClubkey}</span>
         </>
       ))}
       {error && <p role="alert" className="m-0 text-[14px] text-warn">{error}</p>}

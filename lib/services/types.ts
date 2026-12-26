@@ -157,15 +157,15 @@ export interface PortalService {
 
 /** AI-treneren: kjøp per analyse eller abonnement hos klubben, og selve analysen. Bildene sendes bare med `analyse`. */
 export interface AiTrainerService {
-  info(portalSlug: string): Promise<AiTrainerInfo>;
+  info(): Promise<AiTrainerInfo>;
   /** Prisen er den kunden så. Er den endret, avvises kjøpet. Svaret er siden hos Stripe, eller null når det er betalt (testkjøp). */
-  buy(portalSlug: string, what: "one" | "sub", info: AiTrainerInfo, returnPath: string): Promise<string | null>;
+  buy(what: "one" | "sub", info: AiTrainerInfo, returnPath: string): Promise<string | null>;
   /** Spør Stripe om det er betalt, når man kommer tilbake eller åpner siden. `paymentId` er betalingen for én analyse. */
-  refresh(portalSlug: string, paymentId?: string): Promise<void>;
+  refresh(paymentId?: string): Promise<void>;
   /** Løper ut måneden som er betalt. */
-  cancel(portalSlug: string): Promise<void>;
+  cancel(): Promise<void>;
   /** Feiler med AnalysisFailed. Den samme `body.id` kan sendes på nytt uten å koste en analyse til. */
-  analyse(portalSlug: string, body: AnalysisBody): Promise<Analysis>;
+  analyse(body: AnalysisBody): Promise<Analysis>;
 }
 
 /** Bestillingsskjermen i klubben (/store). Kobles til med en engangskode fra portalen, ingen innlogging. */

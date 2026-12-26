@@ -6,6 +6,7 @@
  * Tallene per kølle (Meg → TrackMan) sendes i en egen melding: bare tall, og SafeGolf bruker dem bare på telefonen.
  *   inn: safegolf:hei · safegolf:del (vil dele) · safegolf:stopp · safegolf:butikk { hull } · safegolf:trackman { hull }
  *        safegolf:innstillinger { valg } (skal huskes) · safegolf:lukk (tilbake til klubben)
+ *        safegolf:spilt (har vært på minst tre hull i dag; uten hull, tid eller sted)
  *   ut:  clubkey:deling { nokkel } (null når ingenting deles) · clubkey:koller { koller } (null når ingenting er lagt inn)
  *        clubkey:status { deling } (om det deles, uten nøkkel) · clubkey:innstillinger { valg } (null når ingenting er valgt)
  */
@@ -34,7 +35,7 @@ export function parseSafeGolfSettings(raw: unknown): SafeGolfSettings | null {
 export type FromSafeGolf =
   /** `settings`: SafeGolf har egen knapp for innstillinger, delingen og veien tilbake, så Clubkey viser ingen linje øverst. */
   | { type: "hello"; settings: boolean }
-  | { type: "share" | "stop" | "close" }
+  | { type: "share" | "stop" | "close" | "played" }
   | { type: "shop" | "numbers"; hole: number | null }
   | { type: "settings"; settings: SafeGolfSettings };
 
@@ -44,6 +45,7 @@ export function parseSafeGolfMessage(data: unknown): FromSafeGolf | null {
   if (d.type === "safegolf:del") return { type: "share" };
   if (d.type === "safegolf:stopp") return { type: "stop" };
   if (d.type === "safegolf:lukk") return { type: "close" };
+  if (d.type === "safegolf:spilt") return { type: "played" };
   if (d.type === "safegolf:innstillinger") {
     const settings = parseSafeGolfSettings(d.valg);
     return settings && { type: "settings", settings };

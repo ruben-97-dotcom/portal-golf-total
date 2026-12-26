@@ -26,6 +26,7 @@ export const haugaland: ClubConfig = {
   },
   colors: { primary: "#2f6e2a", onPrimary: "#f7faf3", accent: "#8cc63f" },
   address: { street: "Leiteveien 41b", postalCode: "5550", city: "Sveio" },
+  courseId: "haugaland-golfbane-sveio",
   location: { lat: 59.6088, lng: 5.3739 },
   // Høyde over havet, omtrentlig fra kartet (til «Driveren i dag»).
   altitudeM: 30,

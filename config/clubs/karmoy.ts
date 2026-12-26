@@ -25,6 +25,7 @@ export const karmoy: ClubConfig = {
   },
   colors: { primary: "#007a35", onPrimary: "#ffffff", accent: "#00923f" },
   address: { street: null, postalCode: "4280", city: "Skudeneshavn" },
+  courseId: "karmoy-golfklubb",
   location: { lat: 59.149, lng: 5.258 },
   // Høyde over havet, omtrentlig fra kartet (til «Driveren i dag»).
   altitudeM: 15,

@@ -12,6 +12,8 @@ export const golfTest: ClubConfig = {
   images: {},
   colors: { primary: "#1f5f3f", onPrimary: "#ffffff", accent: "#7ddc9a" },
   address: { street: null, postalCode: null, city: "Testbane" },
+  // Golf Test er oppdiktet. Banen den viser i SafeGolf, er Sola.
+  courseId: "sola-golfklubb",
   location: { lat: 59.4138, lng: 5.268 },
   altitudeM: 20,
   website: "https://portal.syntriq.no",

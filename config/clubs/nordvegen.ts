@@ -24,6 +24,7 @@ export const nordvegen: ClubConfig = {
   },
   colors: { primary: "#1c5b9c", onPrimary: "#f7f9fb", accent: "#7cb0db" },
   address: { street: "Hauskevågvegen 10", postalCode: "4260", city: "Torvastad" },
+  courseId: "nordvegen-golfklubb",
   location: { lat: 59.3722, lng: 5.2486 },
   // Høyde over havet, omtrentlig fra kartet (til «Driveren i dag»).
   altitudeM: 20,

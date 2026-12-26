@@ -13,6 +13,7 @@ export const haugalandTest: ClubConfig = {
   images: haugaland.images,
   colors: haugaland.colors,
   address: haugaland.address,
+  courseId: "haugaland-golfbane-sveio",
   location: { lat: 59.5597, lng: 5.3719 },
   altitudeM: 30,
   website: "https://portal.syntriq.no",

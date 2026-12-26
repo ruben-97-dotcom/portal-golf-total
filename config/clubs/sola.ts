@@ -27,6 +27,7 @@ export const sola: ClubConfig = {
   },
   colors: { primary: "#003862", onPrimary: "#ffffff", accent: "#0061a9" },
   address: { street: "Åsenvegen 281", postalCode: "4055", city: "Sola" },
+  courseId: "sola-golfklubb",
   location: { lat: 58.893, lng: 5.672 },
   // Høyde over havet, omtrentlig fra kartet (til «Driveren i dag»).
   altitudeM: 10,
