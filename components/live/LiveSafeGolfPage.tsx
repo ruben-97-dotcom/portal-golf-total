@@ -55,6 +55,8 @@ function Embedded({ app }: { app: string }) {
     <>
       <FullScreen>
         <SafeGolfEmbed app={app} startHole={back?.hole ?? null} covered={shop !== null || shot !== null} onShop={open} onSimulate={simulate} />
+        {/* Butikken er festet til skjermen. Flaten under fortsetter den bak klokka og knappene til Safari. */}
+        {shop && <div aria-hidden className="absolute inset-0 bg-sg-paper" />}
         {shot && <ShotSimulator {...shot} onClose={() => setShot(null)} />}
       </FullScreen>
       {shop && (

@@ -166,7 +166,7 @@ function Menu({ saved, course, clubs, ownNumbers, onPlay, onDrive, onResume }: {
         </Link>
         <DemoBadge tone="onPhoto" />
       </div>
-      <div className="mx-auto flex w-full max-w-xl flex-col gap-3 px-4 pt-24" style={{ paddingBottom: "calc(14px + env(safe-area-inset-bottom))", background: "linear-gradient(180deg, transparent, rgba(10,15,12,.82) 38%)" }}>
+      <div className="mx-auto flex w-full max-w-xl flex-col gap-3 px-4 pt-24" style={{ paddingBottom: "calc(14px + var(--bottom))", background: "linear-gradient(180deg, transparent, rgba(10,15,12,.82) 38%)" }}>
         <h1 className="photo-text m-0 text-[38px] leading-none font-bold headline">{t.title}</h1>
         {saved && (
           <Choice icon={IconFlag} title={t.resume} sub={fmt(t.resumeSub, { n: saved.hole, score: toPar(totalScore(course.head.holes, saved.scores).toPar) })} onClick={() => onResume(saved)} main />

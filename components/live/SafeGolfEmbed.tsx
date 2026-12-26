@@ -44,6 +44,9 @@ export function SafeGolfEmbed({ app, startHole, covered, onShop, onSimulate }: {
   const [edge, setEdge] = useState<string | null>(null);
   const [under, setUnder] = useState(true);
   const notch = useRef<HTMLDivElement>(null);
+  // Nederst: bak knappene til Safari. En SafeGolf som ikke kjenner til det, stopper over dem.
+  const [below, setBelow] = useState(true);
+  const foot = useRef<HTMLDivElement>(null);
   useStatusBar(covered ? "--sg-paper" : (edge ?? "--sg-green"), covered ? "dark" : "light", true);
 
   const active = state === "on" || state === "outside" || state === "starting" || state === "error";
@@ -68,10 +71,11 @@ export function SafeGolfEmbed({ app, startHole, covered, onShop, onSimulate }: {
     asked = true;
     if (getServices().safegolf.snapshot() === "off") setInfo(true);
   }, [covered]);
-  const tellEdge = useCallback(() => frame.current?.contentWindow?.postMessage(edgeMessage(notch.current?.offsetHeight ?? 0), origin), [origin]);
+  const tellEdge = useCallback(() => frame.current?.contentWindow?.postMessage(edgeMessage(notch.current?.offsetHeight ?? 0, foot.current?.offsetHeight ?? 0), origin), [origin]);
   useEffect(() => {
     const watch = new ResizeObserver(tellEdge);
     watch.observe(notch.current!);
+    watch.observe(foot.current!);
     return () => watch.disconnect();
   }, [tellEdge]);
   const answered = useRef(false);
@@ -87,6 +91,7 @@ export function SafeGolfEmbed({ app, startHole, covered, onShop, onSimulate }: {
         answered.current = true;
         setBar(!m.settings);
         setUnder(m.edge);
+        setBelow(m.bottom);
         if (m.edge) tellEdge();
         tell();
         tellState();
@@ -139,6 +144,7 @@ export function SafeGolfEmbed({ app, startHole, covered, onShop, onSimulate }: {
         </button>
       </header>}
       <iframe ref={frame} src={src} title={s.frameTitle} allow="geolocation; fullscreen; autoplay; screen-wake-lock" className="block w-full flex-1 border-0" />
+      <div ref={foot} aria-hidden className={`flex-none bg-sg-paper-card ${below ? "invisible absolute" : ""}`} style={{ height: "var(--bottom)" }} />
       {info && <SharingInfo active={active} onClose={() => setInfo(false)} onStart={start} text={s.states[state]} />}
     </div>
   );
@@ -158,7 +164,7 @@ function SharingInfo({ active, text, onStart, onClose }: { active: boolean; text
         tabIndex={-1}
         onKeyDown={(e) => e.key === "Escape" && onClose()}
         className="flex max-h-[88dvh] w-full max-w-xl flex-col gap-3 overflow-y-auto rounded-t-[26px] sg-paper p-5"
-        style={{ outline: "none", paddingBottom: "calc(20px + env(safe-area-inset-bottom))" }}
+        style={{ outline: "none", paddingBottom: "calc(20px + var(--bottom))" }}
       >
         <h2 id="deling" className="m-0 flex items-center gap-2 text-[20px] font-bold">
           <IconLock size={20} />

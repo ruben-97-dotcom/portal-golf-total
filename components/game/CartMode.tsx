@@ -146,7 +146,7 @@ export function CartMode({ course, scene, id, start, tee, conditions, onExit, on
         </div>
       </div>
       {note && <p role="status" className={`pointer-events-none absolute inset-x-6 top-[40%] m-0 mx-auto w-fit animate-rise rounded-[18px] px-4 py-2.5 text-center text-[15px] font-semibold ${PANEL}`}>{note}</p>}
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 mx-auto flex max-w-xl items-end justify-between px-5" style={{ paddingBottom: "calc(22px + env(safe-area-inset-bottom))" }}>
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 mx-auto flex max-w-xl items-end justify-between px-5" style={{ paddingBottom: "calc(22px + var(--bottom))" }}>
         <Stick label={s.steer} onMove={(v) => ((stick.current = v), (v.gas || v.steer) && setMoved(true))} />
         <div className="flex flex-col items-end gap-3">
           <b className={`rounded-full px-4 py-2 text-[16px] font-bold tabular ${PANEL}`}>{fmt(s.kmh, { n: info.kmh })}</b>
@@ -156,7 +156,7 @@ export function CartMode({ course, scene, id, start, tee, conditions, onExit, on
           </button>
         </div>
       </div>
-      {!moved && !jump && <p className={`pointer-events-none absolute left-5 m-0 max-w-[210px] rounded-[16px] px-3.5 py-2 text-[13px] font-semibold ${PANEL}`} style={{ bottom: `calc(${PAD + 36}px + env(safe-area-inset-bottom))` }}>{s.steerHint}</p>}
+      {!moved && !jump && <p className={`pointer-events-none absolute left-5 m-0 max-w-[210px] rounded-[16px] px-3.5 py-2 text-[13px] font-semibold ${PANEL}`} style={{ bottom: `calc(${PAD + 36}px + var(--bottom))` }}>{s.steerHint}</p>}
       {jump && (
         <Sheet title={s.jump} onClose={() => setJump(false)}>
           <HolePicker

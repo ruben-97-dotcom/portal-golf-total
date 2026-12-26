@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { needsRunway, RUNWAY_PX } from "@/lib/runway";
+import { needsRunway, RUNWAY_PX, UNDER_PX } from "@/lib/runway";
 
 const useBeforePaint = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
@@ -13,6 +13,7 @@ const useBeforePaint = typeof window === "undefined" ? useEffect : useLayoutEffe
  * html eller body kan Safari 26 slutte å vise siden bak klokka. Ikke legg noe `fixed` øverst inne i den: bruk `absolute`.
  *
  * Knappene øverst legges under klokka med `var(--top)`, aldri `env(safe-area-inset-top)`, som er 0 i en fane.
+ * Siden går også ned bak knappene til Safari, og det som skal kunne leses og trykkes på nederst, legges over dem med `var(--bottom)`.
  */
 export function FullScreen({ as: Tag = "div", className = "", children }: { as?: "div" | "main"; className?: string; children: ReactNode }) {
   const probe = useRef<HTMLDivElement>(null);
@@ -51,11 +52,18 @@ export function FullScreen({ as: Tag = "div", className = "", children }: { as?:
 
   const runway = mode === "runway";
   return (
-    <div className={mode === "fixed" ? "fixed inset-0" : "relative w-full"} style={mode === "fixed" ? undefined : { height: runway ? `calc(100lvh + ${RUNWAY_PX}px)` : "100dvh" }}>
+    <div className={mode === "fixed" ? "fixed inset-0" : "relative w-full"} style={mode === "fixed" ? undefined : { height: runway ? `calc(100lvh + ${RUNWAY_PX + UNDER_PX}px)` : "100dvh" }}>
       <div ref={probe} aria-hidden className="invisible absolute" style={{ height: "env(safe-area-inset-top)" }} />
       <Tag
         className={`absolute inset-x-0 top-0 overflow-hidden ${runway ? "touch-none" : ""} ${className}`}
-        style={{ height: runway ? `calc(100dvh + ${RUNWAY_PX}px)` : "100%", "--top": runway ? `${RUNWAY_PX}px` : "env(safe-area-inset-top)" } as CSSProperties}
+        style={
+          {
+            height: "100%",
+            "--top": runway ? `${RUNWAY_PX}px` : "env(safe-area-inset-top)",
+            // 100dvh følger knappene til Safari når de blir mindre eller større.
+            "--bottom": runway ? `calc(100lvh - 100dvh + ${UNDER_PX}px)` : "env(safe-area-inset-bottom)",
+          } as CSSProperties
+        }
       >
         {children}
       </Tag>

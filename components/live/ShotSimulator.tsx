@@ -1,11 +1,12 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { SKY_ICON, Slider, useDrag } from "@/components/game/parts";
+import { useCover } from "@/components/game/useCover";
 import { useCourseScene, type World } from "@/components/game/useCourseScene";
 import { useClub } from "@/components/club/ClubContext";
 import { IconAbove, IconChevronDown, IconChevronLeft, IconDirection } from "@/components/ui/icons";
 import { CALM, conditionsNow, windFor, type Conditions } from "@/lib/domain/course/conditions";
-import { bearing, distance, move, pinPosition, wrapAngle, type CourseHole, type Point } from "@/lib/domain/course/course";
+import { aroundPin, bearing, distance, move, pinPosition, wrapAngle, type CourseHole, type Point } from "@/lib/domain/course/course";
 import { suggest } from "@/lib/domain/course/plan";
 import { canHitFrom, realPin, toCourse } from "@/lib/domain/course/place";
 import { gameBag, playShot, spreadFor, type ClubId, type GameClub, type ShotResult } from "@/lib/domain/course/shot";
@@ -18,8 +19,6 @@ import { fmt } from "@/lib/i18n";
 import { useT } from "@/lib/i18n/useT";
 
 const CARD = "bg-sg-paper-card text-sg-green shadow-card";
-/** Hvor mange piksler bildet løftes over kortet nederst. */
-const LIFT = { aim: 150, done: 120 };
 type From = { kind: "tee"; n: number } | { kind: "here" | "ball" };
 
 /**
@@ -86,6 +85,8 @@ function Play({ course, scene, id, hole, pin: real, clubs, own, conditions, onCl
   const [note, setNote] = useState<string | null>(null);
   const label = useRef<HTMLDivElement>(null);
   const row = useRef<HTMLDivElement>(null);
+  const bar = useRef<HTMLDivElement>(null);
+  const panel = useRef<HTMLElement>(null);
   const club = clubs.find((c) => c.id === aim.club) ?? clubs[0]!;
 
   const stand = useCallback(
@@ -144,15 +145,15 @@ function Play({ course, scene, id, hole, pin: real, clubs, own, conditions, onCl
       scene.onFrame = null;
     };
   }, [scene, hole, pin]);
-  // Kortet nederst dekker mye av bildet, så det løftes når kortet er oppe.
-  useEffect(() => scene.setLift(phase === "flying" ? 0 : LIFT[phase]), [scene, phase]);
+  useCover(scene, bar, panel, phase);
   useEffect(() => {
     if (phase !== "aim") return;
     scene.setBall(ball);
     scene.setAim({ path: expected.shot.path, zone: expected.zone });
     scene.setGolfer({ at: ball, dir: aim.dir, putt: false, wood: /^(D|3W|5W)$/.test(aim.club) });
-    if (above) scene.setView({ kind: "above", from: ball, to: distance(ball, expected.shot.rest) > distance(ball, pin) ? expected.shot.rest : pin });
-    else scene.setView({ kind: "player", from: ball, dir: aim.dir, putt: false });
+    const { landing, rest } = expected.shot;
+    if (above) scene.setView({ kind: "above", from: ball, to: distance(ball, rest) > distance(ball, pin) ? rest : pin, show: [landing, rest, ...aroundPin(pin)] });
+    else scene.setView({ kind: "player", from: ball, dir: aim.dir, putt: false, high: true, show: [landing, rest, pin] });
   }, [scene, phase, ball, aim, expected, above, pin]);
   const left = distance(phase === "done" && result ? result.rest : ball, pin);
   useEffect(() => {
@@ -187,7 +188,7 @@ function Play({ course, scene, id, hole, pin: real, clubs, own, conditions, onCl
       scene.clearTrail();
       scene.setGolfer(null);
       scene.setAim({ path: r.path, zone: Array.from({ length: 24 }, (_, i) => move(r.rest, (i / 24) * Math.PI * 2, Math.max(2, r.carry / 45))) });
-      scene.setView({ kind: "above", from: ball, to: r.rest });
+      scene.setView({ kind: "above", from: ball, to: r.rest, show: [r.landing, r.rest, ...(distance(r.rest, pin) < 60 ? aroundPin(pin) : [])] });
     });
   }
   const again = () => {
@@ -222,7 +223,7 @@ function Play({ course, scene, id, hole, pin: real, clubs, own, conditions, onCl
       </div>
 
       <div className="pointer-events-none absolute inset-x-0 top-0 mx-auto flex max-w-xl flex-col gap-2 px-3" style={{ paddingTop: "calc(12px + var(--top))" }}>
-        <div className="flex items-center gap-2">
+        <div ref={bar} className="flex items-center gap-2">
           <button type="button" aria-label={s.back} onClick={onClose} className={`pointer-events-auto grid h-12 w-12 flex-none place-items-center rounded-full ${CARD}`}>
             <IconChevronLeft size={20} strokeWidth={2.4} />
           </button>
@@ -261,11 +262,11 @@ function Play({ course, scene, id, hole, pin: real, clubs, own, conditions, onCl
       </div>
 
       {phase === "flying" ? (
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 flex justify-center" style={{ paddingBottom: "calc(28px + env(safe-area-inset-bottom))" }}>
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 flex justify-center" style={{ paddingBottom: "calc(28px + var(--bottom))" }}>
           <button type="button" onClick={() => scene.skip()} className={`pointer-events-auto min-h-12 rounded-full px-6 text-[15px] font-semibold ${CARD}`}>{g.skip}</button>
         </div>
       ) : (
-        <section className={`absolute inset-x-0 bottom-0 mx-auto flex max-w-xl flex-col gap-3 rounded-t-[26px] pt-4 bg-sg-paper-card text-sg-green`} style={{ paddingBottom: "calc(14px + env(safe-area-inset-bottom))" }}>
+        <section ref={panel} className={`absolute inset-x-0 bottom-0 mx-auto flex max-w-xl flex-col gap-3 rounded-t-[26px] pt-4 bg-sg-paper-card text-sg-green`} style={{ paddingBottom: "calc(14px + var(--bottom))" }}>
           <dl className="m-0 grid grid-cols-3 px-4 text-center" aria-live="polite">
             {facts.map(([name, m]) => (
               <div key={name} className="flex flex-col-reverse">
@@ -310,7 +311,7 @@ function Play({ course, scene, id, hole, pin: real, clubs, own, conditions, onCl
 
       {picking && (
         <div className="absolute inset-0 z-10 flex items-end bg-black/50" onClick={(e) => e.target === e.currentTarget && setPicking(false)}>
-          <div role="dialog" aria-modal aria-label={s.pickFrom} className="mx-auto flex w-full max-w-xl flex-col gap-2 rounded-t-[26px] bg-sg-paper-card p-5 text-sg-green" style={{ paddingBottom: "calc(20px + env(safe-area-inset-bottom))" }}>
+          <div role="dialog" aria-modal aria-label={s.pickFrom} className="mx-auto flex w-full max-w-xl flex-col gap-2 rounded-t-[26px] bg-sg-paper-card p-5 text-sg-green" style={{ paddingBottom: "calc(20px + var(--bottom))" }}>
             <h2 className="m-0 mb-1 text-[20px] font-bold">{s.pickFrom}</h2>
             <Pick on={from.kind === "here"} title={s.here} sub={s.hereSub} onClick={() => (setPicking(false), void here(true))} />
             {hole.tee.map((p, i) =>

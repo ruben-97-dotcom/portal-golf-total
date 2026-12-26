@@ -267,3 +267,6 @@ export function pinPosition(course: Course, hole: CourseHole): Point {
   }
   return best;
 }
+
+/** Kanten av greenen rundt flagget, omtrent, så hele greenen kommer med i bildet. */
+export const aroundPin = (pin: Point): Point[] => [0, 1, 2, 3].map((i) => move(pin, (i * Math.PI) / 2, 12));

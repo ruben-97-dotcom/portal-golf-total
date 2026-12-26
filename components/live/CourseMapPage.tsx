@@ -122,7 +122,7 @@ export function CourseMapPage() {
         )}
       </div>
 
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 mx-auto flex max-w-xl flex-col px-3 *:pointer-events-auto" style={{ paddingBottom: "calc(14px + env(safe-area-inset-bottom))" }}>
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 mx-auto flex max-w-xl flex-col px-3 *:pointer-events-auto" style={{ paddingBottom: "calc(14px + var(--bottom))" }}>
         {/* Kilden må alltid stå på kartet. */}
         <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer" className="photo-text self-end px-1 py-1.5 text-[10px] text-muted">{s.sourceLink}</a>
         {course ? (
@@ -169,7 +169,7 @@ export function CourseMapPage() {
                 <IconClose size={18} />
               </button>
             </div>
-            <div className="no-scrollbar flex flex-col gap-3 overflow-y-auto overscroll-contain px-5" style={{ paddingBottom: "calc(24px + env(safe-area-inset-bottom))" }}>
+            <div className="no-scrollbar flex flex-col gap-3 overflow-y-auto overscroll-contain px-5" style={{ paddingBottom: "calc(24px + var(--bottom))" }}>
               {mine.length === 0 ? <p className="m-0 text-[15px] text-muted">{s.hint}</p> : <div>{mine.map(row)}</div>}
               <p className="m-0 text-[13px] text-muted">{s.how}</p>
               <p className="m-0 text-[12px] text-muted">

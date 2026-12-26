@@ -51,7 +51,7 @@ export function NorwayMap({ played, animate, selected, onSelect, control }: { pl
       aria-label={s.map}
       tabIndex={0}
       className="absolute inset-0 h-full w-full cursor-grab touch-none outline-none select-none active:cursor-grabbing"
-      style={{ scrollMarginTop: "var(--top)", scrollMarginBottom: "env(safe-area-inset-bottom)" }}
+      style={{ scrollMarginTop: "var(--top)", scrollMarginBottom: "var(--bottom)" }}
       onPointerDown={(e) => map.current?.down(e)}
       onPointerMove={(e) => map.current?.move(e)}
       onPointerUp={(e) => map.current?.up(e)}

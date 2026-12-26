@@ -3,8 +3,8 @@ import { abilitiesMessage, edgeMessage, numbersMessage, parseSafeGolfMessage, pa
 
 describe("samtalen med SafeGolf", () => {
   it("forstår meldingene fra SafeGolf, og ingenting annet", () => {
-    expect(parseSafeGolfMessage({ type: "safegolf:hei" })).toEqual({ type: "hello", settings: false, edge: false });
-    expect(parseSafeGolfMessage({ type: "safegolf:hei", innstillinger: true, kant: true })).toEqual({ type: "hello", settings: true, edge: true });
+    expect(parseSafeGolfMessage({ type: "safegolf:hei" })).toEqual({ type: "hello", settings: false, edge: false, bottom: false });
+    expect(parseSafeGolfMessage({ type: "safegolf:hei", innstillinger: true, kant: true, bunn: true })).toEqual({ type: "hello", settings: true, edge: true, bottom: true });
     expect(parseSafeGolfMessage({ type: "safegolf:stopp" })).toEqual({ type: "stop" });
     expect(parseSafeGolfMessage({ type: "safegolf:lukk" })).toEqual({ type: "close" });
     // «Spilt» kan aldri ta med seg et sted, uansett hva som sendes.
@@ -24,7 +24,7 @@ describe("samtalen med SafeGolf", () => {
   it("tar bare imot en ren farge til feltet bak klokka", () => {
     expect(parseSafeGolfMessage({ type: "safegolf:kant", farge: "#5b7a3c" })).toEqual({ type: "edge", color: "#5b7a3c" });
     for (const farge of [null, "red", "#5b7a3c;background:url(x)", 3]) expect(parseSafeGolfMessage({ type: "safegolf:kant", farge })).toEqual({ type: "edge", color: null });
-    expect(edgeMessage(59)).toEqual({ type: "clubkey:kant", topp: 59 });
+    expect(edgeMessage(59, 34)).toEqual({ type: "clubkey:kant", topp: 59, bunn: 34 });
   });
   it("sender bare den tilfeldige nøkkelen", () => {
     expect(Object.keys(sharingMessage("k")).sort()).toEqual(["nokkel", "type"]);

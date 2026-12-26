@@ -11,7 +11,7 @@
  *        safegolf:kant { farge } (fargen øverst på siden, så feltet bak klokka fortsetter bildet)
  *   ut:  clubkey:deling { nokkel } (null når ingenting deles) · clubkey:koller { koller } (null når ingenting er lagt inn)
  *        clubkey:kan { simulering } (hva denne Clubkey kan åpne, så eldre utgaver på begge sider virker som før)
- *        clubkey:kant { topp } (hvor mange piksler klokka dekker, så knappene i SafeGolf ligger under den)
+ *        clubkey:kant { topp, bunn } (hvor mange piksler klokka og knappene nederst dekker, så det som skal leses i SafeGolf ligger mellom)
  *        clubkey:status { deling } (om det deles, uten nøkkel) · clubkey:innstillinger { valg } (null når ingenting er valgt)
  */
 import type { Bag } from "./trackman";
@@ -39,7 +39,7 @@ export function parseSafeGolfSettings(raw: unknown): SafeGolfSettings | null {
 
 export type FromSafeGolf =
   /** `settings`: SafeGolf har egen knapp for innstillinger, delingen og veien tilbake, så Clubkey viser ingen linje øverst. */
-  | { type: "hello"; settings: boolean; /** Bildet kan gå helt opp bak klokka. */ edge: boolean }
+  | { type: "hello"; settings: boolean; /** Bildet kan gå helt opp bak klokka. */ edge: boolean; /** Og helt ned bak knappene til Safari. */ bottom: boolean }
   | { type: "edge"; color: string | null }
   | { type: "share" | "stop" | "close" | "played" }
   | { type: "shop" | "numbers"; hole: number | null }
@@ -47,8 +47,8 @@ export type FromSafeGolf =
   | { type: "settings"; settings: SafeGolfSettings };
 
 export function parseSafeGolfMessage(data: unknown): FromSafeGolf | null {
-  const d = (data && typeof data === "object" ? data : {}) as { type?: unknown; hull?: unknown; innstillinger?: unknown; valg?: unknown; flagg?: unknown; kant?: unknown; farge?: unknown };
-  if (d.type === "safegolf:hei") return { type: "hello", settings: d.innstillinger === true, edge: d.kant === true };
+  const d = (data && typeof data === "object" ? data : {}) as { type?: unknown; hull?: unknown; innstillinger?: unknown; valg?: unknown; flagg?: unknown; kant?: unknown; bunn?: unknown; farge?: unknown };
+  if (d.type === "safegolf:hei") return { type: "hello", settings: d.innstillinger === true, edge: d.kant === true, bottom: d.bunn === true };
   if (d.type === "safegolf:kant") return { type: "edge", color: typeof d.farge === "string" && /^#[0-9a-f]{6}$/i.test(d.farge) ? d.farge : null };
   if (d.type === "safegolf:del") return { type: "share" };
   if (d.type === "safegolf:stopp") return { type: "stop" };
@@ -72,7 +72,7 @@ function place(raw: unknown): LatLng | null {
 
 export const abilitiesMessage = (simulate: boolean) => ({ type: "clubkey:kan" as const, simulering: simulate });
 
-export const edgeMessage = (top: number) => ({ type: "clubkey:kant" as const, topp: top });
+export const edgeMessage = (top: number, bottom: number) => ({ type: "clubkey:kant" as const, topp: top, bunn: bottom });
 
 export const sharingMessage = (roundKey: string | null) => ({ type: "clubkey:deling" as const, nokkel: roundKey });
 

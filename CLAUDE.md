@@ -173,12 +173,14 @@ supabase/functions/clubkey-betaling/    Betaling med Stripe Connect (Edge Functi
 - **Feltet bak klokka** (iPhone): bildet i SafeGolf, slagsimulatoren og spillet går helt opp. Der Safari ikke slipper bildet bak klokka, får feltet fargen øverst i bildet
   (`useStatusBar(…, true)`, `scene.onEdge`, og meldingen `safegolf:kant` fra SafeGolf). SafeGolf får plassen klokka tar med `clubkey:kant`. Bare prøvd i Chromium.
   Sidene ligger i `FullScreen` (`lib/runway.ts`): i en fane i Safari gir alt som er `fixed` i full bredde øverst en ensfarget stripe, så de ligger i vanlig flyt og er
-  rullet litt ned. Bruk `absolute` og `var(--top)` inne i dem, aldri `fixed` eller `env(safe-area-inset-top)`.
+  rullet litt ned. De går også ned bak knappene til Safari. Bruk `absolute`, `var(--top)` og `var(--bottom)` inne i dem, aldri `fixed` eller `env(safe-area-inset-*)`.
+  SafeGolf får begge med `clubkey:kant` (`topp`, `bunn`), når den sier fra i «hei» at den kjenner dem.
 - **Green i 3D i SafeGolf** (app-safegolf: `public/bane3d/safegolf.js`): knappen «Green» viser den ekte 3D-modellen på skrå, med flagget der Flaggplassering sist fant det, når det var,
   og helningen som rutenett med kuler, som kan slås av. Av i turneringsmodus. Bare baner med 3D-modell.
 - **Slagsimulatoren** (`ShotSimulator`, `lib/domain/course/place.ts`, `lib/hooks/positionOnce.ts`): «Simuler slag» på hullet i SafeGolf åpner et lag over rammen med motoren fra banespillet: velg
   kølle, slå fra der du står (eller en tee, eller der ballen ligger), med egne lengder og været nå. Bare klubber med `course3d`; ellers brukes simulatoren i SafeGolf. Posisjonen leses én
   gang, ligger i minnet og sendes ikke noe sted, og laget kjenner ikke delingen (test i `anonymousPosition.test.ts`). Flagget kommer fra SafeGolf og brukes bare når det står på greenen.
+  Kameraet i 3D stiller seg selv så ball, landing og green ligger mellom linja øverst og panelet nederst (`show` i `scene.setView`, `useCover`, `lib/domain/course/frame.ts`). Gjelder også banespillet.
 - **Nødfunksjon i SafeGolf** (app-safegolf og safegolf-portal, SQL-en kjørt 24.12.2026, bare med `golf_clubkey`): «Ring 113», møtepunkt og hjertestartere, og
   alarm til klubben med åpningstider. Appen varsler ALDRI 113. Alt om en alarm slettes senest etter 24 timer. Gjenstår: leverandør av SMS og oppringning
   (eieren velger), varsel til spillere i nærheten (trenger push), og juridisk kontroll av `docs/nodfunksjon-personvern.md` i safegolf-portal.

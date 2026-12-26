@@ -7,6 +7,7 @@ import { isWet, type Conditions } from "@/lib/domain/course/conditions";
 import { alongLine, bearing, distance, lineLength, move, pointOn, TREE_ART, wrapAngle, type Course, type Point, type Vec3 } from "@/lib/domain/course/course";
 import type { GridLine } from "@/lib/domain/course/green";
 import { Golfer } from "./golfer";
+import { liftFor } from "@/lib/domain/course/frame";
 import { BURST, PAINT, SKY, TEE_PAINT } from "./palette";
 import { BEAD_F, BEAD_V, FALL_F, FALL_V, FAR_F, FAR_V, GRID_F, GRID_V, SKY_F, SKY_V, TERRAIN_F, TERRAIN_V, TREE_F, TREE_V, WATER_F } from "./shaders";
 
@@ -16,8 +17,8 @@ import { BEAD_F, BEAD_V, FALL_F, FALL_V, FAR_F, FAR_V, GRID_F, GRID_V, SKY_F, SK
  */
 export type View =
   | { kind: "tour" }
-  | { kind: "player"; from: Point; dir: number; putt: boolean }
-  | { kind: "above"; from: Point; to: Point; /** Nær greenen: lavere, så man ser helningen. */ low?: boolean }
+  | { kind: "player"; from: Point; dir: number; putt: boolean; /** Det som må synes mellom linja øverst og panelet nederst. */ show?: readonly Point[]; /** Høyere kamera, så man ser hvor ballen lander. */ high?: boolean }
+  | { kind: "above"; from: Point; to: Point; /** Nær greenen: lavere, så man ser helningen. */ low?: boolean; show?: readonly Point[] }
   | { kind: "hole"; line: readonly Point[] }
   | { kind: "cart" };
 
@@ -903,20 +904,53 @@ export class CourseScene {
     });
   }
 
-  /** Løfter bildet så mange piksler, når et kort dekker nederste del av skjermen. */
-  setLift(px: number) {
-    this.lift.to = px;
+  /** Hvor mange piksler av bildet linja øverst og panelet nederst dekker. */
+  setCover(cover: { top?: number; bottom?: number }) {
+    Object.assign(this.cover, cover);
   }
+  get canvas(): HTMLCanvasElement {
+    return this.renderer.domElement;
+  }
+  private cover = { top: 0, bottom: 0 };
   private lift = { now: 0, to: 0 };
+  private readonly probe = new THREE.PerspectiveCamera();
+  private readonly spot = new THREE.Vector3();
+
+  /** Flytter kameraet unna, og bildet opp eller ned, til punktene i `show` ligger i den delen av bildet som synes. */
+  private frameShot(show: readonly Point[], sides: boolean, stand: (scale: number) => void) {
+    const { w, h } = this.size;
+    const c = this.course;
+    const free = { top: this.cover.top + 46, bottom: h - this.cover.bottom - 18, width: w - 48 };
+    const wish = (this.cover.bottom - this.cover.top) / 2;
+    const cam = this.probe;
+    cam.fov = this.camera.fov;
+    cam.aspect = w / h;
+    cam.updateProjectionMatrix();
+    let low = wish;
+    for (let scale = 1; scale < 4; scale *= 1.08) {
+      stand(scale);
+      cam.position.copy(this.want.pos);
+      cam.lookAt(this.want.look);
+      cam.updateMatrixWorld();
+      const box = { top: Infinity, bottom: -Infinity, side: 0 };
+      for (const p of show) {
+        const v = this.spot.set(p[0], c.heightAt(p[0], p[1]), p[1]).project(cam);
+        const y = ((1 - v.y) / 2) * h;
+        box.top = Math.min(box.top, y);
+        box.bottom = Math.max(box.bottom, y);
+        box.side = Math.max(box.side, Math.abs(v.x) * (w / 2));
+      }
+      const lift = liftFor(box, free, wish, sides);
+      if (lift !== null) return void (this.lift.to = lift);
+      low = box.bottom - free.bottom;
+    }
+    // Får det aldri plass (liggende telefon), er ballen viktigst.
+    this.lift.to = low;
+  }
 
   private moveCamera(dt: number) {
-    if (this.lift.now !== this.lift.to) {
-      this.lift.now += (this.lift.to - this.lift.now) * (1 - Math.exp(-dt * 5));
-      if (Math.abs(this.lift.now - this.lift.to) < 0.5) this.lift.now = this.lift.to;
-    }
-    if (this.lift.now) this.camera.setViewOffset(this.size.w, this.size.h, 0, this.lift.now, this.size.w, this.size.h);
-    else if (this.camera.view) this.camera.clearViewOffset();
     const v = this.view;
+    this.lift.to = 0;
     const { pos, look } = this.want;
     const c = this.course;
     let ease = 3.2;
@@ -963,22 +997,30 @@ export class CourseScene {
       look.set(0, -20, 60);
       focus.copy(pos);
     } else if (v.kind === "player") {
-      const back = move(move(v.from, v.dir, v.putt ? -4.4 : -7.4), v.dir + Math.PI / 2, v.putt ? -0.1 : -0.35);
-      const ahead = move(v.from, v.dir, v.putt ? 5 : 60);
-      place(back, v.putt ? 1.9 : 2.5, ahead, v.putt ? 0 : 1);
-      const eye = c.heightAt(v.from[0], v.from[1]) + (v.putt ? 1.6 : 2.3);
-      pos.y = Math.max(pos.y, eye);
-      // Ser man opp i en bakke, løftes blikket. Ned en bakke holdes ballen i bildet.
-      look.y = Math.min(Math.max(look.y, pos.y - 16), pos.y + 10);
+      const stand = (scale: number) => {
+        const back = move(move(v.from, v.dir, (v.putt ? -4.4 : v.high ? -9.5 : -7.4) * scale), v.dir + Math.PI / 2, v.putt ? -0.1 : -0.35);
+        const ahead = move(v.from, v.dir, v.putt ? 5 : 60);
+        const up = (v.putt ? 1.9 : v.high ? 4.2 : 2.5) * Math.sqrt(scale);
+        place(back, up, ahead, v.putt ? 0 : 1);
+        pos.y = Math.max(pos.y, c.heightAt(v.from[0], v.from[1]) + up - (v.putt ? 0.3 : 0.2));
+        // Ser man opp i en bakke, løftes blikket. Ned en bakke holdes ballen i bildet.
+        look.y = Math.min(Math.max(look.y, pos.y - 16), pos.y + 10);
+      };
+      if (v.show) this.frameShot([v.from, ...v.show], false, stand);
+      else stand(1);
       focus.set(v.from[0], 0, v.from[1]);
       ease = 5;
     } else if (v.kind === "above") {
       const dir = bearing(v.from, v.to);
       const m = Math.max(distance(v.from, v.to), v.low ? 5 : 25);
       const mid = move(v.from, dir, m * 0.56);
-      const p = move(v.from, dir, -m * 0.22 - (v.low ? 2 : 8));
-      pos.set(p[0], c.heightAt(v.from[0], v.from[1]) + m * 0.82 + (v.low ? 4 : 14), p[1]);
-      look.set(mid[0], c.heightAt(mid[0], mid[1]), mid[1]);
+      const stand = (scale: number) => {
+        const p = move(v.from, dir, (-m * 0.22 - (v.low ? 2 : 8)) * scale);
+        pos.set(p[0], c.heightAt(v.from[0], v.from[1]) + (m * 0.82 + (v.low ? 4 : 14)) * scale, p[1]);
+        look.set(mid[0], c.heightAt(mid[0], mid[1]), mid[1]);
+      };
+      if (v.show) this.frameShot([v.from, ...v.show], true, stand);
+      else stand(1);
       focus.copy(pos);
       ease = 4;
     } else if (v.kind === "hole") {
@@ -1007,6 +1049,10 @@ export class CourseScene {
     const k = this.snap ? 1 : 1 - Math.exp(-dt * ease);
     this.camera.position.lerp(pos, k);
     this.look.lerp(look, k);
+    this.lift.now += (this.lift.to - this.lift.now) * k;
+    if (Math.abs(this.lift.now - this.lift.to) < 0.5) this.lift.now = this.lift.to;
+    if (this.lift.now) this.camera.setViewOffset(this.size.w, this.size.h, 0, this.lift.now, this.size.w, this.size.h);
+    else if (this.camera.view) this.camera.clearViewOffset();
     this.snap = false;
     const p = this.camera.position;
     const ground = c.inside(p.x, p.z) ? c.heightAt(p.x, p.z) : this.farAt(p.x, p.z);

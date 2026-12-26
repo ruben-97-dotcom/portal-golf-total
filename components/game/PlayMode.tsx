@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { IconAbove, IconBulb, IconChevronDown, IconChevronLeft, IconChevronRight, IconDirection, IconFly, IconScoreCard } from "@/components/ui/icons";
 import { PillButton } from "@/components/ui/PillButton";
 import { windFor, WIND_FROM_DEG, type Conditions } from "@/lib/domain/course/conditions";
-import { distance, move, type Course, type CourseHole, type Point } from "@/lib/domain/course/course";
+import { aroundPin, distance, move, type Course, type CourseHole, type Point } from "@/lib/domain/course/course";
 import { aimOffset, CHIP_FROM, greenGrid } from "@/lib/domain/course/green";
 import { holeFacts, planHole, startingChip, startingPutt, suggest, type PlanStep } from "@/lib/domain/course/plan";
 import { afterShot, MAX_STROKES, scoreName, startHole, totalScore, type Scores, type ShotEvent } from "@/lib/domain/course/round";
@@ -14,6 +14,7 @@ import type { RoundSettings } from "./GamePage";
 import { HoleMap } from "./HoleMap";
 import { HolePicker, PANEL, RoundButton, ScoreCard, Sheet, SKY_ICON, Slider, ToolButton, useDrag, useToPar } from "./parts";
 import type { CourseScene } from "./scene";
+import { useCover } from "./useCover";
 
 interface Aim {
   club: ClubId | "putter";
@@ -55,6 +56,9 @@ export function PlayMode({ course, scene, id, hole, settings, clubs, conditions,
   const [note, setNote] = useState<string | null>(null);
   const [last, setLast] = useState<ShotEvent>(null);
   const label = useRef<HTMLDivElement>(null);
+  const bar = useRef<HTMLDivElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  useCover(scene, bar, panel, [busy, view, open, paused, state.done].join());
   const { ball, pin } = state;
   const lie = course.surfaceAt(ball[0], ball[1]);
   const green = lie === "green";
@@ -130,8 +134,8 @@ export function PlayMode({ course, scene, id, hole, settings, clubs, conditions,
     scene.setAim(state.done || view === "hole" ? null : { path: expected.path, zone: expected.zone, flat: putting });
     scene.setGolfer(state.done ? null : { at: ball, dir: aim.dir, putt: putting, wood: /^(D|3W|5W)$/.test(aim.club) });
     if (view === "hole") scene.setView({ kind: "hole", line: [state.tee, ...hole.line.slice(1)] });
-    else if (view === "above") scene.setView({ kind: "above", from: ball, to: !near && expected.shot && distance(ball, expected.shot.rest) > left ? expected.shot.rest : pin, low: near });
-    else scene.setView({ kind: "player", from: ball, dir: aim.dir, putt: putting });
+    else if (view === "above") scene.setView({ kind: "above", from: ball, to: !near && expected.shot && distance(ball, expected.shot.rest) > left ? expected.shot.rest : pin, low: near, show: near ? [pin] : [...aroundPin(pin), ...(expected.shot ? [expected.shot.landing, expected.shot.rest] : [])] });
+    else scene.setView({ kind: "player", from: ball, dir: aim.dir, putt: putting, show: [pin] });
   }, [scene, busy, state.done, state.tee, ball, aim, expected, view, putting, near, hole, left, pin]);
   const firstView = useRef(true);
   useEffect(() => {
@@ -218,7 +222,7 @@ export function PlayMode({ course, scene, id, hole, settings, clubs, conditions,
       </div>
 
       <div className="pointer-events-none absolute inset-x-0 top-0 flex flex-col gap-2 px-3" style={{ paddingTop: "calc(12px + var(--top))" }}>
-        <div className="flex items-center gap-2">
+        <div ref={bar} className="flex items-center gap-2">
           <RoundButton label={s.toMenu} onClick={onExit}>
             <IconChevronLeft size={20} strokeWidth={2.2} />
           </RoundButton>
@@ -265,12 +269,12 @@ export function PlayMode({ course, scene, id, hole, settings, clubs, conditions,
       )}
 
       {busy ? (
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 flex justify-center" style={{ paddingBottom: "calc(24px + env(safe-area-inset-bottom))" }}>
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 flex justify-center" style={{ paddingBottom: "calc(24px + var(--bottom))" }}>
           <button type="button" onClick={() => scene.skip()} className={`pointer-events-auto min-h-12 rounded-full px-6 text-[15px] font-semibold ${PANEL}`}>{s.skip}</button>
         </div>
       ) : (
         !state.done && view !== "hole" && open === null && !paused && (
-          <div className="absolute inset-x-0 bottom-0 mx-auto flex max-w-xl flex-col gap-2 px-3" style={{ paddingBottom: "calc(12px + env(safe-area-inset-bottom))" }}>
+          <div ref={panel} className="absolute inset-x-0 bottom-0 mx-auto flex max-w-xl flex-col gap-2 px-3" style={{ paddingBottom: "calc(12px + var(--bottom))" }}>
             <p className={`m-0 self-center rounded-full px-4 py-1.5 text-center text-[13px] font-semibold tabular ${PANEL} ${warn ? "text-caution" : ""}`}>{hint}</p>
             <div className={`flex flex-col gap-1 rounded-[26px] p-3 ${PANEL}`}>
               <div className="flex items-center gap-2">

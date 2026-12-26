@@ -47,7 +47,7 @@ export function Sheet({ title, onClose, children, footer }: { title: string; onC
           )}
         </div>
         <div className="no-scrollbar flex min-h-0 flex-col gap-4 overflow-y-auto px-5 pb-4">{children}</div>
-        <div className="flex flex-col gap-2 px-5" style={{ paddingBottom: "calc(16px + env(safe-area-inset-bottom))" }}>
+        <div className="flex flex-col gap-2 px-5" style={{ paddingBottom: "calc(16px + var(--bottom))" }}>
           {footer}
         </div>
       </div>
