@@ -78,6 +78,10 @@ describe("design-tokens", () => {
     expect(contrastRatio(tok("--sg-text"), tok("--sg-green"))).toBeGreaterThanOrEqual(MIN_TEXT_CONTRAST);
     expect(contrastRatio(tok("--sg-text-muted"), tok("--sg-green"))).toBeGreaterThanOrEqual(MIN_TEXT_CONTRAST);
     expect(contrastRatio(tok("--sg-signal-soft"), tok("--sg-green"))).toBeGreaterThanOrEqual(MIN_TEXT_CONTRAST);
+    for (const surface of [tok("--sg-paper"), tok("--sg-paper-card"), tok("--sg-paper-sunk")]) {
+      expect(contrastRatio(tok("--sg-green"), surface)).toBeGreaterThanOrEqual(MIN_TEXT_CONTRAST);
+      expect(contrastRatio(tok("--sg-paper-muted"), surface)).toBeGreaterThanOrEqual(MIN_TEXT_CONTRAST);
+    }
     expect(contrastRatio(tok("--gold-text"), "#1b170a")).toBeGreaterThanOrEqual(MIN_TEXT_CONTRAST);
   });
 });

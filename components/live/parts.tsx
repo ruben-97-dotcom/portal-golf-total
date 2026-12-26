@@ -20,7 +20,8 @@ import { fmt } from "@/lib/i18n";
 import { useT } from "@/lib/i18n/useT";
 import { leaveTo } from "@/lib/leave";
 import { getServices } from "@/lib/services";
-import type { PaymentStart } from "@/lib/services/types";
+import type { EmbeddedPayment, PaymentStart } from "@/lib/services/types";
+import { StripeSheet } from "./StripeSheet";
 
 /** Felles byggeklosser for sidene som går mot Syntriq-portalen (components/live/). */
 
@@ -183,24 +184,40 @@ export function usePaymentMode(): PaymentMode | undefined {
   return mode;
 }
 
+export interface PayFlow {
+  /** Betalingen er laget, og kunden sendes til den. */
+  started?: (id: string) => void;
+  /** Betalingen er sendt, eller kunden betaler i nettleseren: vis svaret. Uten den åpnes siden for betaling. */
+  settled?: (id: string) => void;
+  /** Kunden lukket betalingen i appen uten å betale. */
+  closed?: () => void;
+}
+
 /**
- * Start en betaling og gå til Stripe. I mobilappen åpnes Stripe i nettleseren, så appen går selv til siden som
+ * Start en betaling og gå til Stripe. Når serveren gir en betaling som skal vises i appen, er `sheet` arket den vises i. I mobilappen åpnes Stripe i nettleseren, så appen går selv til siden som
  * venter på svaret. `start` får stien Stripe skal sende folk tilbake til.
  */
-export function usePay() {
+export function usePay(flow: PayFlow = {}) {
   const club = useClub();
   const t = useT();
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [inside, setInside] = useState<{ id: string; payment: EmbeddedPayment } | null>(null);
+  const settled = flow.settled ?? ((id: string) => router.push(`/${club.slug}/betaling?id=${id}`));
   async function pay(start: (returnPath: string) => Promise<PaymentStart>) {
     const back = `/${club.slug}/betaling`;
     setBusy(true);
     setError(null);
     try {
-      const { id, url } = await start(back);
+      const { id, url, embedded } = await start(back);
+      flow.started?.(id);
+      if (embedded) {
+        setInside({ id, payment: embedded });
+        return setBusy(false);
+      }
       if (url) leaveTo(url);
-      if (!url || "Capacitor" in window) router.push(`${back}?id=${id}`);
+      if (!url || "Capacitor" in window) settled(id);
       // Kommer man tilbake med tilbakeknappen, skal knappen virke igjen.
       setTimeout(() => setBusy(false), 4000);
     } catch (e) {
@@ -208,18 +225,34 @@ export function usePay() {
       setBusy(false);
     }
   }
-  return { pay, busy, error };
+  const sheet = inside && (
+    <StripeSheet
+      slug={club.syntriq!.slug}
+      id={inside.id}
+      payment={inside.payment}
+      onDone={() => {
+        setInside(null);
+        settled(inside.id);
+      }}
+      onClose={() => {
+        setInside(null);
+        flow.closed?.();
+      }}
+    />
+  );
+  return { pay, busy, error, sheet };
 }
 
 export function PayButton({ start, label }: { start: (returnPath: string) => Promise<PaymentStart>; label: string }) {
   const club = useClub();
   const t = useT();
-  const { pay, busy, error } = usePay();
+  const { pay, busy, error, sheet } = usePay();
   return (
     <div className="flex flex-col gap-1.5">
       <PillButton variant="green" size="lg" disabled={busy} onClick={() => pay(start)}>{busy ? t.live.pay.opening : label}</PillButton>
       <span className="text-[12px] text-muted">{club.test ? t.live.pay.testMode : t.live.pay.toClub}</span>
       {error && <p role="alert" className="m-0 text-[13px]">{error}</p>}
+      {sheet}
     </div>
   );
 }

@@ -11,25 +11,25 @@ import { useStatusBar } from "@/lib/hooks/useStatusBar";
 import { useT } from "@/lib/i18n/useT";
 import { getServices } from "@/lib/services";
 
-/** Hullet man var på da man gikk til butikken, så man kommer tilbake dit. Bare i minnet. */
+/** Hullet man var på da man gikk til TrackMan-siden, så man kommer tilbake dit. Bare i minnet. */
 let lastHole: number | null = null;
 
 /**
- * SafeGolf-appen inne i Clubkey. Kart, hull og kamera kommer fra SafeGolf; Clubkey eier den anonyme delingen og butikken, så
- * bestillinger går samme vei og får samme boble som ellers. Siden kjenner ALDRI hvem som bruker appen: ikke hent innlogging,
+ * SafeGolf-appen inne i Clubkey. Kart, hull og kamera kommer fra SafeGolf; Clubkey eier den anonyme delingen og butikken.
+ * Butikken er et eget lag over rammen (SafeGolfShop): her sies det bare fra om at den skal åpnes. Siden kjenner ALDRI hvem som bruker appen: ikke hent innlogging,
  * kontakt eller bookinger hit (lib/domain/anonymousPosition.ts), og send aldri noe annet enn sharingMessage og numbersMessage
  * (bare tall per kølle, hver for seg) inn i rammen.
  */
-export function SafeGolfEmbed({ app }: { app: string }) {
+export function SafeGolfEmbed({ app, startHole, covered, onShop }: { app: string; startHole: number | null; /** Butikken ligger over. */ covered: boolean; onShop: (hole: number | null) => void }) {
   const club = useClub();
   const slug = club.syntriq!.slug;
   const s = useT().live.safegolf;
   const router = useRouter();
   const state = useSharing();
   const frame = useRef<HTMLIFrameElement>(null);
-  const [src] = useState(() => safeGolfUrl(app, lastHole));
+  const [src] = useState(() => safeGolfUrl(app, startHole ?? lastHole));
   const [info, setInfo] = useState(false);
-  useStatusBar("--sg-green", "light");
+  useStatusBar(covered ? "--sg-paper" : "--sg-green", covered ? "dark" : "light");
 
   const active = state === "on" || state === "outside" || state === "starting" || state === "error";
   const origin = new URL(app).origin;
@@ -47,17 +47,18 @@ export function SafeGolfEmbed({ app }: { app: string }) {
         tellNumbers();
       }
       if (m?.type === "share") setInfo(true);
-      if (m?.type === "shop" || m?.type === "numbers") {
+      if (m?.type === "shop") onShop(m.hole);
+      if (m?.type === "numbers") {
         lastHole = m.hole;
-        router.push(`/${club.slug}/${m.type === "shop" ? "butikk" : "meg/trackman?fra=safegolf"}`);
+        router.push(`/${club.slug}/meg/trackman?fra=safegolf`);
       }
     };
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);
-  }, [origin, tell, tellNumbers, router, club.slug]);
+  }, [origin, tell, tellNumbers, router, club.slug, onShop]);
 
   return (
-    <div className="fixed inset-0 flex flex-col bg-sg-green font-sora text-sg-text">
+    <div inert={covered} className="fixed inset-0 flex flex-col bg-sg-green font-sora text-sg-text">
       <header className="flex items-center gap-2 px-3 py-1.5" style={{ paddingTop: "calc(6px + env(safe-area-inset-top))" }}>
         <BackButton href={`/${club.slug}`} />
         <button type="button" onClick={() => setInfo(true)} className="flex min-h-11 flex-1 items-center gap-2 text-left text-[13px] leading-tight font-semibold">

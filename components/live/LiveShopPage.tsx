@@ -9,8 +9,8 @@ import { IconBag, IconBalls, IconCoffee, IconMinus, IconPlus } from "@/component
 import { PillLink } from "@/components/ui/PillButton";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { isConfirmedMember } from "@/lib/domain/account";
-import { basketCount, basketTotal, changeQty } from "@/lib/domain/basket";
-import { fitBasket, itemsFor, occasionsIn, SHOP_SECTIONS, withMemberPrices, type PortalShop, type ShopItem } from "@/lib/domain/shop";
+import { basketCount, basketTotal, changeQty, type Basket } from "@/lib/domain/basket";
+import { fitBasket, itemsFor, occasionsIn, SHOP_SECTIONS, withMemberPrices, type PortalShop, type ShopItem, type ShopPlace } from "@/lib/domain/shop";
 import { formatPrice } from "@/lib/format";
 import { setCart, useCart } from "@/lib/hooks/useCart";
 import { useAccount } from "@/lib/hooks/useServices";
@@ -34,7 +34,7 @@ export function LiveShopPage() {
 }
 
 /** Butikken, og ferskt svar på om klubben har bekreftet medlemskapet, for medlemsprisene. */
-export const loadShop = (slug: string) => Promise.all([getServices().portal.shop(slug), getServices().account.sync()]).then(([shop]) => shop);
+export const loadShop = (slug: string, place?: ShopPlace) => Promise.all([getServices().portal.shop(slug, place), getServices().account.sync()]).then(([shop]) => shop);
 
 /** Prisene slik den som ser på betaler dem. */
 export function useMyShop(shop: PortalShop, slug: string): PortalShop {
@@ -110,21 +110,7 @@ function OpenShop({ shop: raw }: { shop: PortalShop }) {
         </div>
       )}
       {items.some((i) => i.memberNok !== null) && <MemberNote />}
-      {SHOP_SECTIONS.map((section) => {
-        const list = items.filter((i) => i.section === section);
-        return (
-          list.length > 0 && (
-            <section key={section} className="flex flex-col gap-2">
-              <SectionHeader title={s.sections[section]} className="mt-1" />
-              <GlassCard as="ul" className="m-0 flex list-none flex-col px-3">
-                {list.map((item, i) => (
-                  <ItemRow key={item.id} item={item} qty={basket[item.id] ?? 0} last={i === list.length - 1} onChange={(d) => setCart(slug, { occasion, basket: changeQty(basket, item.id, d, item.max) })} />
-                ))}
-              </GlassCard>
-            </section>
-          )
-        );
-      })}
+      <ShopItems items={items} basket={basket} onChange={(next) => setCart(slug, { occasion, basket: next })} />
       {club.features.modules.ballmaskin && (
         <GlassCard className="px-3.5">
           <GlassRow href={`/${club.slug}/baller`} icon={IconBalls} title={s.balls} sub={s.ballsSub} last />
@@ -146,6 +132,26 @@ function OpenShop({ shop: raw }: { shop: PortalShop }) {
       )}
     </>
   );
+}
+
+/** Varene, gruppert. */
+export function ShopItems({ items, basket, onChange }: { items: readonly ShopItem[]; basket: Basket; onChange: (b: Basket) => void }) {
+  const s = useT().live.butikk;
+  return SHOP_SECTIONS.map((section) => {
+    const list = items.filter((i) => i.section === section);
+    return (
+      list.length > 0 && (
+        <section key={section} className="flex flex-col gap-2">
+          <SectionHeader title={s.sections[section]} className="mt-1" />
+          <GlassCard as="ul" className="m-0 flex list-none flex-col px-3">
+            {list.map((item, i) => (
+              <ItemRow key={item.id} item={item} qty={basket[item.id] ?? 0} last={i === list.length - 1} onChange={(d) => onChange(changeQty(basket, item.id, d, item.max))} />
+            ))}
+          </GlassCard>
+        </section>
+      )
+    );
+  });
 }
 
 function ItemRow({ item, qty, last, onChange }: { item: ShopItem; qty: number; last: boolean; onChange: (delta: number) => void }) {

@@ -8,7 +8,7 @@ const memory = () => {
   return { get: (k: string) => m.get(k) ?? null, set: (k: string, v: string) => void m.set(k, v) };
 };
 const contact = { name: "Kari", phone: "40000000", email: "k@b.no" };
-const order = { lines: [{ id: "v1", qty: 2 }], totalNok: 199.9, occasion: "naa", pickupAt: null } as const;
+const order = { lines: [{ id: "v1", qty: 2 }], totalNok: 199.9, occasion: "naa", pickupAt: null, place: "clubkey" } as const;
 const clock = { now: () => 0 };
 
 it("butikken er stengt til portalen har den, men dårlig nett er en feil", async () => {

@@ -99,7 +99,9 @@ supabase/functions/clubkey-betaling/    Betaling med Stripe Connect (Edge Functi
   app.safegolf.no/haugaland-test (`safegolfApp`).
 - **Betaling (Stripe Connect):** hver klubb har sin egen Stripe-konto (`stripe_tilkoblinger`), og betalingen skjer rett på den.
   Man booker først og kan så betale i appen (`PayButton` → Stripe → `/[klubb]/betaling?id=`); ellers betales det til klubben.
-  Baller må betales før koden lages. Reglene, beløpet og hvem som eier hva står i databasen
+  I SafeGolf vises betalingen inne i appen (`StripeSheet`, Stripes eget skjema) når `STRIPE_CONNECT_PUBLIC_KEY` (`pk_…`, samme modus som
+  den hemmelige nøkkelen) er satt; ellers, i mobilappen og på PC åpnes Stripe som før. Vipps må alltid åpnes, og `lib/shopReturn.ts` fører kunden
+  tilbake til hullet. `EMBED_VERSION` i `core.ts` må følge `@stripe/stripe-js` (test). Baller må betales før koden lages. Reglene, beløpet og hvem som eier hva står i databasen
   (`supabase/syntriq/clubkey-betaling-2026-12-22.sql`), og Stripe er fasit for om noe er betalt. Full refusjon til 24 timer
   før start (`REFUND_HOURS` og SQL-en må være like). Testpenger gjelder bare demokunder, ekte penger bare ekte klubber.
   Kjørt i portalen 21.12.2026. Begge serverfunksjonene er lagt ut. De i portal-syntriq (e-post, `stripe-oppsett`) legges ut automatisk når
@@ -150,7 +152,9 @@ supabase/functions/clubkey-betaling/    Betaling med Stripe Connect (Edge Functi
 - **SafeGolf i Clubkey** (`SafeGolfEmbed`, `lib/domain/safegolfBridge.ts`): SafeGolf-appen (repoet app-safegolf) vises i en ramme når klubben har
   `syntriq.safegolfApp`. Den settes først når banen ligger ute på app.safegolf.no; uten den vises den gamle delingssiden. Clubkey eier den
   anonyme delingen og butikken. Rammen får bare den tilfeldige nøkkelen, og bare mens det deles (og TrackMan-tallene, se over), så «spill igjennom» virker (faste svar, aldri fri tekst).
-  Bestilling fra SafeGolf går til den vanlige butikken, med samme boble, og man kommer tilbake til hullet. Hullene der butikken foreslås, velger klubben i
+  **Butikken åpnes inne i SafeGolf** (`SafeGolfShop`, et lag over rammen, som blir stående på hullet): bare varene klubben har krysset av for SafeGolf
+  (`steder`), alltid «nå», med egen handlekurv, kasse og betaling der, og den samme boblen. Laget kjenner kunden, og får derfor aldri vite noe om
+  delingen (test i `anonymousPosition.test.ts`). SQL: `clubkey-butikk-2026-12-22.sql` (sted `safegolf`), test i `clubkey-butikk-safegolf.test.sql`. Hullene der butikken foreslås, velger klubben i
   kundeportalen (`golf_butikk.popup_hull`). Flaggene kommer fra Flaggplassering. SQL: `db/safegolf-clubkey-*.sql` i portal-syntriq (kjørt 23.12.2026). På for begge testkundene.
 - **TrackMan** (Meg → TrackMan, `TrackmanPage`, `lib/domain/trackman.ts`, `lib/hooks/useTrackman.ts`): tallene per kølle, bare for klubber med
   `safegolfApp`. De ligger på telefonen, og i kontoen når man er logget inn (`supabase/syntriq/clubkey-trackman-2026-12-24.sql` og handlingen `trackman` i

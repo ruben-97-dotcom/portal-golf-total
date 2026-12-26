@@ -1,12 +1,12 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useClub } from "@/components/club/ClubContext";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { PillLink } from "@/components/ui/PillButton";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { basketLines, basketTotal, changeQty } from "@/lib/domain/basket";
 import { contactProblem, type PortalBooking } from "@/lib/domain/portal";
-import { basketPrepMin, canCollectAsap, earliestPickup, fitBasket, itemsFor, occasionsIn, pickupPlaceFor, pickupSuggestions, pickupTooSoon, type PortalShop, type ShopOrder } from "@/lib/domain/shop";
+import { basketPrepMin, canCollectAsap, earliestPickup, fitBasket, itemsFor, occasionsIn, pickupPlaceFor, pickupSuggestions, pickupTooSoon, type PortalShop, type ShopOrder, type ShopPlace } from "@/lib/domain/shop";
 import type { EpochMs } from "@/lib/domain/types";
 import { formatDate, formatPrice, formatTime } from "@/lib/format";
 import { clearCart, setCart, useCart } from "@/lib/hooks/useCart";
@@ -16,7 +16,7 @@ import { useT } from "@/lib/i18n/useT";
 import { getServices } from "@/lib/services";
 import { loadShop, QtyButtons, useMyShop } from "./LiveShopPage";
 import { PickupField, pickupChip, pickupProblem, readPickup } from "./PickupTime";
-import { ContactFields, LivePage, LoadGate, Note, OrderBar, PickupNumber, useLoad, useOrder, usePay, usePaymentMode } from "./parts";
+import { ContactFields, LivePage, LoadGate, Note, OrderBar, PickupNumber, useLoad, useOrder, usePay, usePaymentMode, type PayFlow } from "./parts";
 
 /** Kassen: se over, velg når det hentes, og betal (eller bestill, når klubben ikke tar betalt i appen). */
 export function ShopCheckoutPage() {
@@ -53,31 +53,53 @@ export function ShopCheckoutPage() {
   return (
     <LivePage title={s.checkout} lead={s.checkoutLead} back={`/${club.slug}/butikk`}>
       <LoadGate of={shop} retry={reload}>
-        {(data) => (now === undefined ? null : <Checkout shop={data} mine={mine} now={now} onRejected={reload} onDone={setDone} />)}
+        {(data) => (now === undefined ? null : (
+          <Checkout
+            shop={data}
+            mine={mine}
+            now={now}
+            onRejected={reload}
+            onDone={setDone}
+            empty={<PillLink href={`/${club.slug}/butikk`} className="self-start">{s.toShop}</PillLink>}
+          />
+        ))}
       </LoadGate>
     </LivePage>
   );
 }
 
-function Checkout({ shop: raw, mine, now, onRejected, onDone }: { shop: PortalShop; mine: PortalBooking[]; now: EpochMs; onRejected: () => void; onDone: (b: PortalBooking) => void }) {
+/** Selve kassen. Butikken i SafeGolf bruker den samme, med sin egen handlekurv (`cart`) og sin egen vei videre (`flow`). */
+export function Checkout({ shop: raw, mine, now, onRejected, onDone, empty, place: soldAt = "clubkey", cart: cartKey, flow }: {
+  shop: PortalShop;
+  mine: PortalBooking[];
+  now: EpochMs;
+  onRejected: () => void;
+  onDone: (b: PortalBooking) => void;
+  /** Veien tilbake til varene når kurven er tom. */
+  empty: ReactNode;
+  place?: ShopPlace;
+  cart?: string;
+  flow?: PayFlow;
+}) {
   const club = useClub();
   const slug = club.syntriq!.slug;
   const t = useT();
   const s = t.live.butikk;
   const shop = useMyShop(raw, slug);
-  const cart = useCart(slug);
+  const cartOf = cartKey ?? slug;
+  const cart = useCart(cartOf);
   const mode = usePaymentMode();
-  const pay = usePay();
+  const pay = usePay(flow);
   const order = useOrder(onRejected);
   const [picked, setPicked] = useState<EpochMs | "asap" | "other" | null>(null);
   const [time, setTime] = useState("");
   const [problem, setProblem] = useState<string | null>(null);
   useEffect(() => {
     if (order.receipt) {
-      clearCart(slug);
+      clearCart(cartOf);
       onDone(order.receipt);
     }
-  }, [order.receipt, onDone, slug]);
+  }, [order.receipt, onDone, cartOf]);
 
   const occasions = occasionsIn(shop.items);
   const occasion = occasions.find((o) => o === cart.occasion) ?? occasions[0];
@@ -88,7 +110,7 @@ function Checkout({ shop: raw, mine, now, onRejected, onDone }: { shop: PortalSh
     return (
       <>
         <Note>{s.empty}</Note>
-        <PillLink href={`/${club.slug}/butikk`} className="self-start">{s.toShop}</PillLink>
+        {empty}
       </>
     );
   }
@@ -112,7 +134,7 @@ function Checkout({ shop: raw, mine, now, onRejected, onDone }: { shop: PortalSh
     const stop = missing ?? (who ? t.live.problem[who] : null);
     setProblem(stop);
     if (stop || pickupAt === undefined || !occasion) return;
-    const draft: ShopOrder = { lines: lines.map((l) => ({ id: l.item.id, qty: l.qty })), totalNok: total, occasion: pickupAt === null ? "naa" : occasion, pickupAt };
+    const draft: ShopOrder = { lines: lines.map((l) => ({ id: l.item.id, qty: l.qty })), totalNok: total, occasion: pickupAt === null ? "naa" : occasion, pickupAt, place: soldAt };
     const portal = getServices().portal;
     if (mode === "app") void pay.pay((back) => portal.payShop(slug, draft, { name: order.contact.name.trim(), phone: order.contact.phone.trim(), email: order.contact.email.trim() }, back));
     else void order.submit((c) => portal.orderShop(slug, draft, c));
@@ -133,7 +155,7 @@ function Checkout({ shop: raw, mine, now, onRejected, onDone }: { shop: PortalSh
               <b className="text-[15px] leading-tight font-semibold">{item.name}</b>
               <span className="text-[13px] text-muted tabular">{formatPrice(sumNok)}</span>
             </span>
-            <QtyButtons name={item.name} qty={qty} max={item.max} onChange={(d) => setCart(slug, { occasion, basket: changeQty(basket, item.id, d, item.max) })} />
+            <QtyButtons name={item.name} qty={qty} max={item.max} onChange={(d) => setCart(cartOf, { occasion, basket: changeQty(basket, item.id, d, item.max) })} />
           </div>
         ))}
         <span className="flex justify-between py-3 text-[16px]">
@@ -195,6 +217,7 @@ function Checkout({ shop: raw, mine, now, onRejected, onDone }: { shop: PortalSh
         error={problem ?? pay.error ?? order.error}
         onClick={send}
       />
+      {pay.sheet}
     </>
   );
 }

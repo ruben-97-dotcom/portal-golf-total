@@ -1,4 +1,6 @@
 import { createHmac } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { handle, returnUrl, validSignature, type Deps } from "./core";
 
@@ -158,6 +160,51 @@ it("en konto er klar bare når Stripe sier det, og stenges når klubben kobler f
   expect(rpc[2]).toEqual({ fn: "clubkey_stripe_klar", args: { p_konto: "acct_A", p_klar: false } });
 });
 
+describe("betaling inne i appen", () => {
+  const inside = { action: "start", slug: "golf-test", bestilling: BOOKING, nokkel: "n", retur: RETUR, innebygd: true };
+  const form = () => new URLSearchParams(calls[0]!.init.body as string);
+
+  it("gir appen det den trenger for å vise betalingen selv, og ingen hemmelig nøkkel", async () => {
+    deps.publicKey = "pk_test_1";
+    stripe["checkout/sessions"] = { body: { id: "cs_1", url: null, client_secret: "cs_1_secret_x" } };
+    const r = await post(inside);
+    expect(r.body).toEqual({ ok: true, status: "venter", url: null, betaling_id: ID, innebygd: { hemmelighet: "cs_1_secret_x", nokkel: "pk_test_1", konto: "acct_A" } });
+    expect(JSON.stringify(r.body)).not.toContain("sk_test");
+    expect(Object.fromEntries(form())).toMatchObject({ ui_mode: "embedded_page", redirect_on_completion: "if_required", return_url: `${RETUR}?id=${ID}` });
+    expect(form().has("success_url") || form().has("cancel_url")).toBe(false);
+    expect((calls[0]!.init.headers as Record<string, string>)["stripe-version"]).toBe("2026-12-16.endive");
+  });
+
+  it("bruker versjonen av Stripe som appen er laget for", () => {
+    const js = readFileSync(join(process.cwd(), "node_modules/@stripe/stripe-js/dist/index.js"), "utf8");
+    const core = readFileSync(join(process.cwd(), "supabase/functions/clubkey-betaling/core.ts"), "utf8");
+    const train = /RELEASE_TRAIN = '(\w+)'/.exec(js)?.[1];
+    expect(train).toBeTruthy();
+    expect(/EMBED_VERSION = "([\w.-]+)"/.exec(core)?.[1]?.split(".")[1]).toBe(train);
+  });
+
+  it("åpner Stripe som egen side når den offentlige nøkkelen mangler eller er fra feil modus", async () => {
+    for (const k of [undefined, "", "pk_live_1", "sk_test_1"]) {
+      calls = [];
+      deps.publicKey = k;
+      expect((await post(inside)).body).toMatchObject({ url: "https://checkout.stripe.com/x" });
+      expect(form().has("ui_mode")).toBe(false);
+    }
+  });
+
+  it("er vanlig side når appen ikke ber om noe annet", async () => {
+    deps.publicKey = "pk_test_1";
+    expect((await start()).body).toEqual({ ok: true, status: "venter", url: "https://checkout.stripe.com/x", betaling_id: ID });
+  });
+
+  it("en betaling som er begynt på inne i appen, kan åpnes igjen", async () => {
+    deps.publicKey = "pk_test_1";
+    db.clubkey_betaling_start = { ok: true, ny: false, ...payment };
+    stripe["checkout/sessions/cs_1"] = { body: { status: "open", payment_status: "unpaid", url: null, client_secret: "cs_1_secret_x" } };
+    expect((await start()).body).toMatchObject({ status: "venter", url: null, innebygd: { hemmelighet: "cs_1_secret_x", konto: "acct_A" } });
+  });
+});
+
 describe("butikken", () => {
   const cart = { action: "butikk", slug: "golf-test", linjer: [{ id: BOOKING, antall: 1 }], belop_ore: 33300, anledning: "naa", navn: "Test Person", telefon: "40000000", epost: "a@b.no", retur: RETUR };
   beforeEach(() => {
@@ -169,6 +216,14 @@ describe("butikken", () => {
     expect((await post(cart, "", { "x-forwarded-for": "1.2.3.4" })).body).toEqual({ ok: true, status: "venter", url: "https://checkout.stripe.com/x", betaling_id: ID, id: BOOKING, nokkel: "n1" });
     expect(rpc[0]).toMatchObject({ fn: "golf_butikk_bestill", args: { p_betal: true, p_sted: "clubkey", p_belop_ore: 33300, p_ip: "1.2.3.4", p_hentes: null } });
     expect(rpc[0]!.args).not.toHaveProperty("p_okt_hash");
+  });
+
+  it("sier fra til databasen når det bestilles i SafeGolf, og godtar ingen andre steder", async () => {
+    for (const [sted, p_sted] of [["safegolf", "safegolf"], ["nettside", "clubkey"], [undefined, "clubkey"]]) {
+      rpc = [];
+      await post({ ...cart, sted });
+      expect(rpc[0]!.args.p_sted).toBe(p_sted);
+    }
   });
 
   it("økten sendes bare som hash", async () => {

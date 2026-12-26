@@ -6,7 +6,7 @@
  * og `subscribe`, så de kan leses med useSyncExternalStore. Handlinger er asynkrone (nettverk).
  */
 import type { Exercise, Training } from "@/lib/domain/training";
-import type { PortalShop, ShopOrder } from "@/lib/domain/shop";
+import type { PortalShop, ShopPlace, ShopOrder } from "@/lib/domain/shop";
 import type { StoreAction, StoreFeed } from "@/lib/domain/storeScreen";
 import type { AuthSession, ClubConfig, ClubMessage, CourseConditions, EpochMs, LatLng, TodaySummary } from "@/lib/domain/types";
 import type { SafeGolfOverview } from "@/lib/domain/anonymousPosition";
@@ -90,8 +90,16 @@ export interface WeatherService {
  */
 export interface PaymentStart {
   id: string;
-  /** Betalingssiden. null når det ikke er noe å betale lenger (allerede betalt). */
+  /** Betalingssiden. null når det ikke er noe å betale lenger (allerede betalt), eller når betalingen vises i appen. */
   url: string | null;
+  /** Betalingen skal vises inne i appen (StripeSheet), i stedet for å gå til Stripe. */
+  embedded: EmbeddedPayment | null;
+}
+/** Bare offentlige verdier: klientnøkkelen til denne ene betalingen, plattformens offentlige nøkkel og klubbens konto. */
+export interface EmbeddedPayment {
+  clientSecret: string;
+  publicKey: string;
+  account: string;
 }
 
 export interface PortalService {
@@ -119,11 +127,11 @@ export interface PortalService {
   /** Kjøp baller. Koden kommer først når betalingen er bekreftet. */
   payBalls(portalSlug: string, productId: string, returnPath: string): Promise<PaymentStart>;
   paymentStatus(paymentId: string): Promise<{ status: PaymentStatus; bookingId: string }>;
-  /** Butikken: det klubben selger i appen nå. */
-  shop(portalSlug: string): Promise<PortalShop>;
+  /** Butikken: det klubben selger i appen nå, eller midt i runden (`place` = safegolf). */
+  shop(portalSlug: string, place?: ShopPlace): Promise<PortalShop>;
   /** Klubber uten kortbetaling i appen: bestill nå, betal når du henter. */
   orderShop(portalSlug: string, order: ShopOrder, contact: Contact): Promise<PortalBooking>;
-  /** Bestill og betal med Stripe. Klubben får bestillingen når den er betalt. */
+  /** Bestill og betal med Stripe. Klubben får bestillingen når den er betalt. I SafeGolf vises betalingen i appen når den kan. */
   payShop(portalSlug: string, order: ShopOrder, contact: Contact, returnPath: string): Promise<PaymentStart>;
   /** Man gikk tilbake fra Stripe: gi varene fra seg med en gang. Svaret er statusen etterpå, null når det ikke er vår. */
   releaseShop(portalSlug: string, bookingId: string): Promise<PaymentStatus | null>;

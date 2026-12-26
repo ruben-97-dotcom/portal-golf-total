@@ -80,6 +80,12 @@
   --sg-bucket: rgba(60, 203, 127, 0.18);
   --sg-text: #f4f6f1;
   --sg-text-muted: #b5c9bf;
+  /* SafeGolf-appen er lys: lys bunn, hvite kort og mørkegrønn tekst. */
+  --sg-paper: #f4f6f1;
+  --sg-paper-card: #ffffff;
+  --sg-paper-muted: #4e6a5f;
+  --sg-paper-line: #dce3da;
+  --sg-paper-sunk: #e7ece5;
   --sg-button-shadow: 0 0 0 2px var(--sg-signal), 0 8px 20px rgba(8, 31, 23, 0.35);
   --sg-package: linear-gradient(135deg, rgba(31, 107, 69, 0.92), rgba(8, 31, 23, 0.95));
   --sg-member: linear-gradient(135deg, rgba(31, 107, 69, 0.9) 0%, rgba(14, 59, 44, 0.92) 60%, rgba(8, 31, 23, 0.95) 100%);
@@ -233,6 +239,26 @@
   border: 1px solid var(--ck-glass-border);
   backdrop-filter: var(--ck-glass-blur);
   -webkit-backdrop-filter: var(--ck-glass-blur);
+}
+/* Clubkey sine byggeklosser i SafeGolf sitt lyse uttrykk (butikken i SafeGolf). Det som er hvitt på mørkt, blir mørkegrønt på lyst. */
+.sg-paper {
+  color-scheme: light;
+  --ck-bg: var(--sg-paper);
+  --ck-text: var(--sg-green);
+  --ck-muted: var(--sg-paper-muted);
+  --ck-faint: var(--sg-paper-muted);
+  --ck-glass: var(--sg-paper-card);
+  --ck-glass-soft: var(--sg-paper-sunk);
+  --ck-glass-border: var(--sg-paper-line);
+  --ck-glass-blur: none;
+  --ck-divider: var(--sg-paper-line);
+  --ck-white: var(--sg-green);
+  --ck-on-white: var(--sg-paper-card);
+  --ck-on-white-muted: var(--sg-text-muted);
+  --ck-fallback: var(--sg-paper-sunk);
+  --ck-sticky: var(--sg-paper-card);
+  background: var(--sg-paper);
+  color: var(--sg-green);
 }
 @utility blur-bar {
   backdrop-filter: blur(20px);

@@ -6,7 +6,7 @@
  */
 import { BookingRejected, parsePayment, parsePaymentMode, isoDate, osloTime, parseBalls, parseBooking, parseCartDay, parseCourses, parseTimeResources, type Contact, type PaymentMode, type PortalBooking, type TimeKind, type TimeResource } from "@/lib/domain/portal";
 import { NO_TRAINING, parseTraining, type Exercise, type Training } from "@/lib/domain/training";
-import { CLOSED_SHOP, parseShop, type ShopOrder } from "@/lib/domain/shop";
+import { CLOSED_SHOP, duringRound, parseShop, type ShopOrder, type ShopPlace } from "@/lib/domain/shop";
 import type { Clock, PaymentStart, PortalService } from "../types";
 import { PortalUnavailable, type PayApi, type Rpc } from "./syntriqClient";
 
@@ -56,6 +56,8 @@ export class SyntriqPortalService implements PortalService {
     /** Der betalingen sender folk tilbake: denne siden, eller webadressen når dette er mobilappen. */
     private webOrigin: () => string = () => window.location.origin,
     private trainingApi: PayApi = async () => ({}),
+    /** Kan betalingen vises inne i appen? Ikke i mobilappen, og ikke i telefonrammen på PC (Vipps må ut av rammen). */
+    private canEmbed: () => boolean = () => window.top === window && !("Capacitor" in window),
   ) {}
 
   private json<T>(key: string, fallback: T): T {
@@ -180,8 +182,11 @@ export class SyntriqPortalService implements PortalService {
   private started(r: Record<string, unknown>): PaymentStart {
     // Bare Stripe sin egen side, uansett hva serveren svarer.
     const url = typeof r.url === "string" && r.url.startsWith("https://checkout.stripe.com/") ? r.url : null;
-    if (typeof r.betaling_id !== "string" || (!url && r.status === "venter")) throw new PortalUnavailable("betaling");
-    return { id: r.betaling_id, url };
+    const e = (r.innebygd ?? {}) as Record<string, unknown>;
+    const is = (v: unknown, start: RegExp): v is string => typeof v === "string" && start.test(v);
+    const embedded = !url && is(e.hemmelighet, /^cs_/) && is(e.nokkel, /^pk_(test|live)_/) && is(e.konto, /^acct_/) ? { clientSecret: e.hemmelighet, publicKey: e.nokkel, account: e.konto } : null;
+    if (typeof r.betaling_id !== "string" || (!url && !embedded && r.status === "venter")) throw new PortalUnavailable("betaling");
+    return { id: r.betaling_id, url, embedded };
   }
   async pay(slug: string, id: string, returnPath: string) {
     return this.started(await this.payCall({ action: "start", slug, bestilling: id, nokkel: this.key(slug, id), retur: this.webOrigin() + returnPath }));
@@ -193,12 +198,16 @@ export class SyntriqPortalService implements PortalService {
   }
   async paymentStatus(paymentId: string) {
     const r = await this.payCall({ action: "status", betaling: paymentId });
-    return { status: parsePayment(r.status) ?? "venter", bookingId: String(r.bestilling_id ?? "") };
+    const status = parsePayment(r.status) ?? "venter";
+    // Boblen og listene skal vise det med en gang, ikke ved neste runde.
+    if (status !== "venter") this.listeners.forEach((cb) => cb());
+    return { status, bookingId: String(r.bestilling_id ?? "") };
   }
 
-  async shop(slug: string) {
+  async shop(slug: string, place: ShopPlace = "clubkey") {
     try {
-      return parseShop(await this.rpc("public_clubkey_butikk", { p_slug: slug }));
+      const shop = parseShop(await this.rpc("public_clubkey_butikk", { p_slug: slug, ...(place === "clubkey" ? {} : { p_sted: place }) }));
+      return place === "safegolf" ? duringRound(shop) : shop;
     } catch (e) {
       // Portalen har ikke butikken ennå. Det er det samme som stengt, ikke «får ikke kontakt».
       if (e instanceof PortalUnavailable && e.message.endsWith(": 404")) return CLOSED_SHOP;
@@ -211,11 +220,11 @@ export class SyntriqPortalService implements PortalService {
   orderShop(slug: string, o: ShopOrder, c: Contact) {
     const { linjer, belop, hentes } = this.shopLines(o);
     const okt = this.memberKey(slug);
-    return this.order(slug, "public_clubkey_butikk_bestill", { p_linjer: linjer, p_belop_ore: belop, p_anledning: o.occasion, p_hentes: hentes, p_navn: c.name, p_telefon: c.phone, p_epost: c.email, ...(okt ? { p_okt: okt } : {}) }, c);
+    return this.order(slug, "public_clubkey_butikk_bestill", { p_linjer: linjer, p_belop_ore: belop, p_anledning: o.occasion, p_hentes: hentes, p_navn: c.name, p_telefon: c.phone, p_epost: c.email, ...(okt ? { p_okt: okt } : {}), ...(o.place === "clubkey" ? {} : { p_sted: o.place }) }, c);
   }
   async payShop(slug: string, o: ShopOrder, c: Contact, returnPath: string) {
     const { linjer, belop, hentes } = this.shopLines(o);
-    const r = await this.payApi({ action: "butikk", slug, linjer, belop_ore: belop, anledning: o.occasion, hentes, navn: c.name, telefon: c.phone, epost: c.email, okt: this.memberKey(slug), retur: this.webOrigin() + returnPath });
+    const r = await this.payApi({ action: "butikk", slug, linjer, belop_ore: belop, anledning: o.occasion, hentes, navn: c.name, telefon: c.phone, epost: c.email, okt: this.memberKey(slug), retur: this.webOrigin() + returnPath, ...(o.place === "clubkey" ? {} : { sted: o.place, innebygd: this.canEmbed() }) });
     // Også når betalingen ikke lot seg åpne: bestillingen finnes, og kan betales under Bookinger.
     this.remember(slug, r);
     if (r.ok !== true) throw typeof r.error === "string" ? new BookingRejected(r.error) : new PortalUnavailable("betaling");

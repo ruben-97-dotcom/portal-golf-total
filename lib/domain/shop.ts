@@ -10,6 +10,9 @@ import type { EpochMs } from "./types";
 export type Occasion = "naa" | "runden" | "simulator";
 export const OCCASIONS: readonly Occasion[] = ["naa", "runden", "simulator"];
 
+/** Hvor det bestilles. Klubben krysser av per vare hvor den selges. */
+export type ShopPlace = "clubkey" | "safegolf";
+
 export type ShopGroup = "mat" | "drikke" | "golfballer" | "utstyr" | "klaer" | "annet";
 /** Rekkefølgen i butikken. Menyene står først. */
 export const SHOP_SECTIONS: readonly ("meny" | ShopGroup)[] = ["meny", "mat", "drikke", "golfballer", "utstyr", "klaer", "annet"];
@@ -81,6 +84,7 @@ export interface ShopOrder {
   totalNok: number;
   occasion: Occasion;
   pickupAt: EpochMs | null;
+  place: ShopPlace;
 }
 
 type Json = Record<string, unknown>;
@@ -124,6 +128,14 @@ export function parseShop(raw: unknown): PortalShop {
       ];
     }),
   };
+}
+
+/**
+ * Butikken midt i runden (SafeGolf): alt klubben har krysset av for SafeGolf, kan bestilles nå. Valget «Når kan den bestilles
+ * til?» gjelder bare appen og nettsiden. Samme regel som golf_butikk_bestill i databasen.
+ */
+export function duringRound(shop: PortalShop): PortalShop {
+  return { ...shop, items: shop.items.map((i) => ({ ...i, occasions: ["naa"] })) };
 }
 
 /** Prisene slik en bekreftet medlem betaler dem. Samme regel som golf_butikk_bestill i databasen. */

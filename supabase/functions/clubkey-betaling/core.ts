@@ -11,6 +11,8 @@ export interface Deps {
   /** Plattformens hemmelige nøkkel. Tom = betaling er ikke satt opp. */
   key: string;
   webhookSecret: string;
+  /** Plattformens offentlige nøkkel. Tom = betalingen kan ikke vises inne i appen, og Stripe åpnes som egen side. */
+  publicKey?: string;
   /** Adressene Stripe får sende brukeren tilbake til. */
   origins: string[];
   now: () => number;
@@ -42,6 +44,11 @@ export class StripeError extends Error {
   }
 }
 
+/** Versjonen av Stripe som @stripe/stripe-js i appen er laget for. Må byttes samtidig med den. */
+const EMBED_VERSION = "2026-12-16.endive";
+/** Det appen trenger for å vise betalingen hos seg selv. Alt her er laget for å ligge i nettleseren. */
+type Embed = { hemmelighet: string; nokkel: string; konto: string };
+
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const CORS = { "access-control-allow-origin": "*", "access-control-allow-headers": "content-type, apikey", "access-control-allow-methods": "POST, OPTIONS" };
 const json = (status: number, body: object) => new Response(JSON.stringify(body), { status, headers: { ...CORS, "content-type": "application/json", "cache-control": "no-store" } });
@@ -49,7 +56,7 @@ const text = (v: unknown) => (typeof v === "string" ? v : "");
 const sha256 = async (s: string) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)))].map((b) => b.toString(16).padStart(2, "0")).join("");
 
 /** `konto` er klubbens konto. null = plattformen selv (gebyrene ligger der). */
-async function stripe(d: Deps, konto: string | null, path: string, form?: Record<string, string>, idempotencyKey?: string): Promise<Record<string, unknown>> {
+async function stripe(d: Deps, konto: string | null, path: string, form?: Record<string, string>, idempotencyKey?: string, version?: string): Promise<Record<string, unknown>> {
   const res = await d.fetch(`https://api.stripe.com/v1/${path}`, {
     method: form ? "POST" : "GET",
     headers: {
@@ -57,6 +64,7 @@ async function stripe(d: Deps, konto: string | null, path: string, form?: Record
       ...(konto ? { "stripe-account": konto } : {}),
       ...(form ? { "content-type": "application/x-www-form-urlencoded" } : {}),
       ...(idempotencyKey ? { "idempotency-key": idempotencyKey } : {}),
+      ...(version ? { "stripe-version": version } : {}),
     },
     body: form && new URLSearchParams(form).toString(),
   });
@@ -118,7 +126,7 @@ async function collectFees(d: Deps): Promise<void> {
 }
 
 /** Spør Stripe hva som har skjedd, og fører det. Trygg å kalle så mange ganger man vil. */
-async function settle(d: Deps, p: Payment): Promise<{ status: Payment["status"]; url: string | null }> {
+async function settle(d: Deps, p: Payment): Promise<{ status: Payment["status"]; url: string | null; innebygd?: Embed }> {
   if (p.status === "refunderes" && p.betalingsref) return { status: await refund(d, p, p.betalingsref), url: null };
   if (p.status !== "venter" || !p.okt) return { status: p.status, url: null };
   const s = await stripe(d, p.konto, `checkout/sessions/${encodeURIComponent(p.okt)}`);
@@ -131,8 +139,14 @@ async function settle(d: Deps, p: Payment): Promise<{ status: Payment["status"];
     await d.db("clubkey_betaling_avbrutt", { p_id: p.betaling_id });
     return { status: "avbrutt", url: null };
   }
-  return { status: "venter", url: s.status === "open" ? text(s.url) || null : null };
+  if (s.status !== "open") return { status: "venter", url: null };
+  return text(s.url) ? { status: "venter", url: text(s.url) } : { status: "venter", url: null, innebygd: embed(d, p, s) };
 }
+
+/** Den offentlige nøkkelen må høre til samme modus som den hemmelige, ellers åpnes betalingen aldri. */
+const canEmbed = (d: Deps) => new RegExp(`^pk_${/^(sk|rk)_live_/.test(d.key) ? "live" : "test"}_`).test(d.publicKey ?? "");
+const embed = (d: Deps, p: Payment, s: Record<string, unknown>): Embed | undefined =>
+  canEmbed(d) && text(s.client_secret) ? { hemmelighet: text(s.client_secret), nokkel: d.publicKey!, konto: p.konto } : undefined;
 
 /** Bare våre egne adresser, ellers kunne betalingen brukes til å sende folk til et fremmed nettsted. */
 export function returnUrl(raw: string, origins: string[]): URL | null {
@@ -156,14 +170,16 @@ async function start(d: Deps, body: Record<string, unknown>, retry = true): Prom
   if (!p.ok) return json(400, { ok: false, error: p.error });
 
   if (!p.ny) {
-    const { status, url } = await settle(d, p);
+    const { status, ...way } = await settle(d, p);
     if (status === "avbrutt" && retry) return start(d, body, false);
-    return json(200, { ok: true, status, url, betaling_id: p.betaling_id });
+    return json(200, { ok: true, status, ...way, betaling_id: p.betaling_id });
   }
   back.search = "";
   back.searchParams.set("id", p.betaling_id);
   const cancel = new URL(back);
   cancel.searchParams.set("avbrutt", "1");
+  // Inne i appen (butikken i SafeGolf). Betalingsmåter som må ut av siden, f.eks. Vipps, sender kunden tilbake til samme adresse.
+  const inside = body.innebygd === true && canEmbed(d);
   // Ingen payment_method_types: klubben velger kort, Vipps, Apple Pay osv. i sitt eget Stripe-dashbord.
   const s = await stripe(
     d,
@@ -172,8 +188,9 @@ async function start(d: Deps, body: Record<string, unknown>, retry = true): Prom
     {
       mode: "payment",
       locale: "nb",
-      success_url: back.toString(),
-      cancel_url: cancel.toString(),
+      ...(inside
+        ? { ui_mode: "embedded_page", redirect_on_completion: "if_required", return_url: back.toString() }
+        : { success_url: back.toString(), cancel_url: cancel.toString() }),
       // Stripe krever minst 30 minutter.
       expires_at: String(p.opprettet + 35 * 60),
       client_reference_id: p.betaling_id,
@@ -186,10 +203,11 @@ async function start(d: Deps, body: Record<string, unknown>, retry = true): Prom
       "line_items[0][price_data][unit_amount]": String(p.belop_ore),
       "line_items[0][price_data][product_data][name]": `${p.tittel || "Booking"} – ${p.klubb}`.slice(0, 120),
     },
-    `clubkey-${p.betaling_id}`,
+    `clubkey-${p.betaling_id}${inside ? "-inne" : ""}`,
+    inside ? EMBED_VERSION : undefined,
   );
   await d.db("clubkey_betaling_okt", { p_id: p.betaling_id, p_okt: s.id });
-  return json(200, { ok: true, status: "venter", url: s.url, betaling_id: p.betaling_id });
+  return json(200, { ok: true, status: "venter", url: text(s.url) || null, innebygd: inside ? embed(d, p, s) : undefined, betaling_id: p.betaling_id });
 }
 
 /** Stripe-Signature: HMAC-SHA256 av «tid.innhold», høyst fem minutter gammel. */
@@ -258,7 +276,7 @@ export async function handle(req: Request, d: Deps): Promise<Response> {
       const ip = (req.headers.get("x-forwarded-for") ?? "").split(",")[0]!.trim();
       // Prisene og lageret sjekkes i databasen. Beløpet er bare det kunden så, og må være likt.
       const o = (await d.db("golf_butikk_bestill", {
-        p_slug: text(body.slug), p_sted: "clubkey", p_linjer: body.linjer ?? null, p_belop_ore: Number.isInteger(body.belop_ore) ? body.belop_ore : null,
+        p_slug: text(body.slug), p_sted: body.sted === "safegolf" ? "safegolf" : "clubkey", p_linjer: body.linjer ?? null, p_belop_ore: Number.isInteger(body.belop_ore) ? body.belop_ore : null,
         p_anledning: text(body.anledning), p_hentes: Number.isFinite(Date.parse(text(body.hentes))) ? text(body.hentes) : null,
         p_navn: text(body.navn), p_telefon: text(body.telefon), p_epost: text(body.epost), p_betal: true, p_ip: ip,
         // Økten til kunden, bare for medlemspris. Databasen avgjør om klubben har bekreftet medlemskapet.

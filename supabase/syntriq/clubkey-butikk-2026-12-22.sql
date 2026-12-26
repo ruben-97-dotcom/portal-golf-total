@@ -74,7 +74,7 @@ create table if not exists public.golf_butikk_ordre (
   nr integer not null,
   -- venter = venter på betaling, varene er holdt av
   status text not null check (status in ('venter', 'ny', 'klar', 'hentet', 'avbrutt')),
-  sted text not null check (sted in ('clubkey', 'nettside')),
+  sted text not null check (sted in ('clubkey', 'nettside', 'safegolf')),
   anledning text not null check (anledning in ('naa', 'runden', 'simulator')),
   hentes timestamptz,
   navn text not null,
@@ -88,6 +88,9 @@ create table if not exists public.golf_butikk_ordre (
   hentet_tid timestamptz,
   unique (tenant_id, nr)
 );
+-- 26.12.2026: bestillinger lagt inn fra butikken i SafeGolf.
+alter table public.golf_butikk_ordre drop constraint if exists golf_butikk_ordre_sted_check;
+alter table public.golf_butikk_ordre add constraint golf_butikk_ordre_sted_check check (sted in ('clubkey', 'nettside', 'safegolf'));
 -- Hvor lang tid bestillingen tar, låst da den ble lagt inn, og når den tiden begynte å løpe: da klubben fikk den (etter
 -- betalingen), eller da kunden sist endret hentetiden.
 alter table public.golf_butikk_ordre add column if not exists lagetid_min integer not null default 0, add column if not exists fra_tid timestamptz;
@@ -222,7 +225,7 @@ declare
   l record; d record; v public.golf_varer%rowtype; v_full integer; v_rest integer; v_igjen integer; v_del integer;
   v_medlem boolean := false; v_lagetid integer;
 begin
-  if v_id is null or p_sted not in ('clubkey', 'nettside') or not exists (select 1 from public.golf_butikk where tenant_id = v_id and apen) then
+  if v_id is null or p_sted is null or p_sted not in ('clubkey', 'nettside', 'safegolf') or not exists (select 1 from public.golf_butikk where tenant_id = v_id and apen) then
     return jsonb_build_object('ok', false, 'error', 'Butikken er stengt nå');
   end if;
   if p_betal is distinct from (public.clubkey_stripe_konto(v_id) is not null) then
@@ -233,6 +236,8 @@ begin
     return jsonb_build_object('ok', false, 'error', 'Fyll inn navn, mobil og e-post');
   end if;
   if p_anledning is null or p_anledning not in ('naa', 'runden', 'simulator') then return jsonb_build_object('ok', false, 'error', 'Velg når du skal ha varene'); end if;
+  -- I SafeGolf er man midt i runden. Der gjelder bare krysset for SafeGolf på varen, ikke valget «Når kan den bestilles til?».
+  if p_sted = 'safegolf' and p_anledning <> 'naa' then return jsonb_build_object('ok', false, 'error', 'Velg når du skal ha varene'); end if;
   if p_anledning <> 'naa' and (p_hentes is null or p_hentes <= now() or p_hentes > now() + interval '62 days') then
     return jsonb_build_object('ok', false, 'error', 'Velg et klokkeslett som ikke er passert');
   end if;
@@ -258,7 +263,7 @@ begin
           btrim(p_navn), btrim(p_telefon), btrim(p_epost), 0);
 
   for l in select (e ->> 'id')::uuid as id, (e ->> 'antall')::integer as antall from jsonb_array_elements(p_linjer) with ordinality x(e, nr) order by x.nr loop
-    select * into v from public.golf_varer where id = l.id and tenant_id = v_id and aktiv and p_sted = any(steder) and p_anledning = any(anledninger);
+    select * into v from public.golf_varer where id = l.id and tenant_id = v_id and aktiv and p_sted = any(steder) and (p_sted = 'safegolf' or p_anledning = any(anledninger));
     if not found then raise exception using errcode = 'P0B01', message = 'En av varene selges ikke lenger. Se over handlekurven.'; end if;
     if v_medlem then v.pris_ore := least(v.pris_ore, v.medlemspris_ore); end if;
     v_sum := v_sum + v.pris_ore * l.antall;

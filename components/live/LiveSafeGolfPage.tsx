@@ -1,7 +1,9 @@
 "use client";
-import { useEffect } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useCallback, useEffect, useState } from "react";
 import { SafeGolfLogo } from "@/components/brand/SafeGolfLogo";
 import { SafeGolfEmbed } from "./SafeGolfEmbed";
+import { SafeGolfShop } from "./SafeGolfShop";
 import { useClub } from "@/components/club/ClubContext";
 import { DemoBadge } from "@/components/ui/DemoBadge";
 import { IconLock } from "@/components/ui/icons";
@@ -17,11 +19,47 @@ const CARD = "rounded-[24px] border border-white/8 bg-sg-green-deep p-4";
 
 /**
  * SafeGolf med anonym posisjonsdeling. Siden kjenner bare klubben, aldri hvem som bruker appen: ikke hent
- * innlogging, kontakt eller bookinger hit (lib/domain/anonymousPosition.ts).
+ * innlogging, kontakt eller bookinger hit (lib/domain/anonymousPosition.ts). Butikken er et eget lag, som ikke får vite noe
+ * om delingen.
  */
 export function LiveSafeGolfPage() {
   const app = useClub().syntriq!.safegolfApp;
-  return app ? <SafeGolfEmbed key={app} app={app} /> : <SharingPage />;
+  return app ? (
+    <Suspense>
+      <Embedded key={app} app={app} />
+    </Suspense>
+  ) : (
+    <SharingPage />
+  );
+}
+
+/** Banen, og butikken over når den er åpnet. Banen lastes ikke på nytt, så man er på det samme hullet når butikken lukkes. */
+function Embedded({ app }: { app: string }) {
+  const club = useClub();
+  const router = useRouter();
+  const params = useSearchParams();
+  // Tilbake fra Vipps eller Stripe: `?betaling=…&hull=8`.
+  const [back] = useState(() => {
+    const id = params.get("betaling");
+    const hole = Number(params.get("hull"));
+    return id ? { payment: { id, cancelled: params.get("avbrutt") === "1" }, hole: Number.isInteger(hole) && hole >= 1 && hole <= 36 ? hole : null } : null;
+  });
+  const [shop, setShop] = useState<{ hole: number | null; payment: { id: string; cancelled: boolean } | null } | null>(back);
+  const open = useCallback((hole: number | null) => setShop({ hole, payment: null }), []);
+  return (
+    <>
+      <SafeGolfEmbed app={app} startHole={back?.hole ?? null} covered={shop !== null} onShop={open} />
+      {shop && (
+        <SafeGolfShop
+          {...shop}
+          onClose={() => {
+            setShop(null);
+            if (params.get("betaling")) router.replace(`/${club.slug}/safegolf`, { scroll: false });
+          }}
+        />
+      )}
+    </>
+  );
 }
 
 /** Klubber uten banen i SafeGolf-appen ennå: bare deling og kameraene. */

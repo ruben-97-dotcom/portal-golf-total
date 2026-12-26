@@ -296,6 +296,7 @@ function BallsPage({ now }: { now: EpochMs }) {
           else void order.submit(() => getServices().portal.buyBalls(slug, sel.id), false);
         }}
       />
+      {pay.sheet}
     </LivePage>
   );
 }
