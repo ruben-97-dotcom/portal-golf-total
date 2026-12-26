@@ -185,8 +185,8 @@ export function CoachSession({ list, onClose }: { list: Exercise[]; onClose: () 
     } else setPhase("finished");
   }
   function passed(exercise: Exercise) {
-    // Bare at øvelsen er gjort. Det kameraet målte, blir her.
-    getServices().portal.trained(club.syntriq!.slug, exercise).catch(() => {});
+    // Bare at øvelsen er gjort. Det kameraet målte, blir her. En øvelse fra AI-treneren har ingen pro å si fra til.
+    if (exercise.studentId) getServices().portal.trained(club.syntriq!.slug, exercise).catch(() => {});
     setPhase("passed");
   }
 

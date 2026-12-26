@@ -16,8 +16,9 @@ import { StaticClubRepository } from "./mock/staticClubs";
 import { MockTodayService } from "./mock/mockToday";
 import { MockWeatherService } from "./mock/mockWeather";
 import { SupabaseAuthService, SupabaseClubMessageService, SupabaseCourseStatusService, SupabaseTodayService } from "./real/supabase";
-import { createPayApi, createRpc, createTrainingApi } from "./real/syntriqClient";
+import { createPayApi, createRpc, createPortalApi } from "./real/syntriqClient";
 import { readTrackman, writeTrackman } from "@/lib/hooks/useTrackman";
+import { SyntriqAiTrainerService } from "./real/syntriqAiTrainer";
 import { SyntriqCourseStatusService } from "./real/syntriqCourseStatus";
 import { createAccountApi, SyntriqAccountService } from "./real/syntriqAccount";
 import { SyntriqPortalService } from "./real/syntriqPortal";
@@ -40,7 +41,10 @@ function createServices(): Services {
 
   // Klubber som er koblet til Syntriq-portalen bruker den også i demomodus (testkunden «Golf Test»).
   const rpc = createRpc(env.syntriqUrl, env.syntriqKey);
-  const portal = new SyntriqPortalService(rpc, clock, undefined, createPayApi(env.syntriqUrl, env.syntriqKey), () => env.apiBase || window.location.origin, createTrainingApi(env.syntriqPortal));
+  const payApi = createPayApi(env.syntriqUrl, env.syntriqKey);
+  const webOrigin = () => env.apiBase || window.location.origin;
+  const portal = new SyntriqPortalService(rpc, clock, undefined, payApi, webOrigin, createPortalApi(env.syntriqPortal, "ovelser"));
+  const aiTrainer = new SyntriqAiTrainerService(rpc, payApi, createPortalApi(env.syntriqPortal, "ai-trener"), portal, webOrigin);
   const account = new SyntriqAccountService(createAccountApi(env.syntriqUrl, env.syntriqKey), portal, () => clubs.list().flatMap((c) => (c.syntriq ? [c.syntriq.slug] : [])),
     undefined, undefined, undefined, (club) => clubs.get(club)?.syntriq?.slug);
   account.numbers = { read: readTrackman, write: writeTrackman };
@@ -64,6 +68,7 @@ function createServices(): Services {
       today: new SyntriqTodayService(rpc, clock, clubs, new SupabaseTodayService()),
       weather,
       portal,
+      aiTrainer,
       safegolf,
       storeScreen,
       demo: null,
@@ -84,6 +89,7 @@ function createServices(): Services {
     today: new SyntriqTodayService(rpc, clock, clubs, new MockTodayService(clock, clubs)),
     weather,
     portal,
+    aiTrainer,
     safegolf,
     storeScreen,
     demo: { reset: () => store.clear(), setMember: (slug, member) => auth.setMembership(slug, member) },

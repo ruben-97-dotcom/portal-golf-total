@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { AiTrainerRow } from "@/components/aitrainer/AiTrainerPage";
 import { useClub } from "@/components/club/ClubContext";
 import { SafeGolfRow } from "@/components/club/MePage";
 import { PageHeader } from "@/components/club/PageHeader";
@@ -179,6 +180,7 @@ export function LiveMePage() {
         <GlassCard className="px-3.5">
           <GlassRow href={`/${club.slug}/meg/bookinger`} icon={IconCalendar} title={s.mine} sub={account ? s.mineAccount : s.mineSub} last />
         </GlassCard>
+        <AiTrainerRow />
         <LessonsRow />
         <TrackmanRow />
         <GlassCard className="flex flex-col items-start gap-2 p-4 text-[14px]">

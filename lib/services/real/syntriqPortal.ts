@@ -106,7 +106,8 @@ export class SyntriqPortalService implements PortalService {
   setReceipts(slug: string, list: Receipt[]) {
     this.storage.set(`clubkey.bookinger.${slug}`, JSON.stringify(list.slice(-100)));
   }
-  private remember(slug: string, r: { id?: unknown; nokkel?: unknown }) {
+  /** Husker nøkkelen til det som nettopp ble kjøpt. Brukes også av AI-treneren. */
+  remember(slug: string, r: { id?: unknown; nokkel?: unknown }) {
     if (typeof r.id !== "string" || typeof r.nokkel !== "string") return;
     this.setReceipts(slug, [...this.receipts(slug), { id: r.id, nokkel: r.nokkel }]);
     this.onBooked();

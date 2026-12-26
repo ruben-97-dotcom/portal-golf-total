@@ -143,7 +143,7 @@ do $$ declare t text; begin
 end $$;
 
 alter table public.clubkey_bestillinger drop constraint if exists clubkey_bestillinger_type_check;
-alter table public.clubkey_bestillinger add constraint clubkey_bestillinger_type_check check (type in ('tid', 'golfbil', 'kurs', 'baller', 'butikk'));
+alter table public.clubkey_bestillinger add constraint clubkey_bestillinger_type_check check (type in ('tid', 'golfbil', 'kurs', 'baller', 'butikk', 'ai')); -- «ai»: clubkey-ai-trener-2026-12-26.sql
 
 -- Hvem som gjør en vare klar.
 create or replace function public.golf_butikk_stasjon(p_gruppe text)

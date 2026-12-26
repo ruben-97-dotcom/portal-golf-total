@@ -35,6 +35,20 @@ interface Payment {
 }
 type Rejected = { ok: false; error: string };
 
+/** Abonnement på AI-treneren (supabase/syntriq/clubkey-ai-trener-2026-12-26.sql). `fort`: månedene som alt er ført. */
+interface Subscription {
+  abo_id: string;
+  konto: string;
+  belop_ore: number;
+  gebyr_prosent: number;
+  okt: string | null;
+  stripe_abo: string | null;
+  status: "venter" | "aktiv" | "sagt_opp" | "feilet" | "avsluttet" | "avbrutt";
+  opprettet: number;
+  klubb: string;
+  fort: string[];
+}
+
 export class StripeError extends Error {
   constructor(
     message: string,
@@ -148,11 +162,99 @@ const canEmbed = (d: Deps) => new RegExp(`^pk_${/^(sk|rk)_live_/.test(d.key) ? "
 const embed = (d: Deps, p: Payment, s: Record<string, unknown>): Embed | undefined =>
   canEmbed(d) && text(s.client_secret) ? { hemmelighet: text(s.client_secret), nokkel: d.publicKey!, konto: p.konto } : undefined;
 
+const iso = (seconds: unknown) => new Date(Number(seconds) * 1000).toISOString();
+const rows = (v: unknown) => ((v as { data?: Record<string, unknown>[] } | undefined)?.data ?? []) as Record<string, unknown>[];
+
+/** Spør Stripe om abonnementet: hvilke måneder som er betalt, og om det fortsatt går. Trygg å kalle så mange ganger man vil. */
+async function syncSubscription(d: Deps, a: Subscription): Promise<void> {
+  const get = (path: string) => stripe(d, a.konto, path, undefined, undefined, EMBED_VERSION);
+  let id = a.stripe_abo;
+  if (!id) {
+    if (!a.okt) return;
+    const s = await get(`checkout/sessions/${encodeURIComponent(a.okt)}`);
+    id = text(s.subscription) || null;
+    if (!id) return s.status === "expired" ? void (await d.db("clubkey_ai_abo_status", { p_id: a.abo_id, p_stripe_abo: null, p_status: "avbrutt" })) : undefined;
+  }
+  const sub = await get(`subscriptions/${encodeURIComponent(id)}`);
+  for (const inv of rows(await get(`invoices?subscription=${encodeURIComponent(id)}&status=paid&limit=24&expand[]=data.payments`))) {
+    const ref = rows(inv.payments).map((p) => text((p.payment as Record<string, unknown> | undefined)?.payment_intent)).find(Boolean);
+    const period = rows(inv.lines)[0]?.period as { start?: number; end?: number } | undefined;
+    if (!ref || !period?.end || inv.currency !== "nok" || !(Number(inv.amount_paid) > 0) || a.fort.includes(ref)) continue;
+    const pi = await get(`payment_intents/${encodeURIComponent(ref)}`);
+    await d.db("clubkey_ai_abo_betalt", { p_id: a.abo_id, p_belop_ore: inv.amount_paid, p_betalingsref: ref, p_gebyr_ore: Number(pi.application_fee_amount) || 0, p_fra: iso(period.start), p_til: iso(period.end) });
+  }
+  const state = text(sub.status);
+  const status = ["canceled", "incomplete_expired"].includes(state) ? "avsluttet" : !["active", "trialing"].includes(state) ? "feilet" : sub.cancel_at_period_end === true || sub.cancel_at ? "sagt_opp" : "aktiv";
+  // Kortet er ikke belastet ennå (kunden står fortsatt hos Stripe). Da er det ikke noe abonnement.
+  if (state === "incomplete") return;
+  await d.db("clubkey_ai_abo_status", { p_id: a.abo_id, p_stripe_abo: id, p_status: status });
+}
+
+/** Ett abonnement som feiler, skal ikke stoppe de andre. */
+async function syncSubscriptions(d: Deps, list: Subscription[]): Promise<void> {
+  for (const a of list) {
+    try {
+      await syncSubscription(d, a);
+    } catch (e) {
+      console.error("[clubkey-betaling] abonnement", a.abo_id, (e as Error).message);
+    }
+  }
+}
+
+async function cancelNow(d: Deps, a: Subscription): Promise<void> {
+  const res = await d.fetch(`https://api.stripe.com/v1/subscriptions/${encodeURIComponent(a.stripe_abo!)}`, {
+    method: "DELETE",
+    headers: { authorization: `Bearer ${d.key}`, "stripe-account": a.konto, "stripe-version": EMBED_VERSION },
+  });
+  if (!res.ok && res.status !== 404) throw new Error(`Stripe svarte ${res.status} på oppsigelsen`);
+}
+
+async function subscribe(d: Deps, body: Record<string, unknown>, ip: string): Promise<Response> {
+  const back = returnUrl(text(body.retur), d.origins);
+  if (!back) return json(400, { ok: false, error: "Ugyldig returadresse" });
+  const a = (await d.db("clubkey_ai_abo_start", {
+    p_slug: text(body.slug), p_nokler: keysOf(body), p_belop_ore: Number.isInteger(body.belop_ore) ? body.belop_ore : null, p_live: /^(sk|rk)_live_/.test(d.key), p_ip: ip,
+  })) as (Subscription & { ok: true; id: string; nokkel: string }) | Rejected;
+  if (!a.ok) return json(400, { ok: false, error: a.error });
+  back.search = "";
+  const cancel = new URL(back);
+  back.searchParams.set("abo", "1");
+  const s = await stripe(
+    d,
+    a.konto,
+    "checkout/sessions",
+    {
+      mode: "subscription",
+      locale: "nb",
+      success_url: back.toString(),
+      cancel_url: cancel.toString(),
+      expires_at: String(a.opprettet + 35 * 60),
+      client_reference_id: a.abo_id,
+      "metadata[abo_id]": a.abo_id,
+      "subscription_data[metadata][abo_id]": a.abo_id,
+      ...(a.gebyr_prosent > 0 ? { "subscription_data[application_fee_percent]": String(a.gebyr_prosent) } : {}),
+      "line_items[0][quantity]": "1",
+      "line_items[0][price_data][currency]": "nok",
+      "line_items[0][price_data][unit_amount]": String(a.belop_ore),
+      "line_items[0][price_data][recurring][interval]": "month",
+      "line_items[0][price_data][product_data][name]": `AI-trener – ${a.klubb}`.slice(0, 120),
+    },
+    `clubkey-abo-${a.abo_id}`,
+    EMBED_VERSION,
+  );
+  await d.db("clubkey_ai_abo_okt", { p_id: a.abo_id, p_okt: s.id });
+  return json(200, { ok: true, url: text(s.url), id: a.id, nokkel: a.nokkel });
+}
+
+/** Nøklene telefonen fikk ved kjøpene. */
+const keysOf = (body: Record<string, unknown>) =>
+  (Array.isArray(body.nokler) ? (body.nokler as Record<string, unknown>[]) : []).slice(-100).map((n) => ({ id: text(n?.id).slice(0, 60), nokkel: text(n?.nokkel).slice(0, 100) }));
+
 /** Bare våre egne adresser, ellers kunne betalingen brukes til å sende folk til et fremmed nettsted. */
 export function returnUrl(raw: string, origins: string[]): URL | null {
   try {
     const u = new URL(raw);
-    return origins.includes(u.origin) && /^\/[a-z0-9-]+\/betaling$/.test(u.pathname) ? u : null;
+    return origins.includes(u.origin) && /^\/[a-z0-9-]+\/(betaling|ai-trener)$/.test(u.pathname) ? u : null;
   } catch {
     return null;
   }
@@ -238,7 +340,8 @@ async function webhook(d: Deps, req: Request): Promise<Response> {
     await d.db("clubkey_betaling_refundert", { p_konto: event.account, p_betalingsref: o.payment_intent });
     // Bare gebyr på våre egne betalinger. Feiler det, svarer vi med feil, og Stripe sender meldingen på nytt.
     const fee = text(o.application_fee);
-    if (fee && UUID.test(text((o.metadata as Record<string, unknown> | undefined)?.betaling_id))) await returnFee(d, fee);
+    const ours = UUID.test(text((o.metadata as Record<string, unknown> | undefined)?.betaling_id)) || (fee !== "" && (await d.db("clubkey_ai_er_maaned", { p_konto: event.account, p_betalingsref: o.payment_intent })) === true);
+    if (fee && ours) await returnFee(d, fee);
   } else if (event.type === "account.updated" && /^acct_\w+$/.test(event.account ?? "")) {
     await d.db("clubkey_stripe_klar", { p_konto: event.account, p_klar: await accountReady(d, event.account!) });
   } else if (event.type === "account.application.deauthorized" && event.account) {
@@ -246,6 +349,8 @@ async function webhook(d: Deps, req: Request): Promise<Response> {
   }
   return json(200, { ok: true });
 }
+
+const ipOf = (req: Request) => (req.headers.get("x-forwarded-for") ?? "").split(",")[0]!.trim();
 
 export async function handle(req: Request, d: Deps): Promise<Response> {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
@@ -265,20 +370,41 @@ export async function handle(req: Request, d: Deps): Promise<Response> {
     }
     if (body.action === "baller") {
       if (!UUID.test(text(body.produkt)) || !returnUrl(text(body.retur), d.origins)) return json(400, { ok: false, error: "Ukjent produkt" });
-      const ip = (req.headers.get("x-forwarded-for") ?? "").split(",")[0]!.trim();
-      const o = (await d.db("clubkey_baller_bestill", { p_slug: text(body.slug), p_produkt_id: body.produkt, p_ip: ip })) as { ok: true; id: string; nokkel: string } | Rejected;
+      const o = (await d.db("clubkey_baller_bestill", { p_slug: text(body.slug), p_produkt_id: body.produkt, p_ip: ipOf(req) })) as { ok: true; id: string; nokkel: string } | Rejected;
       if (!o.ok) return json(400, { ok: false, error: o.error });
       const res = await start(d, { ...body, bestilling: o.id, nokkel: o.nokkel });
       return json(res.status, { ...((await res.json()) as object), id: o.id, nokkel: o.nokkel });
     }
+    if (body.action === "ai") {
+      if (!returnUrl(text(body.retur), d.origins)) return json(400, { ok: false, error: "Ugyldig returadresse" });
+      const o = (await d.db("clubkey_ai_kjop", { p_slug: text(body.slug), p_belop_ore: Number.isInteger(body.belop_ore) ? body.belop_ore : null, p_ip: ipOf(req) })) as { ok: true; id: string; nokkel: string } | Rejected;
+      if (!o.ok) return json(400, { ok: false, error: o.error });
+      const res = await start(d, { ...body, bestilling: o.id, nokkel: o.nokkel });
+      return json(res.status, { ...((await res.json()) as object), id: o.id, nokkel: o.nokkel });
+    }
+    if (body.action === "ai-abo") return await subscribe(d, body, ipOf(req));
+    if (body.action === "ai-sjekk" || body.action === "ai-si-opp") {
+      const mine = (await d.db("clubkey_ai_abo_mine", { p_slug: text(body.slug), p_nokler: keysOf(body) })) as Subscription[];
+      if (body.action === "ai-si-opp") {
+        const going = mine.filter((a) => a.stripe_abo && (a.status === "aktiv" || a.status === "feilet"));
+        if (!going.length) return json(400, { ok: false, error: "Fant ikke abonnementet" });
+        // Løper ut måneden som er betalt. Er kortet avvist, er det ingenting å vente på.
+        for (const a of going) await (a.status === "feilet" ? cancelNow(d, a) : stripe(d, a.konto, `subscriptions/${encodeURIComponent(a.stripe_abo!)}`, { cancel_at_period_end: "true" }, undefined, EMBED_VERSION));
+      }
+      await syncSubscriptions(d, mine);
+      return json(200, { ok: true });
+    }
+    if (body.action === "abonnementer") {
+      await syncSubscriptions(d, (await d.db("clubkey_ai_abo_sjekk", { p_live: /^(sk|rk)_live_/.test(d.key) })) as Subscription[]);
+      return json(200, { ok: true });
+    }
     if (body.action === "butikk") {
       if (!returnUrl(text(body.retur), d.origins)) return json(400, { ok: false, error: "Ugyldig returadresse" });
-      const ip = (req.headers.get("x-forwarded-for") ?? "").split(",")[0]!.trim();
       // Prisene og lageret sjekkes i databasen. Beløpet er bare det kunden så, og må være likt.
       const o = (await d.db("golf_butikk_bestill", {
         p_slug: text(body.slug), p_sted: body.sted === "safegolf" ? "safegolf" : "clubkey", p_linjer: body.linjer ?? null, p_belop_ore: Number.isInteger(body.belop_ore) ? body.belop_ore : null,
         p_anledning: text(body.anledning), p_hentes: Number.isFinite(Date.parse(text(body.hentes))) ? text(body.hentes) : null,
-        p_navn: text(body.navn), p_telefon: text(body.telefon), p_epost: text(body.epost), p_betal: true, p_ip: ip,
+        p_navn: text(body.navn), p_telefon: text(body.telefon), p_epost: text(body.epost), p_betal: true, p_ip: ipOf(req),
         // Økten til kunden, bare for medlemspris. Databasen avgjør om klubben har bekreftet medlemskapet.
         ...(text(body.okt) ? { p_okt_hash: await sha256(text(body.okt)) } : {}),
       })) as { ok: true; id: string; nokkel: string } | Rejected;

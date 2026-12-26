@@ -20,6 +20,10 @@
 	<string>$(MARKETING_VERSION)</string>
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Kameraet ser på svingen din når du trener på en øvelse, og kan filme slaget til AI-treneren. Når du trener på en øvelse, blir bildet på telefonen.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Brukes bare når du selv filmer en video med lyd. Lyden sendes aldri videre.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Posisjonen din brukes bare når du selv deler den i SafeGolf, så de bak deg ser at det er folk på hullet. Den deles anonymt. Velger du nærmeste klubb, brukes den bare på telefonen.</string>
 	<key>UIStatusBarStyle</key>

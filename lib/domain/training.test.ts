@@ -32,3 +32,10 @@ it("figurene følger størrelsen på bildet", () => {
   const arrow = shapePath({ kind: "pil", color: 0, points: [[0, 0], [1, 0]] }, 10, 10);
   expect("d" in arrow && arrow.d.match(/M/g)?.length).toBe(3);
 });
+
+it("bevegelsen og antall gode kommer fra proen, med fornuftige grenser", () => {
+  const of = (o: object) => parseTraining({ ovelser: [{ id: "o", ...o }] }).exercises[0]!;
+  expect(of({ bevegelse: "tempo", gode: 10 })).toMatchObject({ movement: "tempo", goal: 10 });
+  expect(of({ bevegelse: "salto", gode: 99 })).toMatchObject({ movement: null, goal: 30 });
+  expect([of({}).goal, of({ gode: -3 }).goal, of({ gode: "x" }).goal]).toEqual([5, 5, 5]);
+});

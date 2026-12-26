@@ -5,6 +5,7 @@
  * Mønster: data UI-et viser hele tiden (banestatus, innlogging, meldinger) har en synkron `snapshot`
  * og `subscribe`, så de kan leses med useSyncExternalStore. Handlinger er asynkrone (nettverk).
  */
+import type { AiTrainerInfo, Analysis, AnalysisBody } from "@/lib/domain/aiTrainer";
 import type { Exercise, Training } from "@/lib/domain/training";
 import type { PortalShop, ShopPlace, ShopOrder } from "@/lib/domain/shop";
 import type { StoreAction, StoreFeed } from "@/lib/domain/storeScreen";
@@ -147,6 +148,19 @@ export interface PortalService {
   forgetContact(): void;
 }
 
+/** AI-treneren: kjøp per analyse eller abonnement hos klubben, og selve analysen. Bildene sendes bare med `analyse`. */
+export interface AiTrainerService {
+  info(portalSlug: string): Promise<AiTrainerInfo>;
+  /** Prisen er den kunden så. Er den endret, avvises kjøpet. Svaret er siden hos Stripe, eller null når det er betalt (testkjøp). */
+  buy(portalSlug: string, what: "one" | "sub", info: AiTrainerInfo, returnPath: string): Promise<string | null>;
+  /** Spør Stripe om det er betalt, når man kommer tilbake eller åpner siden. `paymentId` er betalingen for én analyse. */
+  refresh(portalSlug: string, paymentId?: string): Promise<void>;
+  /** Løper ut måneden som er betalt. */
+  cancel(portalSlug: string): Promise<void>;
+  /** Feiler med AnalysisFailed. Den samme `body.id` kan sendes på nytt uten å koste en analyse til. */
+  analyse(portalSlug: string, body: AnalysisBody): Promise<Analysis>;
+}
+
 /** Bestillingsskjermen i klubben (/store). Kobles til med en engangskode fra portalen, ingen innlogging. */
 export interface StoreScreenService {
   paired(): boolean;
@@ -214,6 +228,7 @@ export interface Services {
   today: TodayService;
   weather: WeatherService;
   portal: PortalService;
+  aiTrainer: AiTrainerService;
   safegolf: SafeGolfService;
   storeScreen: StoreScreenService;
   demo: DemoControls | null;

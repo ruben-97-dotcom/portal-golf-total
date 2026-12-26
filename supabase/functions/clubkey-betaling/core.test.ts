@@ -329,3 +329,88 @@ describe("gebyret til Stripe", () => {
     expect(rpc.slice(1).map((r) => r.args)).toEqual([{ p_id: "pi_4", p_ore: 9 }]);
   });
 });
+
+describe("AI-treneren", () => {
+  const ABO = "33333333-3333-4333-8333-333333333333";
+  const AI = "https://www.clubkey.no/golf-test/ai-trener";
+  const abo = { abo_id: ABO, konto: "acct_A", belop_ore: 14900, antall: 10, gebyr_prosent: 5.67, okt: "cs_s", stripe_abo: null as string | null, status: "venter", opprettet: 1_800_000_000, klubb: "Golf Test", fort: [] as string[] };
+  const nokler = [{ id: BOOKING, nokkel: "n" }];
+  const invoice = { currency: "nok", amount_paid: 14900, lines: { data: [{ period: { start: 1_800_000_000, end: 1_802_592_000 } }] }, payments: { data: [{ payment: { payment_intent: "pi_m1" } }] } };
+  const INVOICES = "invoices?subscription=sub_1&status=paid&limit=24&expand[]=data.payments";
+  beforeEach(() => {
+    stripe["checkout/sessions/cs_s"] = { body: { status: "complete", subscription: "sub_1" } };
+    stripe["subscriptions/sub_1"] = { body: { status: "active", cancel_at_period_end: false } };
+    stripe[INVOICES] = { body: { data: [invoice] } };
+    stripe["payment_intents/pi_m1"] = { body: { application_fee_amount: 845 } };
+  });
+  const last = (fn: string) => rpc.filter((c) => c.fn === fn).at(-1)?.args;
+
+  it("én analyse er en vanlig betaling, og telefonen får nøkkelen", async () => {
+    db.clubkey_ai_kjop = { ok: true, id: BOOKING, nokkel: "hemmelig" };
+    expect((await post({ action: "ai", slug: "golf-test", belop_ore: 4900, retur: AI })).body).toMatchObject({ ok: true, id: BOOKING, nokkel: "hemmelig", url: "https://checkout.stripe.com/x" });
+    expect(last("clubkey_betaling_start")).toMatchObject({ p_bestilling: BOOKING, p_nokkel: "hemmelig" });
+    db.clubkey_ai_kjop = { ok: false, error: "Prisen er endret. Last siden på nytt." };
+    expect((await post({ action: "ai", slug: "golf-test", belop_ore: 1, retur: AI })).status).toBe(400);
+  });
+
+  it("starter abonnementet på klubbens konto, med prisen fra databasen og gebyret i prosent", async () => {
+    db.clubkey_ai_abo_start = { ok: true, id: BOOKING, nokkel: "h", ...abo, okt: null };
+    expect((await post({ action: "ai-abo", slug: "golf-test", nokler, belop_ore: 1, retur: AI })).body).toEqual({ ok: true, url: "https://checkout.stripe.com/x", id: BOOKING, nokkel: "h" });
+    const { headers, body } = calls[0]!.init as { headers: Record<string, string>; body: string };
+    expect(headers["stripe-account"]).toBe("acct_A");
+    const form = new URLSearchParams(body);
+    expect(Object.fromEntries(form)).toMatchObject({ mode: "subscription", "line_items[0][price_data][unit_amount]": "14900", "line_items[0][price_data][recurring][interval]": "month", "subscription_data[application_fee_percent]": "5.67", success_url: `${AI}?abo=1`, cancel_url: AI });
+    expect(last("clubkey_ai_abo_okt")).toEqual({ p_id: ABO, p_okt: "cs_1" });
+  });
+
+  it("fører en betalt måned med beløp, gebyr og periode fra Stripe, og bare én gang", async () => {
+    db.clubkey_ai_abo_mine = [abo];
+    expect((await post({ action: "ai-sjekk", slug: "golf-test", nokler })).body).toEqual({ ok: true });
+    expect(last("clubkey_ai_abo_betalt")).toEqual({ p_id: ABO, p_belop_ore: 14900, p_betalingsref: "pi_m1", p_gebyr_ore: 845, p_fra: "2027-01-15T08:00:00.000Z", p_til: "2027-02-14T08:00:00.000Z" });
+    expect(last("clubkey_ai_abo_status")).toEqual({ p_id: ABO, p_stripe_abo: "sub_1", p_status: "aktiv" });
+    expect(calls.every((c) => (c.init.headers as Record<string, string>)["stripe-account"] === "acct_A")).toBe(true);
+    rpc = [];
+    db.clubkey_ai_abo_mine = [{ ...abo, stripe_abo: "sub_1", status: "aktiv", fort: ["pi_m1"] }];
+    await post({ action: "ai-sjekk", slug: "golf-test", nokler });
+    expect(last("clubkey_ai_abo_betalt")).toBeUndefined();
+  });
+
+  it("gir ingenting før det er betalt, og rydder når kunden ga opp", async () => {
+    db.clubkey_ai_abo_mine = [abo];
+    stripe["checkout/sessions/cs_s"] = { body: { status: "open", subscription: null } };
+    await post({ action: "ai-sjekk", slug: "golf-test", nokler });
+    expect(rpc.map((c) => c.fn)).toEqual(["clubkey_ai_abo_mine"]);
+    stripe["checkout/sessions/cs_s"] = { body: { status: "expired", subscription: null } };
+    await post({ action: "ai-sjekk", slug: "golf-test", nokler });
+    expect(last("clubkey_ai_abo_status")).toMatchObject({ p_status: "avbrutt" });
+  });
+
+  it("sier opp ut måneden, og bare det som ligger på telefonen", async () => {
+    db.clubkey_ai_abo_mine = [];
+    expect((await post({ action: "ai-si-opp", slug: "golf-test", nokler })).status).toBe(400);
+    db.clubkey_ai_abo_mine = [{ ...abo, stripe_abo: "sub_1", status: "aktiv", fort: ["pi_m1"] }];
+    stripe["subscriptions/sub_1"] = { body: { status: "active", cancel_at_period_end: true } };
+    calls = [];
+    expect((await post({ action: "ai-si-opp", slug: "golf-test", nokler })).status).toBe(200);
+    expect(calls[0]!.init).toMatchObject({ method: "POST", body: "cancel_at_period_end=true" });
+    expect(last("clubkey_ai_abo_status")).toMatchObject({ p_status: "sagt_opp" });
+  });
+
+  it("avslutter med en gang når kortet er avvist", async () => {
+    db.clubkey_ai_abo_mine = [{ ...abo, stripe_abo: "sub_1", status: "feilet" }];
+    stripe["subscriptions/sub_1"] = { body: { status: "canceled" } };
+    stripe[INVOICES] = { body: { data: [] } };
+    calls = [];
+    await post({ action: "ai-si-opp", slug: "golf-test", nokler });
+    expect(calls[0]!.init.method).toBe("DELETE");
+    expect(last("clubkey_ai_abo_status")).toMatchObject({ p_status: "avsluttet" });
+  });
+
+  it("jobben fortsetter når ett abonnement feiler", async () => {
+    db.clubkey_ai_abo_sjekk = [{ ...abo, abo_id: "x", okt: "cs_borte" }, abo];
+    stripe["checkout/sessions/cs_borte"] = { status: 404, body: {} };
+    expect((await post({ action: "abonnementer" })).body).toEqual({ ok: true });
+    expect(last("clubkey_ai_abo_sjekk")).toEqual({ p_live: false });
+    expect(last("clubkey_ai_abo_betalt")).toMatchObject({ p_id: ABO });
+  });
+});

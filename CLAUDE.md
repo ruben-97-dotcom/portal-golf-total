@@ -316,9 +316,20 @@ Etter Stripe-oppsettet, avtalt med eieren (som ser over rapportene før noen klu
   alltid raden «Protimer» når klubben har protimer. Testkundene kan ha en oppdiktet eksempelelev (`eksempel`), som vises uten booking og bare hos demokunder
   (Gavin hos Haugaland Golfklubb Test, `db/haugaland-test-gavin-2026-12-26.sql` i portal-syntriq, kjørt 26.12.2026).
   Tegningen lagres som figurer (0–1) og må tegnes likt i `shapePath` og i portalens `protimer.js`.
-- **Kamera og lyd på øvelsene (ses på senere, ikke bygg):** mobilen filmer, sier fra i AirPods eller høyttaler om øvelsen gjøres riktig, og går
-  videre til neste. Bygger på øvelsene over. Prøv først på få, enkle øvelser (repetisjoner, tempo, holdning, hodet i ro): å bedømme hele
-  svingen er mye tyngre. Bildet bør behandles på telefonen og aldri sendes ut.
+- **Øvelsene i 3D, med kamera og lyd** (`components/training/`, `lib/coach/`, `lib/domain/{movement,coach}.ts`): proen velger en bevegelse på øvelsen
+  (`bevegelse`: tempo, hoyde, avslutning, putt) og hvor mange gode som skal til (`gode`). Appen viser den i 3D (`ExerciseStage`), og `CoachSession` ser svingen
+  gjennom kameraet, sier fra i headsettet og går videre når den sitter. Kroppen finnes med MediaPipe **på telefonen**: bildet tas aldri opp og sendes aldri
+  (`coachPrivacy.test.ts`, ikke mykne den). `@mediapipe/tasks-vision` er låst til 0.10.32, fordi nyere utgaver sender statistikk til Google. Filene kopieres til `public/pose/` av
+  `scripts/pose-files.mjs`. Grensene (`LIMITS`) er anslag og må prøves med en pro; putt er minst sikker. Ikke prøvd med et ekte menneske, headset eller stativ.
+- **AI-trener** (`/[klubb]/ai-trener`, raden over Protimer på Meg; `components/aitrainer/`, `lib/aitrainer/`, `lib/domain/aiTrainer.ts`): filmer slaget (jern, driver, wedge, chip,
+  bunker, putt) fra opptil tre vinkler, finner svingen på telefonen, og sender høyst 15 stillbilder med sladdet ansikt etter et eget ja. Svaret lages av Claude i portalen
+  (portal-syntriq: `api/_lib/ai-trener-handler.js`, krever `ANTHROPIC_API_KEY` på Vercel). Videoen, navn og konto sendes aldri, og verken bilder eller råd lagres hos oss (tester i
+  `aiTrainer.test.ts`). Anthropic kan beholde det i 30 dager. Skilt fra kameraet på øvelsene, der bildet ALDRI forlater telefonen. Betales per analyse eller med abonnement på klubbens Stripe-konto
+  (`supabase/syntriq/clubkey-ai-trener-2026-12-26.sql`, handlingene `ai`, `ai-abo`, `ai-sjekk`, `ai-si-opp` og `abonnementer` i `clubkey-betaling`). En analyse som ikke ble noe av, er ikke
+  brukt. Prisen og veiledningen fra proen settes i kundeportalen (Protimer → AI-trener, `db/golf-ai-trener-2026-12-26.sql`), bak `golf_clubkey` og av fra start. Rekkefølge: `clubkey-ai-trener`,
+  `golf-ai-trener`, `clubkey-betaling`, portalen, så appen. Kjøp er skjult i Capacitor-appen: App Store og Google Play krever egne kjøp for slikt. **Før en ekte klubb åpner den:**
+  personvernerklæring, databehandleravtale, vilkår med angrerett, og prøving med en pro.
+- **Lære av proene (avtalt retning, ikke bygd):** AI-en følger veiledningen proen skriver. Notater og videoer av elever brukes aldri til AI uten eget, frivillig ja fra både eleven og proen.
 - **Utsatt oppsett av Google og Apple (eieren gjør det):** Google: OAuth-klient (Web application) med returadressen
   `https://mwbhevrybjlhzgsyrrwy.supabase.co/functions/v1/clubkey-konto/google`, og `CLUBKEY_GOOGLE_ID`, `CLUBKEY_GOOGLE_SECRET` og
   `CLUBKEY_KONTO_SECRET` i Supabase. Apple: når utviklerkontoen er godkjent, samme adresse med `/apple` til slutt og `CLUBKEY_APPLE_*`.

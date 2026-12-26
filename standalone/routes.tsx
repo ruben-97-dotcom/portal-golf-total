@@ -26,6 +26,7 @@ import { LiveBookingsPage, LiveMePage } from "@/components/live/MyPages";
 import { InfoPage } from "@/components/live/InfoPage";
 import { LoginPage } from "@/components/live/LoginPage";
 import { TrackmanPage } from "@/components/live/TrackmanPage";
+import { AiTrainerPage } from "@/components/aitrainer/AiTrainerPage";
 import { TrainingPage } from "@/components/live/TrainingPage";
 import { PaymentPage } from "@/components/live/PaymentPage";
 import { ShopCheckoutPage } from "@/components/live/ShopCheckoutPage";
@@ -91,6 +92,7 @@ function resolveLive(section?: string, sub?: string): ReactNode {
   // Banespillet (/info/spill) trenger filene i public/bane3d og er ikke med i demofilen.
   if (section === "info") return <InfoPage />;
   if (section === "ovelser") return <TrainingPage />;
+  if (section === "ai-trener") return <AiTrainerPage />;
   if (section === "logg-inn") return <LoginPage />;
   if (section === "betaling") return <PaymentPage />;
   if (section === "butikk") return sub === "kjop" ? <ShopCheckoutPage /> : <LiveShopPage />;
