@@ -152,13 +152,16 @@ supabase/functions/clubkey-betaling/    Betaling med Stripe Connect (Edge Functi
 - **SafeGolf i Clubkey** (`SafeGolfEmbed`, `lib/domain/safegolfBridge.ts`): SafeGolf-appen (repoet app-safegolf) vises i en ramme når klubben har
   `syntriq.safegolfApp`. Den settes først når banen ligger ute på app.safegolf.no; uten den vises den gamle delingssiden. Clubkey eier den
   anonyme delingen og butikken. Rammen får bare den tilfeldige nøkkelen, og bare mens det deles (og om det deles, innstillingene og TrackMan-tallene, hver for seg), så «spill igjennom» virker (faste svar, aldri fri tekst).
-  **Butikken åpnes inne i SafeGolf** (`SafeGolfShop`, et lag over rammen, som blir stående på hullet): bare varene klubben har krysset av for SafeGolf
+  **Butikken åpnes inne i SafeGolf** (`SafeGolfShop`, et ark over rammen, som blir stående på hullet): bare varene klubben har krysset av for SafeGolf
   (`steder`), alltid «nå», med egen handlekurv, kasse og betaling der, og den samme boblen. Laget kjenner kunden, og får derfor aldri vite noe om
   delingen (test i `anonymousPosition.test.ts`). SQL: `clubkey-butikk-2026-12-22.sql` (sted `safegolf`), test i `clubkey-butikk-safegolf.test.sql` (lagt ut 26.12.2026; mat, drikke og baller er krysset av hos testkundene). Betalingen inne i laget er ikke prøvd med ekte Stripe ennå. Hullene der butikken foreslås, velger klubben i
   kundeportalen (`golf_butikk.popup_hull`). Banen fyller hele skjermen: bryteren for delingen, turneringsmodus og veien
   tilbake ligger i «Innstillinger» på hullet i SafeGolf. SafeGolf sier fra om det i «hei» (`innstillinger: true`); uten det viser Clubkey sin egen linje øverst.
   Ja eller nei til deling huskes på telefonen (aldri nøkkelen), og et ja starter delingen neste gang, med ny nøkkel. I turneringsmodus vises bare lengder fra kartet.
   Flaggene kommer fra Flaggplassering. SQL: `db/safegolf-clubkey-*.sql` i portal-syntriq (kjørt 23.12.2026). På for begge testkundene.
+- **Ark over banen:** butikken (`components/ui/Sheet.tsx`), og innstillinger, score, spill og turnering i SafeGolf (`components/felles/Ark.tsx` der) åpnes likt: opp fra
+  bunnen, og lukkes med krysset øverst til høyre eller ved å dra toppen ned. Grensene for draget er de samme (`lib/dragDown.ts` og `lib/ark.ts` der). `StickyActionBar` legger seg nederst i arket
+  av seg selv. `Sheet` skal ligge inne i `FullScreen`. I SafeGolf gjelder det foreløpig bare testkundene.
 - **TrackMan** (Meg → TrackMan, `TrackmanPage`, `lib/domain/trackman.ts`, `lib/hooks/useTrackman.ts`): tallene per kølle, bare for klubber med
   `safegolfApp`. De ligger på telefonen, og i kontoen når man er logget inn (`supabase/syntriq/clubkey-trackman-2026-12-24.sql` og handlingen `trackman` i
   `clubkey-konto`; lagt ut 24.12.2026). SafeGolf-rammen får dem i en egen melding (`numbersMessage`), bare tall,

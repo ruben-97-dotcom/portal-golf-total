@@ -47,7 +47,7 @@ export function SafeGolfEmbed({ app, startHole, covered, onShop, onSimulate }: {
   // Nederst: bak knappene til Safari. En SafeGolf som ikke kjenner til det, stopper over dem.
   const [below, setBelow] = useState(true);
   const foot = useRef<HTMLDivElement>(null);
-  useStatusBar(covered ? "--sg-paper" : (edge ?? "--sg-green"), covered ? "dark" : "light", true);
+  useStatusBar(edge ?? "--sg-green", "light", true);
 
   const active = state === "on" || state === "outside" || state === "starting" || state === "error";
   const origin = new URL(app).origin;

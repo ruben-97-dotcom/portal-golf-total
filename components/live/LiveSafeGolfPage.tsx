@@ -52,13 +52,8 @@ function Embedded({ app }: { app: string }) {
   const [shot, setShot] = useState<{ hole: number; flag: LatLng | null } | null>(null);
   const simulate = useCallback((hole: number, flag: LatLng | null) => setShot({ hole, flag }), []);
   return (
-    <>
-      <FullScreen>
-        <SafeGolfEmbed app={app} startHole={back?.hole ?? null} covered={shop !== null || shot !== null} onShop={open} onSimulate={simulate} />
-        {/* Butikken er festet til skjermen. Flaten under fortsetter den bak klokka og knappene til Safari. */}
-        {shop && <div aria-hidden className="absolute inset-0 bg-sg-paper" />}
-        {shot && <ShotSimulator {...shot} onClose={() => setShot(null)} />}
-      </FullScreen>
+    <FullScreen>
+      <SafeGolfEmbed app={app} startHole={back?.hole ?? null} covered={shop !== null || shot !== null} onShop={open} onSimulate={simulate} />
       {shop && (
         <SafeGolfShop
           {...shop}
@@ -68,7 +63,8 @@ function Embedded({ app }: { app: string }) {
           }}
         />
       )}
-    </>
+      {shot && <ShotSimulator {...shot} onClose={() => setShot(null)} />}
+    </FullScreen>
   );
 }
 

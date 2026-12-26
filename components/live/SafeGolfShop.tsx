@@ -1,10 +1,10 @@
 "use client";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useClub } from "@/components/club/ClubContext";
-import { SafeGolfLogo } from "@/components/brand/SafeGolfLogo";
 import { GlassCard } from "@/components/ui/GlassCard";
-import { IconCheck, IconChevronLeft } from "@/components/ui/icons";
+import { IconCheck } from "@/components/ui/icons";
 import { PillButton } from "@/components/ui/PillButton";
+import { Sheet } from "@/components/ui/Sheet";
 import { StickyActionBar } from "@/components/ui/StickyActionBar";
 import { basketCount, basketTotal } from "@/lib/domain/basket";
 import type { PortalBooking } from "@/lib/domain/portal";
@@ -25,7 +25,7 @@ type View = { kind: "items" } | { kind: "checkout" } | { kind: "ordered"; bookin
 const NO_BOOKINGS: PortalBooking[] = [];
 
 /**
- * Butikken inne i SafeGolf, i SafeGolf sitt lyse uttrykk (`sg-paper` i globals.css): et lag over banen, som fortsatt står åpen under. Viser bare det klubben har krysset av for
+ * Butikken inne i SafeGolf, i SafeGolf sitt lyse uttrykk (`sg-paper` i globals.css): et ark over banen, som fortsatt står åpen under. Viser bare det klubben har krysset av for
  * SafeGolf, og alt til og med betalingen skjer her. Bestillingen følges i den samme boblen som ellers.
  *
  * Laget kjenner kunden (navn og telefon til bestillingen), og skal derfor ALDRI kjenne delingen: ikke hent nøkkelen for
@@ -41,86 +41,67 @@ export function SafeGolfShop({ hole, payment, onClose }: { hole: number | null; 
   const now = useNow();
   const [unpaid, setUnpaid] = useState(false);
 
-  const box = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    box.current?.focus({ preventScroll: true });
-    box.current?.scrollTo(0, 0);
-  }, [view.kind]);
   const items = () => setView({ kind: "items" });
-  const back = view.kind === "checkout" ? items : onClose;
 
   return (
-    <div
-      ref={box}
-      role="dialog"
-      aria-modal
-      aria-labelledby="runde-butikk"
-      tabIndex={-1}
-      onKeyDown={(e) => e.key === "Escape" && back()}
-      className="sg-paper fixed inset-0 z-30 overflow-y-auto overscroll-contain font-sora"
-      style={{ outline: "none" }}
+    <Sheet
+      title={s.title}
+      lead={view.kind === "items" ? s.lead : undefined}
+      page={view.kind}
+      onBack={view.kind === "checkout" ? items : undefined}
+      backLabel={s.more}
+      onClose={onClose}
+      className="sg-paper font-sora"
     >
-      <header className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-divider bg-sticky px-3 py-1.5" style={{ paddingTop: "calc(6px + env(safe-area-inset-top))" }}>
-        <button type="button" onClick={back} className="flex min-h-11 items-center gap-1.5 rounded-full bg-glass-soft pr-4 pl-2.5 text-[14px] font-semibold">
-          <IconChevronLeft size={18} strokeWidth={2.2} />
-          {view.kind === "checkout" ? s.more : hole ? fmt(s.backHole, { n: hole }) : s.back}
-        </button>
-        <SafeGolfLogo variant="farge" height={18} />
-      </header>
-      <main className="mx-auto flex max-w-xl flex-col gap-3 px-4 pt-3" style={{ paddingBottom: "calc(130px + env(safe-area-inset-bottom))" }}>
-        {view.kind === "payment" ? (
-          <Payment key={view.id} {...view} slug={slug} cart={cart} onItems={items} onClose={onClose} />
-        ) : view.kind === "ordered" ? (
-          <Ordered booking={view.booking} onClose={onClose} />
-        ) : (
-          <>
-            <Title lead={view.kind === "checkout" ? undefined : s.lead}>{s.title}</Title>
-            <LoadGate of={loaded} retry={reload}>
-              {(shop) =>
-                !shop.open ? (
-                  <Note>{s.closed}</Note>
-                ) : view.kind === "items" || now === undefined ? (
-                  <Items shop={shop} cart={cart} onNext={() => (setUnpaid(false), setView({ kind: "checkout" }))} />
-                ) : (
-                  <>
-                    {unpaid && <Note>{s.notPaid}</Note>}
-                    <Checkout
-                      shop={shop}
-                      mine={NO_BOOKINGS}
-                      now={now}
-                      place="safegolf"
-                      cart={cart}
-                      empty={<PillButton className="self-start" onClick={items}>{s.more}</PillButton>}
-                      onRejected={reload}
-                      onDone={(booking) => setView({ kind: "ordered", booking })}
-                      flow={{
-                        started: (id) => rememberReturn(id, hole),
-                        settled: (id) => {
-                          forgetReturn();
-                          setView({ kind: "payment", id, cancelled: false, returned: false });
-                        },
-                        closed: () => {
-                          forgetReturn();
-                          setUnpaid(true);
-                          reload();
-                        },
-                      }}
-                    />
-                  </>
-                )
-              }
-            </LoadGate>
-          </>
-        )}
-      </main>
-    </div>
+      {view.kind === "payment" ? (
+        <Payment key={view.id} {...view} slug={slug} cart={cart} onItems={items} onClose={onClose} />
+      ) : view.kind === "ordered" ? (
+        <Ordered booking={view.booking} onClose={onClose} />
+      ) : (
+        <LoadGate of={loaded} retry={reload}>
+          {(shop) =>
+            !shop.open ? (
+              <Note>{s.closed}</Note>
+            ) : view.kind === "items" || now === undefined ? (
+              <Items shop={shop} cart={cart} onNext={() => (setUnpaid(false), setView({ kind: "checkout" }))} />
+            ) : (
+              <>
+                {unpaid && <Note>{s.notPaid}</Note>}
+                <Checkout
+                  shop={shop}
+                  mine={NO_BOOKINGS}
+                  now={now}
+                  place="safegolf"
+                  cart={cart}
+                  empty={<PillButton className="self-start" onClick={items}>{s.more}</PillButton>}
+                  onRejected={reload}
+                  onDone={(booking) => setView({ kind: "ordered", booking })}
+                  flow={{
+                    started: (id) => rememberReturn(id, hole),
+                    settled: (id) => {
+                      forgetReturn();
+                      setView({ kind: "payment", id, cancelled: false, returned: false });
+                    },
+                    closed: () => {
+                      forgetReturn();
+                      setUnpaid(true);
+                      reload();
+                    },
+                  }}
+                />
+              </>
+            )
+          }
+        </LoadGate>
+      )}
+    </Sheet>
   );
 }
 
 function Title({ children, lead }: { children: ReactNode; lead?: string }) {
   return (
     <div className="px-1">
-      <h1 id="runde-butikk" className="m-0 text-[26px] leading-tight font-bold tracking-tight">{children}</h1>
+      <h2 className="m-0 text-[22px] leading-tight font-bold tracking-tight">{children}</h2>
       {lead && <p className="m-0 mt-1 text-[14px] text-muted">{lead}</p>}
     </div>
   );

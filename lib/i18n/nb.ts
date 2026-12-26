@@ -1251,7 +1251,6 @@ export const nb = {
         nothing: "Klubben har ikke valgt noe som kan bestilles under runden.",
         closed: "Butikken er stengt nå.",
         back: "Tilbake til SafeGolf",
-        backHole: "Tilbake til hull {n}",
         more: "Tilbake til varene",
         notPaid: "Betalingen ble ikke fullført, og ingen penger er trukket. Varene ligger fortsatt i kurven.",
         sharing: "Delte du posisjonen din, stoppet delingen da du gikk ut for å betale. Den starter igjen av seg selv når du er tilbake i SafeGolf.",

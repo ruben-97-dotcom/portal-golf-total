@@ -98,6 +98,9 @@
   --sg-paper-line: #dce3da;
   --sg-paper-sunk: #e7ece5;
   --sg-paper-warn: #a3420b;
+  /* Arket over banen (components/ui/Sheet.tsx): det mørke rundt, og håndtaket man drar i. */
+  --sg-sheet-back: rgba(13, 28, 19, 0.45);
+  --sg-sheet-grip: #b9c6be;
   --sg-button-shadow: 0 0 0 2px var(--sg-signal), 0 8px 20px rgba(8, 31, 23, 0.35);
   --sg-package: linear-gradient(135deg, rgba(31, 107, 69, 0.92), rgba(8, 31, 23, 0.95));
   --sg-member: linear-gradient(135deg, rgba(31, 107, 69, 0.9) 0%, rgba(14, 59, 44, 0.92) 60%, rgba(8, 31, 23, 0.95) 100%);
@@ -187,6 +190,8 @@
   --color-sg-paper-muted: var(--sg-paper-muted);
   --color-sg-paper-sunk: var(--sg-paper-sunk);
   --color-sg-paper-warn: var(--sg-paper-warn);
+  --color-sheet-back: var(--sg-sheet-back);
+  --color-sheet-grip: var(--sg-sheet-grip);
   --color-sg-pill-text: var(--sg-signal-soft);
 
   --color-gold-text: var(--gold-text);
@@ -225,6 +230,10 @@
   --animate-drop: drop 0.8s ease-in infinite;
 }
 
+@keyframes sheet-up { from { transform: translateY(100%) } }
+@keyframes fade-in { from { opacity: 0 } }
+.ck-sheet { animation: sheet-up 0.26s ease-out; }
+.ck-sheet-back { animation: fade-in 0.26s ease-out; }
 @keyframes rise { from { opacity: 0; transform: translateY(8px) } to { opacity: 1; transform: none } }
 /* En bane som skrapes frem på banekartet: strøkene tegnes én gang. */
 /* Baller som faller fra ballmaskinen ned i kurven (hentesiden for rangeballer). */
