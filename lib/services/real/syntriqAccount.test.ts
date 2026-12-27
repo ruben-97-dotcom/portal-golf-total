@@ -33,11 +33,11 @@ function world() {
     const m = new Map<string, string>();
     const kv: KeyValue = { get: (k) => m.get(k) ?? null, set: (k, v) => void m.set(k, v) };
     let id = 0;
-    const portal = new SyntriqPortalService(async (fn) => (fn === "public_clubkey_book_golfbil" ? { ok: true, id: `b${log.length}-${++id}`, nokkel: "n" } : null), { now: () => 0 }, kv);
+    const portal = new SyntriqPortalService(async (fn) => (fn === "public_clubkey_book_golfbil_hull" ? { ok: true, id: `b${log.length}-${++id}`, nokkel: "n" } : null), { now: () => 0 }, kv);
     const account = new SyntriqAccountService(api, portal, () => ["k", "l"], kv, () => "https://www.clubkey.no", () => true);
     portal.onBooked = () => void account.sync();
     const login = async () => (await account.start("google", "/k/logg-inn"), account.finish("kode"));
-    const book = async () => (await portal.bookCart("k", "2027-01-01", "10:00", { name: "Kari", phone: "1", email: "k@x.no" }), await new Promise((r) => setTimeout(r, 0)));
+    const book = async () => (await portal.bookCart("k", "2027-01-01", "10:00", 18, { name: "Kari", phone: "1", email: "k@x.no" }), await new Promise((r) => setTimeout(r, 0)));
     return { m, portal, account, login, book, ids: () => portal.receipts("k").map((r) => r.id) };
   };
   return { phone, log, net, sessions };

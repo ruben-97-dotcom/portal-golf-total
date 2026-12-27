@@ -12,7 +12,7 @@ export async function loadToday(rpc: Rpc, slug: string, now: number): Promise<To
   const [club, times, carts, courses] = await Promise.all([
     rpc("public_clubkey_klubb", { p_slug: slug }),
     rpc("public_get_golf_modul", { p_slug: slug, p_modul: "sim" }),
-    rpc("public_get_buggy_availability", { p_slug: slug, p_date: iso }),
+    rpc("public_clubkey_golfbil", { p_slug: slug, p_dato: iso }),
     rpc("public_get_courses", { p_slug: slug }),
   ]);
   if ((club as { aktiv?: boolean } | null)?.aktiv !== true) return EMPTY;
@@ -25,8 +25,9 @@ export async function loadToday(rpc: Rpc, slug: string, now: number): Promise<To
   if (sim) modules.simulator = { kind: "freeFrom", at: sim };
   const pro = next("protime");
   if (pro) modules.protime = { kind: "nextSlot", at: pro };
-  const cart = parseCartDay(carts)?.slots.find((s) => s.free > 0 && osloTime(iso, parseClock(s.start) ?? 0) > now);
-  if (cart) modules.golfbil = { kind: "freeFrom", at: osloTime(iso, parseClock(cart.start)!) };
+  // Den første ledige, enten det er for 9 eller 18 hull.
+  const cart = (parseCartDay(carts) ?? []).flatMap((o) => o.slots.filter((s) => s.free > 0).map((s) => osloTime(iso, parseClock(s.start) ?? 0))).filter((at) => at > now);
+  if (cart.length) modules.golfbil = { kind: "freeFrom", at: Math.min(...cart) };
   const course = parseCourses(courses, iso).find((c) => c.open && c.seatsLeft !== null);
   if (course) modules.kurs = { kind: "seatsLeft", count: course.seatsLeft! };
   return { ...EMPTY, modules };

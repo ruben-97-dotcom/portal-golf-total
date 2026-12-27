@@ -4,7 +4,7 @@ import { SyntriqPortalService } from "./syntriqPortal";
 
 const REPLY: Record<string, unknown> = {
   public_get_golf_modul: { aktiv: true, poster: [{ id: "a", type: "ressurs", tittel: "Sim", data: { slag: "simulator", paamelding: true, apner: "08:00", stenger: "20:00", slot_min: 60 } }] },
-  public_get_buggy_availability: { enabled: true, price: 375, slots: [] },
+  public_clubkey_golfbil: { enabled: true, valg: [{ hull: 18, minutter: 300, pris: 375, slots: [] }] },
   public_get_courses: [{ id: "1", title: "VTG", status: "open", date_start: "2027-05-01" }],
 };
 

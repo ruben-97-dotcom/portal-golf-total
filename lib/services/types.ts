@@ -12,7 +12,7 @@ import type { StoreAction, StoreFeed } from "@/lib/domain/storeScreen";
 import type { AuthSession, ClubConfig, ClubMessage, CourseConditions, EpochMs, LatLng, TodaySummary } from "@/lib/domain/types";
 import type { SafeGolfOverview } from "@/lib/domain/anonymousPosition";
 import type { SafeGolfSettings } from "@/lib/domain/safegolfBridge";
-import type { BallProduct, CartDay, Contact, PortalBooking, PortalCourse, TimeKind, TimeResource, PaymentMode, PaymentStatus } from "@/lib/domain/portal";
+import type { BallProduct, CartOption, Contact, PortalBooking, PortalCourse, TimeKind, TimeResource, PaymentMode, PaymentStatus } from "@/lib/domain/portal";
 import type { Account, AccountProvider } from "@/lib/domain/account";
 import type { Weather } from "@/lib/domain/weather";
 
@@ -113,11 +113,11 @@ export interface EmbeddedPayment {
 export interface PortalService {
   times(portalSlug: string, kind: TimeKind): Promise<TimeResource[]>;
   /** null når klubben ikke leier ut golfbil på nett. `date`: «2027-06-01». */
-  carts(portalSlug: string, date: string): Promise<CartDay | null>;
+  carts(portalSlug: string, date: string): Promise<CartOption[] | null>;
   courses(portalSlug: string): Promise<PortalCourse[]>;
   balls(portalSlug: string): Promise<BallProduct[]>;
   bookTime(portalSlug: string, resource: TimeResource, date: string, startMin: number, contact: Contact): Promise<PortalBooking>;
-  bookCart(portalSlug: string, date: string, start: string, contact: Contact): Promise<PortalBooking>;
+  bookCart(portalSlug: string, date: string, start: string, holes: number, contact: Contact): Promise<PortalBooking>;
   bookCourse(portalSlug: string, courseId: string, contact: Contact): Promise<PortalBooking>;
   /** Testkjøp (bare testkunden, til Stripe er koblet til). Svaret har koden til ballmaskinen. */
   buyBalls(portalSlug: string, productId: string): Promise<PortalBooking>;

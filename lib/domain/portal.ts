@@ -35,7 +35,10 @@ export interface CartSlot {
   end: string;
   free: number;
 }
-export interface CartDay {
+/** 18 hull er klubbens vanlige leie. 9 hull finnes bare hos klubber som har satt leietid og pris for det. */
+export interface CartOption {
+  holes: number;
+  minutes: number;
   priceNok: number;
   slots: CartSlot[];
 }
@@ -191,10 +194,16 @@ export function parseTimeResources(raw: unknown, kind: TimeKind): TimeResource[]
   });
 }
 
-export function parseCartDay(raw: unknown): CartDay | null {
+/** Hva golfbilen kan leies for den dagen, færrest hull først. null når den ikke kan bookes i appen. */
+export function parseCartDay(raw: unknown): CartOption[] | null {
   const r = obj(raw);
-  if (r.enabled !== true) return null;
-  return { priceNok: num(r.price) ?? 0, slots: list(r.slots).map((s) => ({ start: str(s.start), end: str(s.end), free: num(s.free) ?? 0 })) };
+  const options = list(r.valg).map((v) => ({
+    holes: num(v.hull) ?? 18,
+    minutes: num(v.minutter) ?? 0,
+    priceNok: num(v.pris) ?? 0,
+    slots: list(v.slots).map((s) => ({ start: str(s.start), end: str(s.end), free: num(s.free) ?? 0 })),
+  }));
+  return r.enabled === true && options.length ? options.sort((a, b) => a.holes - b.holes) : null;
 }
 
 /** Kursene som ikke er gjennomført eller passert, neste først. `today` er «2027-04-01». */

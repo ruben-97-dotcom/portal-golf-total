@@ -33,8 +33,15 @@ describe("ledige tider fra portalen", () => {
   it("gir ingenting når modulen er av", () => {
     expect(parseTimeResources({ ok: true, aktiv: false, poster: [] }, "simulator")).toEqual([]);
     expect(parseTimeResources(null, "simulator")).toEqual([]);
-    expect(parseCartDay({ enabled: false, slots: [] })).toBeNull();
+    expect(parseCartDay({ enabled: false, valg: [] })).toBeNull();
+    expect(parseCartDay({ enabled: true, valg: [] })).toBeNull();
   });
+});
+
+it("golfbil: 9 hull før 18, med hver sin pris og sine tider", () => {
+  const slot = { start: "10:00", end: "12:30", free: 2 };
+  const day = parseCartDay({ enabled: true, valg: [{ hull: 18, minutter: 300, pris: 375, slots: [] }, { hull: 9, minutter: 150, pris: 250, slots: [slot] }] });
+  expect(day).toEqual([{ holes: 9, minutes: 150, priceNok: 250, slots: [slot] }, { holes: 18, minutes: 300, priceNok: 375, slots: [] }]);
 });
 
 it("kurs: skjuler gjennomførte og passerte, og regner plasser", () => {

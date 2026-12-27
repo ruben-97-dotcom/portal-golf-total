@@ -90,7 +90,7 @@ export class SyntriqPortalService implements PortalService {
     return this.whenOn(slug, this.rpc("public_get_golf_modul", { p_slug: slug, p_modul: "sim" }).then((r) => parseTimeResources(r, kind)), []);
   }
   async carts(slug: string, date: string) {
-    return this.whenOn(slug, this.rpc("public_get_buggy_availability", { p_slug: slug, p_date: date }).then(parseCartDay), null);
+    return this.whenOn(slug, this.rpc("public_clubkey_golfbil", { p_slug: slug, p_dato: date }).then(parseCartDay), null);
   }
   async courses(slug: string) {
     const today = isoDate(new Date(this.clock.now()));
@@ -131,8 +131,8 @@ export class SyntriqPortalService implements PortalService {
       c,
     );
   }
-  bookCart(slug: string, date: string, start: string, c: Contact) {
-    return this.order(slug, "public_clubkey_book_golfbil", { p_dato: date, p_start: start, p_navn: c.name, p_telefon: c.phone, p_epost: c.email }, c);
+  bookCart(slug: string, date: string, start: string, holes: number, c: Contact) {
+    return this.order(slug, "public_clubkey_book_golfbil_hull", { p_dato: date, p_start: start, p_hull: holes, p_navn: c.name, p_telefon: c.phone, p_epost: c.email }, c);
   }
   bookCourse(slug: string, courseId: string, c: Contact) {
     return this.order(slug, "public_clubkey_book_kurs", { p_kurs_id: courseId, p_navn: c.name, p_telefon: c.phone, p_epost: c.email }, c);

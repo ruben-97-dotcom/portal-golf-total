@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
+import { Segmented } from "@/components/club/BookingParts";
 import { useClub } from "@/components/club/ClubContext";
 import { DatePicker } from "@/components/club/DatePicker";
 import { MODULE_ICON, moduleHref } from "@/components/club/moduleLinks";
@@ -122,6 +123,9 @@ function TimePage({ kind, now }: { kind: TimeKind; now: EpochMs }) {
   );
 }
 
+/** 150 → «2 t 30 min». */
+const duration = (min: number, s: { hours: string; hoursMin: string }) => fmt(min % 60 ? s.hoursMin : s.hours, { h: Math.floor(min / 60), m: min % 60 });
+
 export function LiveCartPage() {
   const now = useNow();
   return now === undefined ? null : <CartPage now={now} />;
@@ -134,13 +138,15 @@ function CartPage({ now }: { now: EpochMs }) {
   const s = t.live;
   const [day, setDay] = useState(0);
   const [start, setStart] = useState<string | null>(null);
+  const [holes, setHoles] = useState(18);
   const date = addDays(new Date(now), day);
   const iso = isoDate(date);
   const [loaded, reload] = useLoad(`${slug}.${iso}`, () => getServices().portal.carts(slug, iso));
   const order = useOrder(reload);
   const mode = usePaymentMode();
   const payText = mode === "app" ? s.pay.after : s.payAtClub;
-  const cart = loaded.state === "ready" ? loaded.data : null;
+  const options = (loaded.state === "ready" && loaded.data) || [];
+  const cart = options.find((o) => o.holes === holes) ?? options.at(-1);
   const slots = (cart?.slots ?? []).map((x) => ({ ...x, ok: x.free > 0 && osloTime(iso, parseClock(x.start) ?? 0) > now }));
   const sel = slots.find((x) => x.start === start && x.ok);
   const dayLabel = formatDate(date, now, t.common);
@@ -150,13 +156,24 @@ function CartPage({ now }: { now: EpochMs }) {
     <LivePage title={s.golfbil.title} lead={s.golfbil.lead} back={`/${club.slug}/book`}>
       <SectionHeader title={s.pickDay} aside={dayLabel} />
       <DatePicker now={now} value={day} onChange={setDay} />
-      <SectionHeader title={s.pickTime} className="mt-1" />
       <LoadGate of={loaded} retry={reload}>
         {(data) =>
           !data ? (
             <Note>{s.closed}</Note>
           ) : (
             <>
+              {options.length > 1 && (
+                <>
+                  <SectionHeader title={s.golfbil.pickHoles} className="mt-1" />
+                  <Segmented
+                    label={s.golfbil.pickHoles}
+                    options={options.map((o) => ({ title: fmt(s.golfbil.holes, { n: o.holes }), sub: `${duration(o.minutes, s.golfbil)} · ${formatKr(o.priceNok)}` }))}
+                    value={options.findIndex((o) => o === cart)}
+                    onChange={(i) => setHoles(options[i]!.holes)}
+                  />
+                </>
+              )}
+              <SectionHeader title={s.pickTime} className="mt-1" />
               {slots.every((x) => !x.ok) && <Note>{s.noneFree}</Note>}
               <div role="radiogroup" aria-label={s.pickTime} className="grid grid-cols-4 gap-2">
                 {slots.map((x) => (
@@ -172,13 +189,13 @@ function CartPage({ now }: { now: EpochMs }) {
         }
       </LoadGate>
       <OrderBar
-        summary={sel && cart ? `${s.golfbil.title} · ${formatKr(cart.priceNok)}` : s.nothingPicked}
+        summary={sel && cart ? [s.golfbil.title, options.length > 1 && fmt(s.golfbil.holes, { n: cart.holes }), formatKr(cart.priceNok)].filter(Boolean).join(" · ") : s.nothingPicked}
         sub={sel ? `${dayLabel} ${sel.start}, ${fmt(s.back, { time: sel.end })} · ${payText}` : s.pickTime}
         label={s.book}
         disabled={!sel}
         busy={order.busy}
         error={order.error}
-        onClick={() => sel && order.submit((c) => getServices().portal.bookCart(slug, iso, sel.start, c))}
+        onClick={() => sel && cart && order.submit((c) => getServices().portal.bookCart(slug, iso, sel.start, cart.holes, c))}
       />
     </LivePage>
   );

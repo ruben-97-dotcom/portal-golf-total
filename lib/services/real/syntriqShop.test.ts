@@ -56,6 +56,6 @@ it("økten følger bare med når klubben har bekreftet medlemskapet, og aldri ti
   portal.memberKey = (slug) => (slug === "k" ? "okt" : undefined);
   await portal.orderShop("k", order, contact);
   await portal.orderShop("l", order, contact);
-  await portal.bookCart("k", "2027-01-01", "10:00", contact);
-  expect(calls.map((c) => [c.fn, "p_okt" in c.args])).toEqual([["public_clubkey_butikk_bestill", true], ["public_clubkey_butikk_bestill", false], ["public_clubkey_book_golfbil", false]]);
+  await portal.bookCart("k", "2027-01-01", "10:00", 9, contact);
+  expect(calls.map((c) => [c.fn, "p_okt" in c.args])).toEqual([["public_clubkey_butikk_bestill", true], ["public_clubkey_butikk_bestill", false], ["public_clubkey_book_golfbil_hull", false]]);
 });

@@ -180,6 +180,9 @@ supabase/functions/clubkey-betaling/    Betaling med Stripe Connect (Edge Functi
   SafeGolf får begge med `clubkey:kant` (`topp`, `bunn`), når den sier fra i «hei» at den kjenner dem.
 - **Green i 3D i SafeGolf** (app-safegolf: `public/bane3d/safegolf.js`): knappen «Green» viser den ekte 3D-modellen på skrå, med flagget der Flaggplassering sist fant det, når det var,
   og helningen som rutenett med kuler, som kan slås av. Av i turneringsmodus. Bare baner med 3D-modell.
+- **Golfbil, 9 eller 18 hull** (`supabase/syntriq/clubkey-golfbil-hull-2026-12-27.sql`, `public_clubkey_golfbil` og `public_clubkey_book_golfbil_hull`): 18 hull er klubbens vanlige leie. 9 hull vises bare når klubben
+  har satt leietid og pris for det (`rentalHours9`, `price9`, i kundeportalen under Golfbiler → Biler og innstillinger); nå bare testkundene. Appen bruker sine egne funksjoner, og `public_book_buggy` og
+  `public_get_buggy_availability` er urørt: 18 hull skal gi de samme tidene som dem (test i `clubkey-golfbil-hull.test.sql`).
 - **Slagsimulatoren** (`ShotSimulator`, `lib/domain/course/place.ts`, `lib/hooks/positionOnce.ts`): «Simuler slag» på hullet i SafeGolf åpner et lag over rammen med motoren fra banespillet: velg
   kølle, slå fra der du står (eller en tee, eller der ballen ligger), med egne lengder og været nå. Bare klubber med `course3d`; ellers brukes simulatoren i SafeGolf. Posisjonen leses én
   gang, ligger i minnet og sendes ikke noe sted, og laget kjenner ikke delingen (test i `anonymousPosition.test.ts`). Flagget kommer fra SafeGolf og brukes bare når det står på greenen.

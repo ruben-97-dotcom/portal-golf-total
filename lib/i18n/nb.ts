@@ -1293,7 +1293,7 @@ export const nb = {
     },
     simulator: { title: "Simulator", lead: "Velg dag, tid og simulator." },
     protime: { title: "Protime", lead: "Velg dag og tid hos klubbens pro." },
-    golfbil: { title: "Golfbil", lead: "Velg dag og når dere vil hente bilen." },
+    golfbil: { title: "Golfbil", lead: "Velg dag, runde og når dere vil hente bilen.", pickHoles: "Hvor mange hull?", holes: "{n} hull", hours: "{h} timer", hoursMin: "{h} t {m} min" },
     kurs: { title: "Kurs", lead: "Meld deg på hos klubben." },
     baller: { title: "Rangeballer", lead: "Kjøp, og tast koden på ballmaskinen." },
     pickDay: "Velg dag",
