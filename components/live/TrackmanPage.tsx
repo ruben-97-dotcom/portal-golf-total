@@ -6,6 +6,7 @@ import { GlassCard } from "@/components/ui/GlassCard";
 import { GlassRow } from "@/components/ui/GlassRow";
 import { IconChevronDown, IconDriver } from "@/components/ui/icons";
 import { PillButton } from "@/components/ui/PillButton";
+import { Sheet } from "@/components/ui/Sheet";
 import { FIELDS, fromMs, isFull, readDraft, SPEED_UNITS, TRACKMAN_CLUBS, type Bag, type ClubNumbers, type Draft, type NumberField, type SpeedUnit } from "@/lib/domain/trackman";
 import { useAccount } from "@/lib/hooks/useServices";
 import { readSpeedUnit, readTrackman, useTrackman, writeSpeedUnit, writeTrackman } from "@/lib/hooks/useTrackman";
@@ -38,10 +39,31 @@ function save(bag: Bag) {
 export function TrackmanPage() {
   const club = useClub();
   const s = useT().live.trackman;
+  const back = useSearchParams().get("fra") === "spill" && club.course3d ? "info/spill" : "meg";
+  return (
+    <LivePage title={s.title} lead={s.lead} back={`/${club.slug}/${back}`} bottom="nav">
+      <Numbers />
+    </LivePage>
+  );
+}
+
+/**
+ * De samme tallene i et ark over banen i SafeGolf, i SafeGolf sitt lyse uttrykk. Man blir på hullet, og SafeGolf får de nye tallene med en gang.
+ * Laget kjenner kontoen (tallene lagres der), og skal derfor ALDRI kjenne delingen (lib/domain/anonymousPosition.ts).
+ */
+export function SafeGolfNumbers({ onClose }: { onClose: () => void }) {
+  const s = useT().live.trackman;
+  return (
+    <Sheet title={s.sheet} lead={s.lead} page="numbers" onClose={onClose} className="sg-paper font-sora">
+      <Numbers />
+    </Sheet>
+  );
+}
+
+function Numbers() {
+  const s = useT().live.trackman;
   const data = useTrackman();
   const account = useAccount();
-  const from = useSearchParams().get("fra");
-  const back = from === "safegolf" ? "safegolf" : from === "spill" && club.course3d ? "info/spill" : "meg";
   const [open, setOpen] = useState<string | null>(null);
   const [unit, setUnit] = useState<SpeedUnit>("mph");
   useEffect(() => {
@@ -55,7 +77,7 @@ export function TrackmanPage() {
     setOpen(null);
   };
   return (
-    <LivePage title={s.title} lead={s.lead} back={`/${club.slug}/${back}`} bottom="nav">
+    <>
       <Note>{s.use}</Note>
       {Object.keys(bag).length > 0 && !bag.D && <Note>{s.driver}</Note>}
       <GlassCard className="px-3.5">
@@ -93,7 +115,7 @@ export function TrackmanPage() {
       <Note>
         {s.privacy} {account ? s.onAccount : s.onPhone}
       </Note>
-    </LivePage>
+    </>
   );
 }
 

@@ -162,7 +162,7 @@ supabase/functions/clubkey-betaling/    Betaling med Stripe Connect (Edge Functi
 - **Ark over banen:** butikken (`components/ui/Sheet.tsx`), og innstillinger, score, spill og turnering i SafeGolf (`components/felles/Ark.tsx` der) åpnes likt: opp fra
   bunnen, og lukkes med krysset øverst til høyre eller ved å dra toppen ned. Grensene for draget er de samme (`lib/dragDown.ts` og `lib/ark.ts` der). `StickyActionBar` legger seg nederst i arket
   av seg selv. `Sheet` skal ligge inne i `FullScreen`. I SafeGolf gjelder det foreløpig bare testkundene.
-- **TrackMan** (Meg → TrackMan, `TrackmanPage`, `lib/domain/trackman.ts`, `lib/hooks/useTrackman.ts`): tallene per kølle, bare for klubber med
+- **TrackMan** (Meg → TrackMan, `TrackmanPage`; fra «Lengdene mine» i SafeGolf åpnes de i et ark over banen, `SafeGolfNumbers`, man forlater aldri hullet; `lib/domain/trackman.ts`, `lib/hooks/useTrackman.ts`): tallene per kølle, bare for klubber med
   `safegolfApp`. De ligger på telefonen, og i kontoen når man er logget inn (`supabase/syntriq/clubkey-trackman-2026-12-24.sql` og handlingen `trackman` i
   `clubkey-konto`; lagt ut 24.12.2026). SafeGolf-rammen får dem i en egen melding (`numbersMessage`), bare tall,
   aldri sammen med nøkkelen til runden, og SafeGolf sender dem aldri til en server. Der brukes de i «Simuler slag» og til «kan du slå»: lengste kølle med

@@ -285,6 +285,7 @@
   --ck-on-white-muted: var(--sg-text-muted);
   --ck-fallback: var(--sg-paper-sunk);
   --ck-sticky: var(--sg-paper-card);
+  --caution: var(--sg-paper-warn);
   background: var(--sg-paper);
   color: var(--sg-green);
 }

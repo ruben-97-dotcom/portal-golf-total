@@ -907,6 +907,7 @@ export const nb = {
     },
     trackman: {
       title: "TrackMan",
+      sheet: "Lengdene mine",
       lead: "Hvor langt du slår med hver kølle.",
       row: "TrackMan-tallene mine",
       rowNone: "Legg inn hvor langt du slår",

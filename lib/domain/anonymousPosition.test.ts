@@ -97,14 +97,15 @@ describe("SafeGolf-posisjonen er anonym", () => {
     }
   });
 
-  it("butikken over SafeGolf kjenner kunden, og får derfor aldri vite noe om delingen", () => {
-    for (const f of ["components/live/SafeGolfShop.tsx", "components/live/ShopCheckoutPage.tsx", "components/live/StripeSheet.tsx", "components/live/usePaymentResult.ts", "lib/shopReturn.ts"]) {
+  it("butikken og lengdene over SafeGolf kjenner kunden, og får derfor aldri vite noe om delingen", () => {
+    for (const f of ["components/live/SafeGolfShop.tsx", "components/live/ShopCheckoutPage.tsx", "components/live/StripeSheet.tsx", "components/live/usePaymentResult.ts", "lib/shopReturn.ts", "components/live/TrackmanPage.tsx", "lib/hooks/useTrackman.ts"]) {
       const code = readFileSync(join(process.cwd(), f), "utf8").replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "");
       expect(code, f).not.toMatch(/roundKey|useSharing|sharingMessage|safegolfBridge|anonymousPosition|\.safegolf\.|sg_app|sg_player|geolocation|latitude/i);
     }
     // Siden som viser begge, gir butikken bare hullet og betalingen man kom tilbake fra.
     const page = readFileSync(join(process.cwd(), "components/live/LiveSafeGolfPage.tsx"), "utf8");
     expect(/<SafeGolfShop([\s\S]*?)\/>/.exec(page)![1]).not.toMatch(/state|key|sharing/i);
+    expect(/<SafeGolfNumbers([\s\S]*?)\/>/.exec(page)![1]!.trim()).toBe("onClose={() => setNumbers(false)}");
     expect(/useState<(\{ hole[^>]*?)>\(back\)/.exec(page)![1]).toBe("{ hole: number | null; payment: { id: string; cancelled: boolean } | null } | null");
   });
 

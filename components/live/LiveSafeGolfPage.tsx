@@ -5,6 +5,7 @@ import { SafeGolfLogo } from "@/components/brand/SafeGolfLogo";
 import { SafeGolfEmbed } from "./SafeGolfEmbed";
 import { SafeGolfShop } from "./SafeGolfShop";
 import { ShotSimulator } from "./ShotSimulator";
+import { SafeGolfNumbers } from "./TrackmanPage";
 import { useClub } from "@/components/club/ClubContext";
 import { FullScreen } from "@/components/ui/FullScreen";
 import { DemoBadge } from "@/components/ui/DemoBadge";
@@ -36,7 +37,7 @@ export function LiveSafeGolfPage() {
   );
 }
 
-/** Banen, og butikken over når den er åpnet. Banen lastes ikke på nytt, så man er på det samme hullet når butikken lukkes. */
+/** Banen, og butikken eller lengdene over når de er åpnet. Banen lastes ikke på nytt, så man er på det samme hullet når butikken lukkes. */
 function Embedded({ app }: { app: string }) {
   const club = useClub();
   const router = useRouter();
@@ -51,9 +52,11 @@ function Embedded({ app }: { app: string }) {
   const open = useCallback((hole: number | null) => setShop({ hole, payment: null }), []);
   const [shot, setShot] = useState<{ hole: number; flag: LatLng | null } | null>(null);
   const simulate = useCallback((hole: number, flag: LatLng | null) => setShot({ hole, flag }), []);
+  const [numbers, setNumbers] = useState(false);
+  const openNumbers = useCallback(() => setNumbers(true), []);
   return (
     <FullScreen>
-      <SafeGolfEmbed app={app} startHole={back?.hole ?? null} covered={shop !== null || shot !== null} onShop={open} onSimulate={simulate} />
+      <SafeGolfEmbed app={app} startHole={back?.hole ?? null} covered={shop !== null || shot !== null || numbers} onNumbers={openNumbers} onShop={open} onSimulate={simulate} />
       {shop && (
         <SafeGolfShop
           {...shop}
@@ -63,6 +66,7 @@ function Embedded({ app }: { app: string }) {
           }}
         />
       )}
+      {numbers && <SafeGolfNumbers onClose={() => setNumbers(false)} />}
       {shot && <ShotSimulator {...shot} onClose={() => setShot(null)} />}
     </FullScreen>
   );

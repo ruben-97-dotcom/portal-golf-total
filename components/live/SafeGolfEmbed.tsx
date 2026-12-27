@@ -14,8 +14,6 @@ import { useT } from "@/lib/i18n/useT";
 import { getServices } from "@/lib/services";
 import type { LatLng } from "@/lib/domain/types";
 
-/** Hullet man var på da man gikk til TrackMan-siden, så man kommer tilbake dit. Bare i minnet. */
-let lastHole: number | null = null;
 /** Spør om deling bare én gang hver gang appen åpnes, så lenge man ikke har svart ja eller slått den av. */
 let asked = false;
 /** Så lenge venter vi på at SafeGolf svarer, før vi viser vår egen linje med veien tilbake. */
@@ -23,21 +21,21 @@ const HELLO_WAIT_MS = 6_000;
 
 /**
  * SafeGolf-appen inne i Clubkey. Kart, hull og kamera kommer fra SafeGolf; Clubkey eier den anonyme delingen og butikken.
- * Butikken er et eget lag over rammen (SafeGolfShop): her sies det bare fra om at den skal åpnes. Siden kjenner ALDRI hvem som bruker appen: ikke hent innlogging,
+ * Butikken og lengdene er egne lag over rammen (SafeGolfShop, SafeGolfNumbers): her sies det bare fra om at de skal åpnes. Siden kjenner ALDRI hvem som bruker appen: ikke hent innlogging,
  * kontakt eller bookinger hit (lib/domain/anonymousPosition.ts), og send aldri noe annet enn meldingene i safegolfBridge.ts
  * (nøkkelen for runden, om det deles, tall per kølle og innstillingene, hver for seg) inn i rammen.
  *
  * Banen fyller hele skjermen. Bryteren for delingen og veien tilbake ligger i SafeGolf (Innstillinger på hullet). Linja øverst
  * vises bare når SafeGolf-appen er for gammel til å ha dem, eller ikke svarer.
  */
-export function SafeGolfEmbed({ app, startHole, covered, onShop, onSimulate }: { app: string; startHole: number | null; /** Butikken eller slagsimulatoren ligger over. */ covered: boolean; onShop: (hole: number | null) => void; onSimulate: (hole: number, flag: LatLng | null) => void }) {
+export function SafeGolfEmbed({ app, startHole, covered, onNumbers, onShop, onSimulate }: { app: string; startHole: number | null; /** Butikken, lengdene eller slagsimulatoren ligger over. */ covered: boolean; onNumbers: () => void; onShop: (hole: number | null) => void; onSimulate: (hole: number, flag: LatLng | null) => void }) {
   const club = useClub();
   const slug = club.syntriq!.slug;
   const s = useT().live.safegolf;
   const router = useRouter();
   const state = useSharing();
   const frame = useRef<HTMLIFrameElement>(null);
-  const [src] = useState(() => safeGolfUrl(app, startHole ?? lastHole));
+  const [src] = useState(() => safeGolfUrl(app, startHole));
   const [info, setInfo] = useState(false);
   const [bar, setBar] = useState(false);
   // Feltet bak klokka: bildet går helt opp, og der telefonen ikke lar det, får feltet fargen øverst i bildet.
@@ -111,14 +109,11 @@ export function SafeGolfEmbed({ app, startHole, covered, onShop, onSimulate }: {
       if (m?.type === "close") router.push(`/${club.slug}`);
       if (m?.type === "shop") onShop(m.hole);
       if (m?.type === "simulate" && club.course3d) onSimulate(m.hole, m.flag);
-      if (m?.type === "numbers") {
-        lastHole = m.hole;
-        router.push(`/${club.slug}/meg/trackman?fra=safegolf`);
-      }
+      if (m?.type === "numbers") onNumbers();
     };
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);
-  }, [origin, tell, tellState, tellNumbers, tellEdge, router, club.slug, club.courseId, club.course3d, onShop, onSimulate]);
+  }, [origin, tell, tellState, tellNumbers, tellEdge, router, club.slug, club.courseId, club.course3d, onNumbers, onShop, onSimulate]);
 
   return (
     <div inert={covered} className="absolute inset-0 flex flex-col font-sora text-sg-text">
