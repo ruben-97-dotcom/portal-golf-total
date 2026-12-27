@@ -18,7 +18,7 @@ export const haugalandTest: ClubConfig = {
   altitudeM: 30,
   website: "https://portal.syntriq.no",
   golfboxUrl: "https://www.golfbox.no/",
-  facts: { holes: 18, par: 72, simulators: 3, carts: 6, scooters: 0, proshop: true, cafe: true, range: true },
+  facts: { holes: 18, par: 72, simulators: 3, carts: 20, scooters: 0, proshop: true, cafe: true, range: true },
   verified: [],
   features: {
     safegolf: true,

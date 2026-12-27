@@ -318,9 +318,13 @@ Etter Stripe-oppsettet, avtalt med eieren (som ser over rapportene før noen klu
   (Verifone UX700, `docs/BETALINGSTERMINAL.md` i portalen). Kontrakten med terminalen skal ikke endres. Beholdningen er et anslag.
 - **Golfbiler i kundeportalen** (lagt ut 23.12.2026): egen side bare med `golf_clubkey` (`page-golf-biler.jsx`, `db/golf-biler-*.sql`).
   Haugaland og alle andre beholder den gamle siden urørt. Utlevering, kalender, statistikk, feil og service, og 3D-kart (`bane3d`, kopiert fra Sola-siden)
-  med bilene på. Skjermen i bilen kobles til med engangskode og sender posisjon (`public_golf_bil_posisjon`); `skjermergolfbil` er ikke koblet til ennå. Bare siste
+  med bilene på. Skjermen i bilen kobles til med engangskode og sender posisjon (`public_golf_bil_posisjon`); `skjermergolfbil` har koblingen klar (venter på
+  `golf-bil-problemer` i portalen). Bare siste
   posisjon lagres, den slettes etter 12 timer, og kartet viser aldri hvem som leier.
   Siden viser også én dag om gangen, med når hver bil er booket.
+- **Flåten og «Meld problem»** (laget 27.12.2026, ikke lagt ut ennå; portal-syntriq: `db/golf-bil-problemer-2026-12-27.sql`): førstesiden under Golfbiler blir en oversikt over
+  bilene det er noe med. Kunden melder problemet på skjermen i bilen, klubben får beskjed og følger det opp. Bare med `golf_clubkey`.
+- **Skjermen i golfbilen** (`skjermergolfbil`) bruker en kopi av 3D-motoren her (`components/game`, `lib/domain/course`). Rett feil begge steder. Haugaland Golfklubb Test har 20 golfbiler.
 - **Flaggplassering i kundeportalen** (lagt ut 23.12.2026): GPS-moduler i flaggene (LoRaWAN → The Things
   Network → serverfunksjonen `ttn-webhook`), 3D-kart, pinneark, varsler og flytting for hånd (`page-golf-flagg.jsx`, `db/flaggplassering-*.sql`,
   `docs/FLAGGPLASSERING.md` der). Bare med `golf_clubkey`. Golf Test har eksempelmoduler (DevEUI `DE30…`). `TTN_WEBHOOK_SECRET` settes når den første ekte modulen kommer.
@@ -358,8 +362,9 @@ Etter Stripe-oppsettet, avtalt med eieren (som ser over rapportene før noen klu
   posisjonen (test i `courseMap.test.ts`). `id` på en bane endres aldri.
   Kartet fyller hele skjermen, uten bunnmeny. Det tegnes rett på et lerret utenom React (`Chart` i `NorwayMap.tsx`), så det følger fingeren: ikke legg uskarphet (`glass`) over det, og ikke la
   dra og knip gå gjennom React-tilstand. Baner som ligger tett, samles i ett merke med antallet (`groupCourses`).
-- **Mål og premier** (bestilt 26.12.2026, bare Golf Test og Haugaland Golfklubb Test): startmål, månedsmål og sesongmål med premier. Fire steg, og stopp etter hvert: 1 databasen
-  (`supabase/syntriq/clubkey-maal-2026-12-26.sql`, med `clubkey-maal.test.sql`; kjørt i portalen 26.12.2026), 2 siden i kundeportalen (portal-syntriq: `page-golf-maal.jsx`, malene i `page-golf-maal.js`, `db/golf-maal-*.sql`, SQL-en kjørt 26.12.2026; siden venter på at PR-en slås sammen), 3 appen med skjermen for innsjekk, 4 innløsing og push. Krever `golf_clubkey` OG `golf_maal`, som bare en Syntriq-administrator slår på i admin-portalen (Golfmoduler); vernet i databasen stopper alle andre.
+- **Klubbonus** (het «Mål og premier»; nytt navn bestemt av eieren 27.12.2026: det skal føles som en bonus for å bruke klubben, aldri som noe man må. Bruk aldri ordet «mål» i
+  tekster medlemmene ser. De tekniske navnene, `golf_maal` og `clubkey-maal`, står som før) (bestilt 26.12.2026, bare Golf Test og Haugaland Golfklubb Test): startmål, månedsmål og sesongmål med premier. Fire steg, og stopp etter hvert: 1 databasen
+  (`supabase/syntriq/clubkey-maal-2026-12-26.sql`, med `clubkey-maal.test.sql`; kjørt i portalen 26.12.2026), 2 siden i kundeportalen (portal-syntriq: `page-golf-maal.jsx`, malene i `page-golf-maal.js`, `db/golf-maal-*.sql`, SQL-en kjørt 26.12.2026), 3 appen med skjermen for innsjekk, 4 innløsing og push. Krever `golf_clubkey` OG `golf_maal`, som bare en Syntriq-administrator slår på i admin-portalen (Golfmoduler); vernet i databasen stopper alle andre.
   Hver booking og hvert kjøp blir én rad i loggen (`golf_maal_hendelser`, unik `kilde`), og framgangen regnes alltid ut fra den: aldri lagre den for seg. Bookingene leses bare (`golf_maal_kilde`), uten
   triggere på dem. En booking teller når tiden er ute, den er betalt (golfbil også når den er utlevert) og ikke avbestilt; baller når maskinen har meldt levert. Det som er betalt med en premie, teller aldri.
   Bare medlemmer klubben har bekreftet, og som selv har slått det på. Melder man seg av, slettes framgangen, men utdelte premier står, så startpremien ikke gis to ganger. En publisert pakke kan bare bli
