@@ -11,7 +11,7 @@ import { offerAccess, type OfferAccess } from "@/lib/domain/membership";
 import type { Account } from "@/lib/domain/account";
 import type { Weather } from "@/lib/domain/weather";
 import { getServices } from "@/lib/services";
-import type { ShareState, ThemeChoice } from "@/lib/services/types";
+import type { BonusState, ShareState, ThemeChoice } from "@/lib/services/types";
 
 const noop = () => () => {};
 const undef = () => undefined;
@@ -100,4 +100,19 @@ export function useNow(everyMs = 30_000): EpochMs | undefined {
 export function useSharing(): ShareState {
   const { safegolf } = getServices();
   return useSyncExternalStore(safegolf.subscribe.bind(safegolf), () => safegolf.snapshot(), () => "off");
+}
+
+/** Klubbonus i klubben (portalens navn, tom når klubben ikke er koblet til). undefined til det er hentet. Hentes når noen ser på det, og når man kommer tilbake til appen. */
+export function useBonus(portalSlug: string, force = false): BonusState | undefined {
+  const { bonus } = getServices();
+  const who = useAccount();
+  const signedIn = !!who && portalSlug !== "";
+  useEffect(() => {
+    if (!signedIn) return;
+    void getServices().bonus.load(portalSlug, force);
+    const back = () => void (document.visibilityState === "visible" && getServices().bonus.load(portalSlug, force));
+    document.addEventListener("visibilitychange", back);
+    return () => document.removeEventListener("visibilitychange", back);
+  }, [portalSlug, force, signedIn]);
+  return useSyncExternalStore(bonus.subscribe.bind(bonus), () => bonus.snapshot(portalSlug), undef);
 }

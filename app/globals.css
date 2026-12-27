@@ -235,6 +235,11 @@
 .ck-sheet { animation: sheet-up 0.26s ease-out; }
 .ck-sheet-back { animation: fade-in 0.26s ease-out; }
 @keyframes rise { from { opacity: 0; transform: translateY(8px) } to { opacity: 1; transform: none } }
+/* Klubbonus: en aktivitet som er fullført siden sist, hukes av. Kort, og bare én gang. */
+@keyframes bonus-pop { from { transform: scale(0.4); opacity: 0 } 60% { transform: scale(1.18) } to { transform: none; opacity: 1 } }
+.ck-pop { animation: bonus-pop 0.5s ease-out 0.35s both; }
+.ck-ring { transition: stroke-dashoffset 0.8s ease-out; }
+@media (prefers-reduced-motion: reduce) { .ck-pop { animation: none; } .ck-ring { transition: none; } }
 /* En bane som skrapes frem på banekartet: strøkene tegnes én gang. */
 /* Baller som faller fra ballmaskinen ned i kurven (hentesiden for rangeballer). */
 @keyframes drop { from { opacity: 0; transform: translateY(-6px) } 20% { opacity: 1 } to { opacity: 0.2; transform: translateY(46px) } }

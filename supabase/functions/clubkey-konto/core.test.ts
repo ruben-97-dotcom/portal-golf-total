@@ -1,6 +1,6 @@
 import { generateKeyPairSync, verify } from "node:crypto";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { handle, open, returnUrl, seal, sha256, type Deps } from "./core";
+import { bonusData, handle, open, returnUrl, seal, sha256, type Deps } from "./core";
 
 const RETUR = "https://www.clubkey.no/golf-test/logg-inn";
 const ID = "11111111-1111-4111-8111-111111111111";
@@ -152,4 +152,19 @@ describe("TrackMan-tallene", () => {
     expect(arg("clubkey_konto_trackman")).toMatchObject({ p_koller: null, p_endret: null });
     for (const koller of [null, "x", [1]]) expect((await post({ action: "trackman", okt: "o", endret: 1000, koller })).status).toBe(400);
   });
+});
+
+describe("klubbonus", () => {
+  it("personen finnes fra økten, og bare kjente felter slipper gjennom", async () => {
+    reply.clubkey_maal = { ok: true, aktiv: true };
+    const r = await post({ action: "bonus", okt: "t", klubb: "golf-test", handling: "innsjekk", data: { kode: "0123456789abcdef0123", konto: "en-annen", type: "simulator" } });
+    expect(await r.json()).toEqual({ ok: true, bonus: { ok: true, aktiv: true } });
+    expect(arg("clubkey_maal")).toEqual({ p_token_hash: await sha256("t"), p_slug: "golf-test", p_handling: "innsjekk", p: { kode: "0123456789abcdef0123" } });
+  });
+  it("ugyldig økt gir 401", async () => expect((await post({ action: "bonus", okt: "x", klubb: "golf-test", handling: "hent" })).status).toBe(401));
+  it.each([[{ handling: "gi_premie" }], [{ handling: "hent", klubb: "../x" }], [{ handling: "innsjekk", data: { kode: "x" } }], [{ handling: "svar", data: { quiz: ID, svar: [1, "2"] } }], [{ handling: "quiz", data: {} }]])("avviser %o", async (b) => {
+    expect((await post({ action: "bonus", okt: "t", klubb: "golf-test", ...b })).status).toBe(400);
+    expect(calls).toEqual([]);
+  });
+  it("quizsvar", () => expect(bonusData("svar", { quiz: ID.toUpperCase(), svar: [0, 2] })).toEqual({ quiz: ID, svar: [0, 2] }));
 });

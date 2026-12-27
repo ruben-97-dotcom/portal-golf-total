@@ -20,7 +20,7 @@ import { WeatherLine } from "./WeatherLine";
  * overskrift – «Banen er **åpen**», aldri en hilsen. Under: detaljene fra banestatus, været fra Yr og
  * «Driveren i dag», og klubbens påminnelse om den har en. Til slutt SafeGolf-boksen (bare SafeGolf-klubber). Klubbraden bytter klubb (med en liten pil ned ved navnet, som en nedtrekksliste).
  */
-export function HomeHero() {
+export function HomeHero({ short = false }: { /** Klubbonus-kortet trenger plassen. */ short?: boolean } = {}) {
   const club = useClub();
   const t = useT();
   const c = useCourseConditions(club.slug);
@@ -64,7 +64,7 @@ export function HomeHero() {
         <WeatherLine />
         <HomeReminder />
         {/* Med påminnelse mister SafeGolf-boksen underteksten, så forsiden fortsatt er én skjerm. */}
-        {club.features.safegolf && <SafeGolfCard short={!!club.homeReminder} />}
+        {club.features.safegolf && <SafeGolfCard short={short || !!club.homeReminder} />}
       </div>
     </header>
   );

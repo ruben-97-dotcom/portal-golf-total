@@ -45,6 +45,9 @@ export const IconScooter = ({ size, ...p }: P) => (
 export const IconCoach = ({ size, ...p }: P) => (
   <svg {...base(size)} {...p}><circle cx="9" cy="6" r="2.5" /><path d="M5 20v-5a4 4 0 0 1 8 0v5" /><path d="m14 4 6 14" /><circle cx="20" cy="19.5" r="1" fill="currentColor" stroke="none" /></svg>
 );
+export const IconGift = ({ size, ...p }: P) => (
+  <svg {...base(size)} {...p}><path d="M4 11h16v9H4zM3 7.5h18V11H3zM12 7.5V20M12 7.5C10 7.5 7.5 6.8 7.5 5A2 2 0 0 1 9.6 3c1.7 0 2.4 2.3 2.4 4.5ZM12 7.5c2 0 4.5-.7 4.5-2.5a2 2 0 0 0-2.1-2C12.7 3 12 5.3 12 7.5Z" /></svg>
+);
 export const IconFlag = ({ size, ...p }: P) => (
   <svg {...base(size)} {...p}><path d="M6 21V4" /><path d="M6 4h11l-2.5 4L17 12H6" /></svg>
 );

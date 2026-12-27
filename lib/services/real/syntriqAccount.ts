@@ -203,6 +203,15 @@ export class SyntriqAccountService implements AccountService {
     return isConfirmedMember(this.snapshot(), portalSlug) ? this.saved()?.okt : undefined;
   }
 
+  sessionId(): string | undefined {
+    return this.saved()?.okt;
+  }
+  /** Klubbonus (syntriqBonus.ts). Sender aldri noe om hvem man er: serveren finner personen fra økten. */
+  async bonus(portalSlug: string, handling: string, data?: object): Promise<unknown> {
+    const okt = this.sessionId();
+    return okt === undefined ? null : (await this.call({ action: "bonus", okt, klubb: portalSlug, handling, ...(data ? { data } : {}) })).bonus;
+  }
+
   async setClubs(clubs: readonly string[]): Promise<void> {
     const s = this.saved();
     if (!s) return;

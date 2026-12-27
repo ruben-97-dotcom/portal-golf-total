@@ -12,4 +12,20 @@ describe('mål og premier bruker aldri posisjoner', () => {
   })
 
   it('finner filene', () => expect(files.length).toBeGreaterThan(0))
+
+  // Appen: bonusen kjenner kontoen, og skal derfor aldri kjenne delingen eller hvor telefonen er.
+  const app = [
+    ...readdirSync('components/bonus').map((f) => 'components/bonus/' + f),
+    'lib/domain/bonus.ts',
+    'lib/services/real/syntriqBonus.ts',
+    'lib/hooks/useSeenBonus.ts',
+  ]
+  it.each(app)('%s', (file) => {
+    const code = readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '')
+    expect(code).not.toMatch(/roundKey|useSharing|safegolf|anonymousPosition|sg_app|sg_player|geolocation|latitude|usePosition|playedCourses/i)
+  })
+  it('skanneren sender aldri bildet, bare koden', () => {
+    const code = readFileSync('components/bonus/CheckInScanner.tsx', 'utf8')
+    expect(code).not.toMatch(/fetch\(|toDataURL|toBlob|MediaRecorder|localStorage/)
+  })
 })

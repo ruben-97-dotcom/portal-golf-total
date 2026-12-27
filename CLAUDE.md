@@ -210,7 +210,7 @@ Regler:
 
 ## iPhone- og Android-appen (Capacitor)
 Samme kode, to bygg (`next.config.ts`): web med alt, og app (`npm run build:app`) som statiske filer i `out/`, pakket i
-`android/` og `ios/`. Filer som bare gjelder web heter `*.web.ts(x)` (`/api/vaer`, `/demo`, `proxy`) og er ikke med i appen.
+`android/` og `ios/`. Filer som bare gjelder web heter `*.web.ts(x)` (`/api/vaer`, `/demo`, `/store`, `/innsjekk`, `proxy`) og er ikke med i appen.
 - Capacitor-CLI-en krever Node 24 (`npx -p node@24 -c 'npm run build:app'`). Android: `cd android && ./gradlew assembleDebug`
   (JDK 21, SDK 37). iPhone må bygges i Xcode på en Mac: `npx cap open ios`.
 - `appId` er `no.clubkey.app` og kan ikke endres etter første publisering.
@@ -369,6 +369,12 @@ Etter Stripe-oppsettet, avtalt med eieren (som ser over rapportene før noen klu
   triggere på dem. En booking teller når tiden er ute, den er betalt (golfbil også når den er utlevert) og ikke avbestilt; baller når maskinen har meldt levert. Det som er betalt med en premie, teller aldri.
   Bare medlemmer klubben har bekreftet, og som selv har slått det på. Melder man seg av, slettes framgangen, men utdelte premier står, så startpremien ikke gis to ganger. En publisert pakke kan bare bli
   snillere (triggere). Rekkefølge: etter `clubkey-konto`, `clubkey-medlem`, `clubkey-butikk`, `clubkey-gebyr`, `betalingsterminal` og `golf-biler`. Portalens `golf-maal` kjøres etterpå. Klubben ser bare tall, aldri hvem som er med. **SafeGolf-posisjoner skal aldri brukes her.**
+  **Steg 3, appen:** `lib/domain/bonus.ts` (tolking, framgang, knappen på hver aktivitet, QR-koden), `lib/services/real/syntriqBonus.ts`, `components/bonus/` og `/[klubb]/bonus`. Kortet på forsiden vises bare når klubben har
+  det på, for bekreftede medlemmer, og SafeGolf-boksen mister underteksten så alt får plass. Alt går gjennom handlingen `bonus` i `clubkey-konto` (personen finnes fra økten, aldri fra det appen sender). Bookingene synkes til kontoen
+  først, så en ny booking vises straks som «venter på bekreftelse». Hva som er «nytt» siden sist, ligger på telefonen og brukes bare til animasjonen.
+  Innsjekk: `/innsjekk` (bare web, `CheckInScreenPage`) kobles til med en engangskode fra portalen (Klubbonus → Innsjekk) og viser en QR-kode som byttes hvert halve minutt. Den leses i appen (`CheckInScanner`, jsQR på telefonen,
+  bildet lagres eller sendes aldri) eller med kameraet på telefonen (koden ligger etter `#`, så den aldri havner i en serverlogg). Rekkefølge: `clubkey-konto` legges ut før appen. Gjenstår til steg 4: trekke simulatortid fra ved
+  booking, skanneren i portalen for andre premier, og push.
 - **Lære av proene (avtalt retning, ikke bygd):** AI-en følger veiledningen proen skriver. Notater og videoer av elever brukes aldri til AI uten eget, frivillig ja fra både eleven og proen.
 - **Utsatt oppsett av Google og Apple (eieren gjør det):** Google: OAuth-klient (Web application) med returadressen
   `https://mwbhevrybjlhzgsyrrwy.supabase.co/functions/v1/clubkey-konto/google`, og `CLUBKEY_GOOGLE_ID`, `CLUBKEY_GOOGLE_SECRET` og

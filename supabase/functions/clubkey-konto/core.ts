@@ -73,6 +73,18 @@ export function clubNumbers(v: unknown): Record<string, Record<string, number>> 
   return out;
 }
 
+/** Det som kan gjøres i Klubbonus, med bare de feltene hver handling trenger. null = ugyldig. */
+export function bonusData(handling: unknown, raw: unknown): object | null {
+  const p = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
+  const quiz = text(p.quiz).toLowerCase();
+  if (handling === "hent" || handling === "bli_med" || handling === "meld_av") return {};
+  if (handling === "innsjekk") return /^[0-9a-f]{20}$/.test(text(p.kode)) ? { kode: p.kode } : null;
+  if (!UUID.test(quiz)) return null;
+  if (handling === "quiz") return { quiz };
+  if (handling === "svar") return Array.isArray(p.svar) && p.svar.length <= 30 && p.svar.every((x) => Number.isInteger(x) && x >= 0 && x < 10) ? { quiz, svar: p.svar } : null;
+  return null;
+}
+
 /** Bare innloggingssiden på våre egne adresser, ellers kunne engangskoden havnet på et fremmed nettsted. */
 export function returnUrl(raw: string, origins: string[]): string | null {
   try {
@@ -243,6 +255,13 @@ export async function handle(req: Request, d: Deps): Promise<Response> {
       if (lagre && !koller) return no(400, "Ugyldige tall");
       const r = await d.db("clubkey_konto_trackman", { p_token_hash: tokenHash, p_koller: koller, p_endret: lagre ? new Date(endret).toISOString() : null });
       return r ? json(200, { ok: true, ...(r as object) }) : no(401, "Du er logget ut");
+    }
+    // Klubbonus: databasen teller, retter quizen og deler ut premiene. Appen kan aldri si at noe er gjort.
+    if (body.action === "bonus") {
+      const data = bonusData(body.handling, body.data);
+      if (!data || !SLUG.test(text(body.klubb))) return no(400, "Ugyldig forespørsel");
+      const r = await d.db("clubkey_maal", { p_token_hash: tokenHash, p_slug: body.klubb, p_handling: body.handling, p: data });
+      return r ? json(200, { ok: true, bonus: r }) : no(401, "Du er logget ut");
     }
     if (body.action === "loggut") {
       await d.db("clubkey_konto_loggut", { p_token_hash: tokenHash });

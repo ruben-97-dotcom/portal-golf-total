@@ -21,6 +21,7 @@ import { readTrackman, writeTrackman } from "@/lib/hooks/useTrackman";
 import { CLUBKEY_SLUG, SyntriqAiTrainerService } from "./real/syntriqAiTrainer";
 import { SyntriqCourseStatusService } from "./real/syntriqCourseStatus";
 import { createAccountApi, SyntriqAccountService } from "./real/syntriqAccount";
+import { SyntriqBonusService, SyntriqCheckInScreenService } from "./real/syntriqBonus";
 import { SyntriqPortalService } from "./real/syntriqPortal";
 import { SyntriqTodayService } from "./real/syntriqToday";
 import { devicePosition } from "./real/devicePosition";
@@ -48,12 +49,17 @@ function createServices(): Services {
   const account = new SyntriqAccountService(createAccountApi(env.syntriqUrl, env.syntriqKey), portal, () => [CLUBKEY_SLUG, ...clubs.list().flatMap((c) => (c.syntriq ? [c.syntriq.slug] : []))],
     undefined, undefined, undefined, (club) => clubs.get(club)?.syntriq?.slug);
   account.numbers = { read: readTrackman, write: writeTrackman };
-  portal.onBooked = () => void account.sync();
+  const bonus = new SyntriqBonusService(account, clock);
+  portal.onBooked = () => {
+    bonus.expire();
+    void account.sync();
+  };
   portal.memberKey = (slug) => account.memberKey(slug);
   // Egen klient: SafeGolf deler aldri noe med den som bestiller og kan sende med en økt.
   const safegolf = new SyntriqSafeGolfService(createRpc(env.syntriqUrl, env.syntriqKey), clock, devicePosition);
 
   const storeScreen = new SyntriqStoreScreenService(rpc);
+  const checkInScreen = new SyntriqCheckInScreenService(rpc);
 
   if (!env.demoMode) {
     return {
@@ -71,6 +77,8 @@ function createServices(): Services {
       aiTrainer,
       safegolf,
       storeScreen,
+      bonus,
+      checkInScreen,
       demo: null,
     };
   }
@@ -92,6 +100,8 @@ function createServices(): Services {
     aiTrainer,
     safegolf,
     storeScreen,
+    bonus,
+    checkInScreen,
     demo: { reset: () => store.clear(), setMember: (slug, member) => auth.setMembership(slug, member) },
   };
 }

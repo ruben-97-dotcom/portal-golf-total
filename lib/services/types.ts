@@ -9,6 +9,7 @@ import type { AiTrainerInfo, Analysis, AnalysisBody } from "@/lib/domain/aiTrain
 import type { Exercise, Training } from "@/lib/domain/training";
 import type { PortalShop, ShopPlace, ShopOrder } from "@/lib/domain/shop";
 import type { StoreAction, StoreFeed } from "@/lib/domain/storeScreen";
+import type { Bonus, CheckIn, CheckInScreen, Quiz, QuizResult } from "@/lib/domain/bonus";
 import type { AuthSession, ClubConfig, ClubMessage, CourseConditions, EpochMs, LatLng, TodaySummary } from "@/lib/domain/types";
 import type { SafeGolfOverview } from "@/lib/domain/anonymousPosition";
 import type { SafeGolfSettings } from "@/lib/domain/safegolfBridge";
@@ -199,6 +200,35 @@ export interface AccountService {
   remove(): Promise<void>;
 }
 
+/** `off`: ikke logget inn, eller klubben har det ikke. */
+export type BonusState = { state: "off" } | { state: "error" } | { state: "ready"; data: Bonus };
+
+/**
+ * Klubbonus: bonus når man bruker klubben. Krever konto, og at klubben har bekreftet medlemskapet. Serveren teller og deler ut premiene.
+ * Aldri noe om SafeGolf eller posisjon her.
+ */
+export interface BonusService {
+  /** undefined til det er hentet første gang. */
+  snapshot(portalSlug: string): BonusState | undefined;
+  subscribe(cb: () => void): Unsubscribe;
+  /** Henter hvis det er en stund siden sist, eller alltid med `force`. Feiler aldri: se tilstanden. */
+  load(portalSlug: string, force?: boolean): Promise<void>;
+  join(portalSlug: string): Promise<void>;
+  /** Sletter framgangen. Premier man har fått, beholdes. */
+  leave(portalSlug: string): Promise<void>;
+  checkIn(portalSlug: string, code: string): Promise<CheckIn>;
+  quiz(portalSlug: string, id: string): Promise<Quiz>;
+  answer(portalSlug: string, id: string, answers: readonly number[]): Promise<QuizResult | "wait">;
+}
+
+/** Skjermen i klubbhuset med QR-koden for innsjekk (/innsjekk). Kobles til med en engangskode fra portalen, ingen innlogging. */
+export interface CheckInScreenService {
+  paired(): boolean;
+  pair(code: string): Promise<void>;
+  /** null når klubben har koblet fra skjermen. */
+  load(): Promise<CheckInScreen | null>;
+}
+
 export type ShareState = "off" | "starting" | "on" | "outside" | "denied" | "error";
 
 /**
@@ -238,5 +268,7 @@ export interface Services {
   aiTrainer: AiTrainerService;
   safegolf: SafeGolfService;
   storeScreen: StoreScreenService;
+  bonus: BonusService;
+  checkInScreen: CheckInScreenService;
   demo: DemoControls | null;
 }

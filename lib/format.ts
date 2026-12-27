@@ -5,6 +5,11 @@ import { fmt } from "@/lib/i18n";
 const time = new Intl.DateTimeFormat("nb-NO", { hour: "2-digit", minute: "2-digit" });
 const date = new Intl.DateTimeFormat("nb-NO", { day: "numeric", month: "short" });
 
+const longDate = new Intl.DateTimeFormat("nb-NO", { day: "numeric", month: "long", year: "numeric" });
+
+/** «2. mars 2027». */
+export const formatLongDate = (t: EpochMs): string => longDate.format(new Date(t));
+
 export function formatTime(t: EpochMs): string {
   return time.format(new Date(t));
 }

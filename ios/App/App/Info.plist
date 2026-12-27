@@ -21,7 +21,7 @@
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>NSCameraUsageDescription</key>
-	<string>Kameraet ser på svingen din når du trener på en øvelse, og kan filme slaget til AI-treneren. Når du trener på en øvelse, blir bildet på telefonen.</string>
+	<string>Kameraet ser på svingen din når du trener på en øvelse, og kan filme slaget til AI-treneren. Når du trener på en øvelse, blir bildet på telefonen. Kameraet leser også QR-koden når du sjekker inn i klubben.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Brukes bare når du selv filmer en video med lyd. Lyden sendes aldri videre.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
