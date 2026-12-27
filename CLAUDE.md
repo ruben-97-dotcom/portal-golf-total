@@ -318,11 +318,11 @@ Etter Stripe-oppsettet, avtalt med eieren (som ser over rapportene før noen klu
   (Verifone UX700, `docs/BETALINGSTERMINAL.md` i portalen). Kontrakten med terminalen skal ikke endres. Beholdningen er et anslag.
 - **Golfbiler i kundeportalen** (lagt ut 23.12.2026): egen side bare med `golf_clubkey` (`page-golf-biler.jsx`, `db/golf-biler-*.sql`).
   Haugaland og alle andre beholder den gamle siden urørt. Utlevering, kalender, statistikk, feil og service, og 3D-kart (`bane3d`, kopiert fra Sola-siden)
-  med bilene på. Skjermen i bilen kobles til med engangskode og sender posisjon (`public_golf_bil_posisjon`); `skjermergolfbil` har koblingen klar (venter på
-  `golf-bil-problemer` i portalen). Bare siste
+  med bilene på. Skjermen i bilen kobles til med engangskode og sender posisjon (`public_golf_bil_posisjon`); `skjermergolfbil` har koblingen klar, men ingen
+  ekte skjerm er koblet til ennå. Bare siste
   posisjon lagres, den slettes etter 12 timer, og kartet viser aldri hvem som leier.
   Siden viser også én dag om gangen, med når hver bil er booket.
-- **Flåten og «Meld problem»** (laget 27.12.2026, ikke lagt ut ennå; portal-syntriq: `db/golf-bil-problemer-2026-12-27.sql`): førstesiden under Golfbiler blir en oversikt over
+- **Flåten og «Meld problem»** (SQL-en `db/golf-bil-problemer-2026-12-27.sql` i portal-syntriq kjørt 27.12.2026; siden og e-posten kommer når PR-en slås sammen): førstesiden under Golfbiler blir en oversikt over
   bilene det er noe med. Kunden melder problemet på skjermen i bilen, klubben får beskjed og følger det opp. Bare med `golf_clubkey`.
 - **Skjermen i golfbilen** (`skjermergolfbil`) bruker en kopi av 3D-motoren her (`components/game`, `lib/domain/course`). Rett feil begge steder. Haugaland Golfklubb Test har 20 golfbiler.
 - **Flaggplassering i kundeportalen** (lagt ut 23.12.2026): GPS-moduler i flaggene (LoRaWAN → The Things
