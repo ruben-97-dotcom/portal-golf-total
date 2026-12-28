@@ -390,7 +390,7 @@ export function getDemoBookingExtras(id: string): { name: string; qty: number; s
 export function demoBonus(now: EpochMs): Bonus {
   const day = new Date(now);
   const iso = (y: number, m: number, d: number) => new Date(Date.UTC(y, m, d)).toISOString().slice(0, 10);
-  const step = (id: string, type: StepType, need: number, done: number): BonusStep => ({ id, name: "", text: "", type, need, done, status: done >= need ? "done" : done > 0 ? "going" : "idle", quiz: null, prize: "", gone: false });
+  const step = (id: string, name: string, type: StepType, need: number, done: number): BonusStep => ({ id, name, text: "", type, need, done, status: done >= need ? "done" : done > 0 ? "going" : "idle", quiz: null, prize: "", gone: false });
   const pack = (kind: BonusKind, to: string | null, prize: string, steps: BonusStep[]): BonusPackage => ({ id: `demo-${kind}`, kind, name: "", text: "", badge: "", to, prize, gone: false, partial: null, steps });
   return {
     member: true,
@@ -400,9 +400,9 @@ export function demoBonus(now: EpochMs): Bonus {
     blocked: [],
     rounds: null,
     packages: [
-      pack("start", null, "Gratis time i simulatoren", [step("s1", "innsjekk", 1, 1), step("s2", "baller", 1, 1), step("s3", "quiz", 1, 0), step("s4", "protime", 1, 0)]),
-      pack("month", iso(day.getFullYear(), day.getMonth() + 1, 0), "2 bøtter baller", [step("m1", "baller", 3, 3), step("m2", "innsjekk", 4, 4), step("m3", "simulator", 1, 1), step("m4", "butikk", 1, 0)]),
-      pack("season", iso(day.getMonth() > 9 ? day.getFullYear() + 1 : day.getFullYear(), 9, 31), "Protime med proen", [step("y1", "pakker", 5, 2), step("y2", "kurs", 1, 1), step("y3", "golfbil", 2, 0), step("y4", "simulator", 5, 3), step("y5", "innsjekk", 20, 20)]),
+      pack("start", null, "Gratis time i simulatoren", [step("s1", "Stikk innom klubben", "innsjekk", 1, 1), step("s2", "Kjøp din første bøtte", "baller", 1, 1), step("s3", "Ta velkomstquizen", "quiz", 1, 0), step("s4", "Book en protime", "protime", 1, 0)]),
+      pack("month", iso(day.getFullYear(), day.getMonth() + 1, 0), "2 bøtter baller", [step("m1", "Kjøp 3 bøtter", "baller", 3, 3), step("m2", "Stikk innom 4 dager", "innsjekk", 4, 4), step("m3", "Spill i simulatoren", "simulator", 1, 1), step("m4", "Handle i proshopen", "butikk", 1, 0)]),
+      pack("season", iso(day.getMonth() > 9 ? day.getFullYear() + 1 : day.getFullYear(), 9, 31), "Protime med proen", [step("y1", "Fullfør 5 måneder", "pakker", 5, 2), step("y2", "Bli med på et kurs", "kurs", 1, 1), step("y3", "Lei golfbil 2 ganger", "golfbil", 2, 0), step("y4", "Spill 5 ganger i simulatoren", "simulator", 5, 3), step("y5", "Stikk innom 20 dager", "innsjekk", 20, 20)]),
     ],
   };
 }

@@ -1,14 +1,14 @@
 "use client";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, type ComponentType } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useClub } from "@/components/club/ClubContext";
 import { LoginButtons, useAction, useProviders } from "@/components/live/AccountParts";
 import { LivePage, Note } from "@/components/live/parts";
 import { GlassCard } from "@/components/ui/GlassCard";
-import { IconBag, IconBalls, IconBulb, IconCalendar, IconCart, IconCheck, IconClock, IconCoach, IconFlag, IconGift, IconGroup, IconPin, IconScreen } from "@/components/ui/icons";
+import { IconCalendar, IconCheck, IconChevronDown, IconClock, IconGift } from "@/components/ui/icons";
 import { PillButton, PillLink } from "@/components/ui/PillButton";
 import { SectionHeader } from "@/components/ui/SectionHeader";
-import { blockedFor, checkInCode, featured, homeBonuses, isCoupon, kindsIn, progress, stepAction, type Bonus, type BonusKind, type BonusPackage, type BonusPrize, type BonusRounds, type BlockedDays, type BonusStep, type StepType } from "@/lib/domain/bonus";
+import { allBonuses, blockedFor, checkInCode, featured, isCoupon, kindFromHash, progress, readyPrizes, stepAction, type BlockedDays, type Bonus, type BonusKind, type BonusPackage, type BonusPrize, type BonusRounds, type BonusStep } from "@/lib/domain/bonus";
 import { capitalize, formatLongDate } from "@/lib/format";
 import { useAccount, useBonus, useNow } from "@/lib/hooks/useServices";
 import { useSeenBonus } from "@/lib/hooks/useSeenBonus";
@@ -19,13 +19,11 @@ import { getServices } from "@/lib/services";
 import { leftText, togoText } from "./BonusCard";
 import { CheckInScanner } from "./CheckInScanner";
 import { CouponOverlay } from "./CouponOverlay";
-import { BonusRing } from "./parts";
+import { BonusRing, STEP_ICON } from "./parts";
 import { QuizOverlay } from "./QuizOverlay";
 import { MyRounds, RoundsConsent } from "./Rounds";
 
-const ICON: Record<StepType, ComponentType<{ size?: number; strokeWidth?: number }>> = { baller: IconBalls, simulator: IconScreen, golfbil: IconCart, protime: IconCoach, kurs: IconGroup, kurs_protime: IconCoach, butikk: IconBag, innsjekk: IconPin, quiz: IconBulb, pakker: IconCalendar, runde: IconFlag };
-
-/** Startbonus, månedsbonus og sesongbonus, hvor langt man er kommet, og premiene man har fått. Alt telles på serveren. */
+/** Alle bonusene i klubben under hverandre, hvor langt man er kommet, og premiene man har fått. Alt telles på serveren. */
 export function BonusPage() {
   const club = useClub();
   const t = useT();
@@ -94,19 +92,31 @@ function SignedOut({ scanned }: { scanned: boolean }) {
 function Ready({ bonus, onScan }: { bonus: Bonus; onScan: () => void }) {
   const club = useClub();
   const s = useT().live.bonus;
-  const kinds = kindsIn(bonus);
-  const [picked, setPicked] = useState<BonusKind | null>(null);
+  const list = allBonuses(bonus);
+  /** Bonusene som er foldet ut. Den man er på vei mot, står åpen fra start. */
+  const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set([featured(bonus)?.id ?? ""]));
+  const cards = useRef(new Map<string, HTMLElement>());
+  const prizes = useRef<HTMLDivElement>(null);
   const [quiz, setQuiz] = useState<string | null>(null);
   const [consent, setConsent] = useState(false);
   const fresh = useSeenBonus(club.slug, bonus.joined ? bonus : null);
-  const kind = picked && kinds.includes(picked) ? picked : featured(bonus)?.kind;
   const news = bonus.prizes.filter((p) => p.status === "ready" && fresh(p.id));
+  const ready = readyPrizes(bonus).length;
   const playing = bonus.member && bonus.joined;
-  /** Hvor langt man er kommet i hver bonus, så det synes uten å bla. */
-  const count = (k: BonusKind) => {
-    const p = homeBonuses(bonus).find((x) => x.kind === k);
-    return p ? progress(p) : { done: 0, total: 0 };
+  const goTo = (el: HTMLElement | null | undefined) => el?.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  const show = (k: BonusKind) => {
+    const p = list.find((x) => x.kind === k);
+    if (!p) return;
+    setOpen((o) => new Set(o).add(p.id));
+    requestAnimationFrame(() => goTo(cards.current.get(p.id)));
   };
+  // Kom man fra et kort på forsiden, åpnes den bonusen, og bare den.
+  useEffect(() => {
+    const kind = kindFromHash(window.location.hash);
+    const p = kind && list.find((x) => x.kind === kind);
+    if (p) setOpen(new Set([p.id]));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   return (
     <>
       {news.length > 0 && (
@@ -119,21 +129,32 @@ function Ready({ bonus, onScan }: { bonus: Bonus; onScan: () => void }) {
         </div>
       )}
       {!bonus.member ? <NotMember /> : !bonus.joined && <Join />}
-      {kinds.length > 1 && (
-        <div role="tablist" aria-label={s.tabs} className="glass grid gap-1 rounded-full p-1" style={{ gridTemplateColumns: `repeat(${kinds.length}, minmax(0, 1fr))` }}>
-          {kinds.map((k) => (
-            <button key={k} type="button" role="tab" aria-selected={k === kind} onClick={() => setPicked(k)} className={`flex min-h-[52px] flex-col items-center justify-center rounded-full text-[15px] leading-tight font-semibold ${k === kind ? "bg-white text-on-white" : ""}`}>
-              {s.tab[k]}
-              <span className="text-[12px] font-medium tabular">{fmt(s.tabCount, count(k))}</span>
-            </button>
-          ))}
-        </div>
+      {ready > 0 && news.length === 0 && (
+        <button type="button" onClick={() => goTo(prizes.current)} className="glass flex min-h-[56px] items-center gap-3 rounded-[22px] px-3 text-left text-[15px] font-semibold transition active:scale-[0.98]">
+          <span aria-hidden className="grid h-9 w-9 flex-none place-items-center rounded-full bg-sg-signal text-sg-green-deep"><IconGift size={19} /></span>
+          <span className="flex-1">{ready === 1 ? s.all.ready.one : fmt(s.all.ready.some, { n: ready })}</span>
+          <IconChevronDown size={18} className="text-white/70" />
+        </button>
       )}
-      {bonus.packages.length === 0 && <Note>{s.nothing}</Note>}
-      {bonus.packages.filter((p) => p.kind === kind).map((p) => (
-        <Package key={p.id} of={p} blocked={blockedFor(p, bonus)} rounds={bonus.rounds} active={playing} fresh={fresh} onScan={onScan} onConsent={() => setConsent(true)} onQuiz={setQuiz} onMonth={kinds.includes("month") ? () => (setPicked("month"), window.scrollTo({ top: 0 })) : undefined} />
+      {list.length === 0 && <Note>{s.nothing}</Note>}
+      {list.map((p) => (
+        <Package
+          key={p.id}
+          of={p}
+          box={(el) => void (el ? cards.current.set(p.id, el) : cards.current.delete(p.id))}
+          open={open.has(p.id)}
+          onToggle={() => setOpen((o) => { const n = new Set(o); if (!n.delete(p.id)) n.add(p.id); return n; })}
+          blocked={blockedFor(p, bonus)}
+          rounds={bonus.rounds}
+          active={playing}
+          fresh={fresh}
+          onScan={onScan}
+          onConsent={() => setConsent(true)}
+          onQuiz={setQuiz}
+          onMonth={list.some((x) => x.kind === "month") ? () => show("month") : undefined}
+        />
       ))}
-      {(playing || bonus.prizes.length > 0) && <Prizes list={bonus.prizes} />}
+      {(playing || bonus.prizes.length > 0) && <div ref={prizes} className="flex scroll-mt-20 flex-col gap-3"><Prizes list={bonus.prizes} /></div>}
       {bonus.badges.length > 0 && (
         <>
           <SectionHeader title={s.badges} className="mt-3" />
@@ -198,36 +219,45 @@ function Leave() {
   );
 }
 
-function Package({ of: p, blocked, rounds, active, fresh, onScan, onQuiz, onMonth, onConsent }: { of: BonusPackage; blocked: readonly BlockedDays[]; rounds: BonusRounds | null; active: boolean; fresh: (id: string) => boolean; onScan: () => void; onConsent: () => void; onQuiz: (id: string) => void; onMonth?: () => void }) {
+/** En bonus på oversikten: hvor langt man er kommet, og hva som gjenstår, synes alltid. Alt som teller, foldes ut. */
+function Package({ of: p, box, open, onToggle, blocked, rounds, active, fresh, onScan, onQuiz, onMonth, onConsent }: { of: BonusPackage; box: (el: HTMLElement | null) => void; open: boolean; onToggle: () => void; blocked: readonly BlockedDays[]; rounds: BonusRounds | null; active: boolean; fresh: (id: string) => boolean; onScan: () => void; onConsent: () => void; onQuiz: (id: string) => void; onMonth?: () => void }) {
   const t = useT();
   const s = t.live.bonus;
   const now = useNow();
   const { done, total } = progress(p);
   const all = done === total;
+  const body = `bonus-${p.id}`;
   return (
-    <GlassCard as="article" className="flex flex-col rounded-[26px] p-4">
-      <div className="flex items-center gap-4">
-        <BonusRing done={done} total={total} size={84} label={fmt(s.ring, { done, total })} of={fmt(s.card.of, { n: total })} />
-        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <span className="text-[13px] font-semibold text-sg-signal-soft">{[p.name && p.name !== s.kind[p.kind] ? p.name : "", now !== undefined ? leftText(p, now, t) : ""].filter(Boolean).join(" · ")}</span>
-          <h2 className="m-0 text-[24px] leading-tight font-bold">{s.kind[p.kind]}</h2>
-          <span className="text-[15px] font-semibold">{togoText(p, t) || s.completed}</span>
+    <div ref={box} className="scroll-mt-20">
+      <GlassCard as="article" className="flex flex-col rounded-[26px] p-4">
+        <h2 className="m-0">
+          <button type="button" aria-expanded={open} aria-controls={body} onClick={onToggle} className="flex w-full items-center gap-3.5 text-left">
+            <BonusRing done={done} total={total} size={66} label={fmt(s.ring, { done, total })} of={fmt(s.card.of, { n: total })} />
+            <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+              <span className="text-[20px] leading-tight font-bold">{s.kind[p.kind]}</span>
+              <span className="text-[14px] leading-snug font-semibold">{togoText(p, t) || s.completed}</span>
+              <span className="text-[13px] leading-snug font-medium text-sg-signal-soft empty:hidden">{[p.name && p.name !== s.kind[p.kind] ? p.name : "", now !== undefined ? leftText(p, now, t) : ""].filter(Boolean).join(" · ")}</span>
+            </span>
+            <IconChevronDown size={20} strokeWidth={2.2} className={`flex-none text-white/70 transition-transform ${open ? "rotate-180" : ""}`} />
+          </button>
+        </h2>
+        <div id={body} hidden={!open}>
+          {p.text && <p className="m-0 mt-3 text-[14px] text-muted">{p.text}</p>}
+          <ul className="mt-2 flex flex-col">
+            {p.steps.map((step) => <Step key={step.id} of={step} rounds={rounds} onConsent={onConsent} active={active} fresh={fresh(step.id)} onScan={onScan} onQuiz={onQuiz} onMonth={onMonth} />)}
+          </ul>
+          {active && p.steps.some((x) => x.status === "waiting") && <p className="m-0 mt-1 text-[13px] text-muted">{s.waitingWhy}</p>}
+          {blocked.map((b) => <Blocked key={b.from + b.to + b.why} of={b} steps={p.steps} />)}
+          {(p.partial || p.prize || p.badge) && (
+            <ul className="mt-3 flex flex-col gap-1.5 border-t border-divider pt-3 text-[14px]">
+              {p.partial && <PrizeLine got={done >= p.partial.need} gone={p.partial.gone}>{fmt(s.partial, { n: p.partial.need, total, prize: p.partial.gone ? fmt(s.gone, { prize: p.partial.prize }) : p.partial.prize })}</PrizeLine>}
+              {p.prize && <PrizeLine got={all} gone={p.gone}>{fmt(s.whole, { prize: p.gone ? fmt(s.gone, { prize: p.prize }) : p.prize })}</PrizeLine>}
+              {p.badge && <PrizeLine got={all}>{fmt(s.badge, { name: p.badge })}</PrizeLine>}
+            </ul>
+          )}
         </div>
-      </div>
-      {p.text && <p className="m-0 mt-3 text-[14px] text-muted">{p.text}</p>}
-      <ul className="mt-2 flex flex-col">
-        {p.steps.map((step) => <Step key={step.id} of={step} rounds={rounds} onConsent={onConsent} active={active} fresh={fresh(step.id)} onScan={onScan} onQuiz={onQuiz} onMonth={onMonth} />)}
-      </ul>
-      {active && p.steps.some((x) => x.status === "waiting") && <p className="m-0 mt-1 text-[13px] text-muted">{s.waitingWhy}</p>}
-      {blocked.map((b) => <Blocked key={b.from + b.to + b.why} of={b} steps={p.steps} />)}
-      {(p.partial || p.prize || p.badge) && (
-        <ul className="mt-3 flex flex-col gap-1.5 border-t border-divider pt-3 text-[14px]">
-          {p.partial && <PrizeLine got={done >= p.partial.need} gone={p.partial.gone}>{fmt(s.partial, { n: p.partial.need, total, prize: p.partial.gone ? fmt(s.gone, { prize: p.partial.prize }) : p.partial.prize })}</PrizeLine>}
-          {p.prize && <PrizeLine got={all} gone={p.gone}>{fmt(s.whole, { prize: p.gone ? fmt(s.gone, { prize: p.prize }) : p.prize })}</PrizeLine>}
-          {p.badge && <PrizeLine got={all}>{fmt(s.badge, { name: p.badge })}</PrizeLine>}
-        </ul>
-      )}
-    </GlassCard>
+      </GlassCard>
+    </div>
   );
 }
 /** Dagene klubben har sperret, sagt før man booker noe som ikke teller. */
@@ -256,7 +286,7 @@ const PrizeLine = ({ got, gone, children }: { got: boolean; gone?: boolean; chil
 function Step({ of: x, rounds, active, fresh, onScan, onQuiz, onMonth, onConsent }: { of: BonusStep; rounds: BonusRounds | null; active: boolean; onConsent: () => void; fresh: boolean; onScan: () => void; onQuiz: (id: string) => void; onMonth?: () => void }) {
   const club = useClub();
   const s = useT().live.bonus;
-  const Icon = ICON[x.type];
+  const Icon = STEP_ICON[x.type];
   const done = x.status === "done";
   const action = active ? stepAction(x, club, rounds) : null;
   const label = s.go[x.type];

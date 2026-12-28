@@ -2,28 +2,29 @@
 import { assetUrl } from "@/lib/assetUrl";
 
 /**
- * Clubkey-logoen (public/brand/). ETT sted å bytte den.
- *  - `farge`: på lys flate. `negativ`: på marineblått eller foto. `symbol`: bare nøkkelhullet.
+ * Logoen Clubkey × SafeGolf (public/brand/). ETT sted å bytte den.
+ *  - `farge`: på lys flate. `negativ`: på mørkegrønt eller foto. `symbol`: bare c-en med trafikklyset, på mørk flate.
  *  - `auto`: farge i lyst tema, negativ i mørkt.
+ * Er det trangt (smal telefon med merke og knapp ved siden av), krymper logoen, men aldri under 140 px, som er minste bredde.
  * Inne i en klubb er Clubkey avsenderen («Levert av Clubkey»), ikke hovedpersonen.
  */
 type Variant = "farge" | "negativ" | "symbol";
-const RATIO: Record<Variant, number> = { farge: 359.26 / 100, negativ: 359.26 / 100, symbol: 98.27 / 100 };
+const RATIO: Record<Variant, number> = { farge: 930.02 / 106.27, negativ: 930.02 / 106.27, symbol: 314 / 342 };
 const FILE: Record<Variant, string> = {
-  farge: "/brand/clubkey-horisontal-farge.svg",
-  negativ: "/brand/clubkey-horisontal-negativ.svg",
-  symbol: "/brand/clubkey-symbol-farge.svg",
+  farge: "/brand/clubkey-x-safegolf-liggende-farge.svg",
+  negativ: "/brand/clubkey-x-safegolf-liggende-negativ.svg",
+  symbol: "/brand/clubkey-symbol-negativ.svg",
 };
 
 function Img({ variant, height, className = "" }: { variant: Variant; height: number; className?: string }) {
   return (
     <img
       src={assetUrl(FILE[variant])}
-      alt="Clubkey"
+      alt="Clubkey × SafeGolf"
       width={Math.round(height * RATIO[variant])}
       height={height}
-      className={`select-none ${className}`}
-      style={{ height, width: "auto" }}
+      className={`select-none ${variant === "symbol" ? "" : "min-w-[140px]"} ${className}`}
+      style={{ width: height * RATIO[variant], height: "auto", aspectRatio: RATIO[variant], maxWidth: "100%" }}
       draggable={false}
     />
   );

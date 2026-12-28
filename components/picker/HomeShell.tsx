@@ -34,11 +34,11 @@ export function HomeShell({ title, lead, back, children }: { title: string; lead
       <div className="relative mx-auto max-w-xl px-4">
         <header style={{ paddingTop: "calc(16px + env(safe-area-inset-top))" }}>
           <div className="flex h-11 items-center justify-between gap-3">
-            <span className="flex items-center gap-3">
+            <span className="flex min-w-0 items-center gap-3">
               {/* Kom man fra klubben sin, kan man gå tilbake dit. */}
               {back ? <BackButton href={back} /> : club && <BackButton href={`/${club.slug}`} />}
               {/* På de smaleste telefonene er det ikke plass til både logoen og tilbakeknappen. */}
-              <span className={back || club ? "max-[350px]:hidden" : undefined}><ClubkeyLogo variant="negativ" height={22} /></span>
+              <span className={back || club ? "min-w-0 max-[350px]:hidden" : "min-w-0"}><ClubkeyLogo variant="negativ" height={22} /></span>
             </span>
             <span className="flex flex-none items-center gap-2">
               <DemoBadge tone="onPhoto" />

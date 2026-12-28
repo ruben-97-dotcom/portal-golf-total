@@ -1,6 +1,13 @@
 "use client";
 import qrcode from "qrcode-generator";
-import { useEffect, useMemo, useRef, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, type ComponentType, type ReactNode } from "react";
+import { IconBag, IconBalls, IconBulb, IconCalendar, IconCart, IconCoach, IconFlag, IconGroup, IconPin, IconScreen } from "@/components/ui/icons";
+import type { StepType } from "@/lib/domain/bonus";
+
+export const STEP_ICON: Record<StepType, ComponentType<{ size?: number; strokeWidth?: number }>> = {
+  baller: IconBalls, simulator: IconScreen, golfbil: IconCart, protime: IconCoach, kurs: IconGroup, kurs_protime: IconCoach,
+  butikk: IconBag, innsjekk: IconPin, quiz: IconBulb, pakker: IconCalendar, runde: IconFlag,
+};
 
 /** Ringen med «3 av 4». */
 export function BonusRing({ done, total, label, of, size = 52 }: { done: number; total: number; label: string; of: string; size?: number }) {

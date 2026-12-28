@@ -12,7 +12,7 @@ export const metadata: Metadata = {
   description: "Nøkkelen til klubben: booking, butikk, kurs og banestatus fra golfklubben din.",
   applicationName: "Clubkey",
   manifest: "/manifest.webmanifest",
-  icons: { icon: "/ikoner/ikon-192.png", apple: "/ikoner/apple-touch-icon.png" },
+  icons: { icon: [{ url: "/ikoner/favicon.svg", type: "image/svg+xml" }, { url: "/ikoner/favicon-32.png", sizes: "32x32" }], apple: "/ikoner/apple-touch-icon.png" },
   appleWebApp: homeScreen("Clubkey"),
   formatDetection: { telephone: false, date: false, address: false, email: false },
   robots: { index: false, follow: false },

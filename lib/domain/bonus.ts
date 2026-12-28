@@ -6,7 +6,7 @@
  */
 import type { ClubConfig, EpochMs } from "./types";
 
-export type BonusKind = "start" | "month" | "season";
+export type BonusKind = "start" | "month" | "campaign" | "season";
 export type StepStatus = "idle" | "going" | "waiting" | "done";
 export type StepType = "baller" | "simulator" | "golfbil" | "protime" | "kurs" | "kurs_protime" | "butikk" | "innsjekk" | "quiz" | "pakker" | "runde";
 
@@ -83,7 +83,7 @@ export interface Bonus {
   rounds: BonusRounds | null;
 }
 
-const KINDS: Record<string, BonusKind> = { start: "start", maaned: "month", sesong: "season" };
+const KINDS: Record<string, BonusKind> = { start: "start", maaned: "month", kampanje: "campaign", sesong: "season" };
 const STATUS: Record<string, StepStatus> = { ikke_startet: "idle", i_gang: "going", venter: "waiting", fullfort: "done" };
 const TYPES: readonly StepType[] = ["baller", "simulator", "golfbil", "protime", "kurs", "kurs_protime", "butikk", "innsjekk", "quiz", "pakker", "runde"];
 const DAY = /^\d{4}-\d\d-\d\d$/;
@@ -181,20 +181,26 @@ export function stepsLeft(p: BonusPackage): number {
   return p.partial && done < p.partial.need ? p.partial.need - done : total - done;
 }
 
-const ORDER: readonly BonusKind[] = ["start", "month", "season"];
-/** Bonusen på forsiden og den som vises først på siden: den første som ikke er ferdig, i rekkefølgen velkomst, måned, sesong. */
+const ORDER: readonly BonusKind[] = ["start", "month", "campaign", "season"];
+/** Bonusen på forsiden og den som vises først på siden: den første som ikke er ferdig, i rekkefølgen velkomst, måned, kampanje, sesong. */
 export function featured(b: Bonus): BonusPackage | null {
   const list = [...b.packages].sort((x, y) => ORDER.indexOf(x.kind) - ORDER.indexOf(y.kind));
   return list.find((p) => !complete(p)) ?? list[0] ?? null;
 }
-/** Kortene på forsiden: ett for hver bonus, i rekkefølgen start, måned, sesong. Den som ikke er ferdig, går foran en ferdig av samme slag. */
+/** Kortene på forsiden: ett for hver bonus, i rekkefølgen start, måned, kampanje, sesong. Den som ikke er ferdig, går foran en ferdig av samme slag. */
 export const homeBonuses = (b: Bonus): BonusPackage[] =>
   ORDER.flatMap((k) => {
     const same = b.packages.filter((p) => p.kind === k);
     const p = same.find((x) => !complete(x)) ?? same[0];
     return p ? [p] : [];
   });
-export const kindsIn = (b: Bonus): BonusKind[] => ORDER.filter((k) => b.packages.some((p) => p.kind === k));
+/** Alle bonusene på oversikten, i samme rekkefølge som kortene. */
+export const allBonuses = (b: Bonus): BonusPackage[] => ORDER.flatMap((k) => b.packages.filter((p) => p.kind === k));
+/** Hvor langt man er kommet i alt. */
+export const totalProgress = (b: Bonus) => ({ done: b.packages.reduce((n, p) => n + progress(p).done, 0), total: b.packages.reduce((n, p) => n + p.steps.length, 0) });
+/** Kortet på forsiden åpner siden med sin bonus utfoldet. */
+export const bonusHash = (k: BonusKind) => `#vis=${k}`;
+export const kindFromHash = (hash: string): BonusKind | null => ORDER.find((k) => bonusHash(k) === hash) ?? null;
 export const readyPrizes = (b: Bonus) => b.prizes.filter((p) => p.status === "ready");
 
 /** Hvor knappen på en aktivitet fører. null når det ikke er noe å trykke på: den er ferdig, eller det siste som trengs, venter alt. */

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { golfTest } from "@/config/clubs/golfTest";
 import { nb } from "@/lib/i18n/nb";
-import { blockedFor, parseCoupon, checkInCode, checkInLink, daysLeft, featured, finishedIds, homeBonuses, kindsIn, nextPrize, parseBonus, parseCheckIn, parseCheckInScreen, parseQuiz, parseQuizResult, progress, readCheckIn, stepAction, stepsLeft, type BonusStep } from "./bonus";
+import { blockedFor, parseCoupon, checkInCode, checkInLink, daysLeft, featured, finishedIds, homeBonuses, allBonuses, bonusHash, kindFromHash, nextPrize, parseBonus, parseCheckIn, parseCheckInScreen, parseQuiz, parseQuizResult, progress, readCheckIn, stepAction, stepsLeft, totalProgress, type BonusStep } from "./bonus";
 
 const maal = (o: object = {}) => ({ id: "m1", navn: "Simulator 2 ganger", beskrivelse: "", type: "simulator", antall: 2, telles: "ganger", quiz: null, premie: null, gjort: 1, status: "i_gang", ...o });
 const pakke = (o: object = {}) => ({ id: "p1", type: "maaned", navn: "Januar", beskrivelse: "", merke: "", fra: "2027-01-01", til: "2027-01-31", delkrav: 1, delpremie: "1 bøtte", hovedpremie: "1 time simulator", maal: [maal(), maal({ id: "m2", type: "innsjekk", status: "fullfort", gjort: 2 })], ...o });
@@ -71,8 +71,17 @@ describe("det som vises", () => {
     const alle = (start: object) => bonus({ pakker: [pakke({ id: "s", type: "sesong" }), pakke({ id: "m" }), pakke({ id: "v", type: "start", til: null, ...start })] });
     expect(featured(alle({}))!.id).toBe("v");
     expect(featured(alle({ maal: ferdig }))!.id).toBe("m");
-    expect(kindsIn(alle({}))).toEqual(["start", "month", "season"]);
+    expect(allBonuses(alle({})).map((p) => p.kind)).toEqual(["start", "month", "season"]);
     expect(featured(bonus({ pakker: [] }))).toBeNull();
+  });
+  it("oversikten viser alle, også to av samme slag, med kampanjen mellom måned og sesong", () => {
+    const b = bonus({ pakker: [pakke({ id: "s", type: "sesong" }), pakke({ id: "k", type: "kampanje" }), pakke({ id: "m1" }), pakke({ id: "m2" }), pakke({ id: "rar", type: "ukjent" })] });
+    expect(allBonuses(b).map((p) => p.id)).toEqual(["m1", "m2", "k", "s"]);
+    expect(totalProgress(b)).toEqual({ done: 4, total: 8 });
+  });
+  it("kortet på forsiden åpner sin egen bonus", () => {
+    for (const k of ["start", "month", "campaign", "season"] as const) expect(kindFromHash(bonusHash(k))).toBe(k);
+    for (const h of ["", "#vis=rar", "#sjekkinn=0123456789abcdef0123"]) expect(kindFromHash(h)).toBeNull();
   });
   it("animasjonen: bare det som er fullført, og premier som er klare", () => expect(finishedIds(bonus({ premier: [{ id: "a", status: "tilgjengelig" }, { id: "b", status: "brukt" }] }))).toEqual(["m2", "a"]));
 });

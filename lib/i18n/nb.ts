@@ -915,16 +915,20 @@ export const nb = {
       example: "Eksempel",
       /** Hvor mye som gjenstår til premien. */
       togo: { one: "1 igjen", some: "{n} igjen", oneTo: "1 igjen: {prize}", someTo: "{n} igjen: {prize}" },
-      tabCount: "{done} av {total}",
       /** Ett ord under hvert ikon på forsiden. */
       step: { baller: "Baller", simulator: "Simulator", golfbil: "Golfbil", protime: "Protime", kurs: "Kurs", kurs_protime: "Kurs", butikk: "Proshop", innsjekk: "Innom", quiz: "Quiz", pakker: "Måneder", runde: "Runde" },
       rowJoin: "Få bonus når du bruker klubben",
       rowOut: "Logg inn og få bonus når du bruker klubben",
       left: { last: "Siste dag", one: "1 dag igjen", some: "{n} dager igjen", none: "Ingen frist" },
       ring: "{done} av {total} fullført",
-      kind: { start: "Startbonus", month: "Månedsbonus", season: "Sesongbonus" },
-      tab: { start: "Start", month: "Måned", season: "Sesong" },
+      kind: { start: "Startbonus", month: "Månedsbonus", campaign: "Kampanjebonus", season: "Sesongbonus" },
       tabs: "Velg bonus",
+      /** Knappen under kortene på forsiden, og linja øverst på siden. */
+      all: { title: "Se alle bonusene", sub: "{done} av {total} fullført", ready: { one: "1 premie klar til bruk", some: "{n} premier klare til bruk" } },
+      show: "Vis {name}",
+      more: "+ {n} til",
+      done: "Fullført",
+      waiting: "Venter",
       whole: "Når alt er gjort: {prize}",
       partial: "Etter {n} av {total}: {prize}",
       own: "Gir {prize}",
