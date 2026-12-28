@@ -12,7 +12,7 @@ describe("svaret fra serveren", () => {
   it("er null når klubben ikke har det, og tåler rusk", () => {
     expect(parseBonus({ ok: true, aktiv: false })).toBeNull();
     expect(parseBonus(null)).toBeNull();
-    expect(parseBonus({ aktiv: true })).toEqual({ member: false, joined: false, packages: [], badges: [], prizes: [], blocked: [] });
+    expect(parseBonus({ aktiv: true })).toEqual({ member: false, joined: false, packages: [], badges: [], prizes: [], blocked: [], rounds: null });
     expect(bonus({ pakker: [null, pakke({ type: "ukjent" }), pakke({ maal: [maal({ type: "romferd" })] })] }).packages).toEqual([]);
   });
   it("viser aldri mer enn det som trengs", () => expect(bonus({ pakker: [pakke({ maal: [maal({ gjort: 9 })] })] }).packages[0]!.steps[0]!.done).toBe(2));
@@ -94,6 +94,22 @@ describe("knappen på aktiviteten", () => {
     expect(stepAction(step({ status: "waiting" }), golfTest)).toBeNull();
     expect(stepAction(step({ status: "waiting", need: 2 }), golfTest)).not.toBeNull();
   });
+  it("runder krever et eget ja først", () => {
+    const r = bonus({ runder: { versjon: 1, samtykke: false, liste: [{ id: "r", dag: "2027-05-01", time: 6, hull: 9, bane: null }, { dag: "tull" }] } }).rounds!;
+    expect(r).toEqual({ version: 1, consent: false, list: [{ id: "r", day: "2027-05-01", hour: 6, holes: 9, course: "" }] });
+    const runde = step({ type: "runde" });
+    expect([stepAction(runde, golfTest, r), stepAction(runde, golfTest, { ...r, consent: true }), stepAction(runde, golfTest)]).toEqual([{ go: "consent" }, null, null]);
+    expect([bonus().rounds, bonus({ runder: null }).rounds]).toEqual([null, null]);
+  });
+  it("samtykketeksten er ordrett den som er avtalt. Endres den, må versjonen i databasen opp", () => {
+    const c = nb.live.bonus.rounds.consent;
+    expect([c.title, c.text, c.yes, c.no]).toEqual([
+      "Vil du være med på utfordringer?",
+      "Når du starter en runde, bruker vi posisjonen din til å se hvilke hull du har spilt. Ruten blir på telefonen din. Vi lagrer bane, dato, omtrentlig starttid og antall hull. Klubben ser bare hvor mange som har fullført, ikke hvem. Du kan slå det av når som helst.",
+      "Bli med",
+      "Ikke nå",
+    ]);
+  });
   it("finnes ikke når klubben ikke har tjenesten", () => expect(stepAction(step({}), { ...golfTest, features: { ...golfTest.features, modules: { ...golfTest.features.modules, simulator: false } } })).toBeNull());
 });
 
@@ -124,7 +140,8 @@ it("quizen: fasiten er aldri med i spørsmålene", () => {
 });
 
 it("medlemmene ser aldri ordet «mål»: det er en bonus, ikke noe man må", () => {
-  const text = JSON.stringify([nb.live.bonus, nb.checkIn]);
+  // Samtykket har en tekst som er avtalt ordrett, og er det eneste unntaket.
+  const text = JSON.stringify([nb.live.bonus, nb.checkIn]).replace(nb.live.bonus.rounds.consent.title, "");
   expect(text).not.toMatch(/(^|[^a-zæøå])mål/i);
   expect(text).not.toMatch(/oppdrag|utfordring|\bmå du\b|du må/i);
 });

@@ -222,6 +222,12 @@ export interface BonusService {
   join(portalSlug: string): Promise<void>;
   /** Sletter framgangen. Premier man har fått, beholdes. */
   leave(portalSlug: string): Promise<void>;
+  /** Det egne samtykket til runder, for teksten man så. */
+  consent(portalSlug: string, version: number): Promise<void>;
+  /** Trekker samtykket og sletter rundene. Premier beholdes. */
+  withdraw(portalSlug: string): Promise<void>;
+  /** Én runde, eller alle. */
+  deleteRounds(portalSlug: string, id?: string): Promise<void>;
   checkIn(portalSlug: string, code: string): Promise<CheckIn>;
   /** Koden på en kupong. Den byttes hvert halve minutt, så hent den på nytt mens den vises. */
   coupon(portalSlug: string, id: string): Promise<Coupon>;

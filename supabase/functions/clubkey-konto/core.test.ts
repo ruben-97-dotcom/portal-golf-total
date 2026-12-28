@@ -168,6 +168,13 @@ describe("klubbonus", () => {
     expect(calls).toEqual([]);
   });
   it("kupong", () => expect(bonusData("kupong", { kupong: ID, konto: "en-annen" })).toEqual({ kupong: ID }));
+  it("samtykke og runder: bare det serveren skal ha", () => {
+    expect([bonusData("samtykke", { versjon: 1, navn: "Kari" }), bonusData("samtykke", {}), bonusData("trekk_samtykke", { a: 1 })]).toEqual([{ versjon: 1 }, null, {}]);
+    expect([bonusData("slett_runder", {}), bonusData("slett_runder", { id: ID }), bonusData("slett_runder", { id: "alle" })]).toEqual([{}, { id: ID }, null]);
+    const runde = { bane: ID, dag: "2027-05-01", time: 6, hull: 9 };
+    expect(bonusData("runde", { ...runde, rute: [[59, 5]], ferdig: "08:12", hulltider: [12, 14] })).toEqual(runde);
+    expect([{ time: 6.5 }, { time: 24 }, { hull: 19 }, { dag: "2027-05-01T06:12" }, { bane: "x" }].map((o) => bonusData("runde", { ...runde, ...o }))).toEqual([null, null, null, null, null]);
+  });
   it("quizsvar", () => expect(bonusData("svar", { quiz: ID.toUpperCase(), svar: [0, 2] })).toEqual({ quiz: ID, svar: [0, 2] }));
 });
 

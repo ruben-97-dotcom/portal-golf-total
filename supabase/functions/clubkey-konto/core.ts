@@ -83,7 +83,14 @@ export function clubNumbers(v: unknown): Record<string, Record<string, number>> 
 export function bonusData(handling: unknown, raw: unknown): object | null {
   const p = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
   const quiz = text(p.quiz).toLowerCase();
-  if (handling === "hent" || handling === "bli_med" || handling === "meld_av") return {};
+  if (handling === "hent" || handling === "bli_med" || handling === "meld_av" || handling === "trekk_samtykke") return {};
+  if (handling === "samtykke") return Number.isInteger(p.versjon) ? { versjon: p.versjon } : null;
+  if (handling === "slett_runder") return p.id === undefined ? {} : UUID.test(text(p.id)) ? { id: p.id } : null;
+  // Bare bane, dato, starttid i hel time og antall hull. Alt annet appen måtte sende, blir borte her.
+  if (handling === "runde") {
+    const whole = (v: unknown, from: number, to: number) => Number.isInteger(v) && (v as number) >= from && (v as number) <= to;
+    return UUID.test(text(p.bane)) && /^\d{4}-\d\d-\d\d$/.test(text(p.dag)) && whole(p.time, 0, 23) && whole(p.hull, 1, 18) ? { bane: p.bane, dag: p.dag, time: p.time, hull: p.hull } : null;
+  }
   if (handling === "innsjekk") return /^[0-9a-f]{20}$/.test(text(p.kode)) ? { kode: p.kode } : null;
   if (handling === "kupong") return UUID.test(text(p.kupong)) ? { kupong: p.kupong } : null;
   if (!UUID.test(quiz)) return null;

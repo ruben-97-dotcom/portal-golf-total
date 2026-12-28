@@ -83,19 +83,27 @@ export class SyntriqBonusService implements BonusService {
       if (this.cache.get(slug)?.value.state !== "ready") this.put(slug, { state: "error" });
     });
   }
-  private async change(slug: string, action: "hent" | "bli_med" | "meld_av") {
+  private async change(slug: string, action: "hent" | "bli_med" | "meld_av" | "samtykke" | "trekk_samtykke" | "slett_runder", data?: object) {
     // Et gammelt svar, eller svaret til en som har logget ut, skal aldri skrive over noe nyere.
     const [run, who] = [(this.runs.get(slug) ?? 0) + 1, this.account.sessionId()];
     this.runs.set(slug, run);
-    const raw = await this.account.bonus(slug, action);
+    const raw = await this.account.bonus(slug, action, data);
     if (this.runs.get(slug) !== run || this.account.sessionId() !== who) return;
     const r = raw as { ok?: boolean } | null;
     if (r?.ok !== true) throw new PortalUnavailable("bonus");
-    const data = parseBonus(r);
-    this.put(slug, data ? { state: "ready", data } : OFF);
+    const got = parseBonus(r);
+    this.put(slug, got ? { state: "ready", data: got } : OFF);
   }
   join = (slug: string) => this.change(slug, "bli_med");
   leave = (slug: string) => this.change(slug, "meld_av");
+  consent = async (slug: string, version: number) => {
+    await this.change(slug, "samtykke", { versjon: version });
+    // Er teksten blitt en annen i mellomtiden, er det ikke registrert noe ja.
+    const now = this.cache.get(slug)?.value;
+    if (now?.state !== "ready" || !now.data.rounds?.consent) throw new PortalUnavailable("samtykke");
+  };
+  withdraw = (slug: string) => this.change(slug, "trekk_samtykke");
+  deleteRounds = (slug: string, id?: string) => this.change(slug, "slett_runder", id ? { id } : {});
 
   async checkIn(slug: string, code: string): Promise<CheckIn> {
     const r = parseCheckIn(await this.account.bonus(slug, "innsjekk", { kode: code }));

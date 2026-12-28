@@ -63,6 +63,13 @@ export interface BlockedDays {
   /** null = alt. */
   types: readonly StepType[] | null;
 }
+/** Golfrundene, som krever et eget ja. Klubben ser dem aldri. */
+export interface BonusRounds {
+  /** Teksten man svarer på. Endres den, må man svare på nytt. */
+  version: number;
+  consent: boolean;
+  list: readonly { id: string; day: string; hour: number; holes: number; course: string }[];
+}
 export interface Bonus {
   /** Klubben har bekreftet medlemskapet. */
   member: boolean;
@@ -72,6 +79,8 @@ export interface Bonus {
   badges: readonly string[];
   prizes: readonly BonusPrize[];
   blocked: readonly BlockedDays[];
+  /** null når klubben ikke har utfordringer med runder. */
+  rounds: BonusRounds | null;
 }
 
 const KINDS: Record<string, BonusKind> = { start: "start", maaned: "month", sesong: "season" };
@@ -88,6 +97,16 @@ const clock = (v: unknown) => /^\d\d:\d\d/.exec(str(v))?.[0] ?? null;
 const at = (v: unknown): EpochMs | null => {
   const t = Date.parse(str(v));
   return Number.isNaN(t) ? null : t;
+};
+
+const roundsOf = (v: unknown): BonusRounds | null => {
+  const r = v as Raw | null;
+  if (!r || typeof r !== "object" || num(r.versjon) < 1) return null;
+  return {
+    version: num(r.versjon),
+    consent: r.samtykke === true,
+    list: rows(r.liste).flatMap((x) => (DAY.test(str(x.dag)) ? [{ id: str(x.id), day: str(x.dag), hour: num(x.time), holes: num(x.hull), course: str(x.bane) }] : [])),
+  };
 };
 
 /** null når klubben ikke har Klubbonus. */
@@ -114,6 +133,7 @@ export function parseBonus(raw: unknown): Bonus | null {
       const types = Array.isArray(b.typer) ? TYPES.filter((t) => (b.typer as unknown[]).includes(t)) : null;
       return DAY.test(from) && DAY.test(to) ? [{ from, to, why: str(b.grunn), types }] : [];
     }),
+    rounds: roundsOf(r.runder),
     prizes: rows(r.premier).map((p) => ({
       id: str(p.id),
       name: str(p.navn),
@@ -178,8 +198,8 @@ export const kindsIn = (b: Bonus): BonusKind[] => ORDER.filter((k) => b.packages
 export const readyPrizes = (b: Bonus) => b.prizes.filter((p) => p.status === "ready");
 
 /** Hvor knappen på en aktivitet fører. null når det ikke er noe å trykke på: den er ferdig, eller det siste som trengs, venter alt. */
-export type StepAction = { go: "link"; href: string } | { go: "scan" } | { go: "quiz"; quiz: string } | { go: "month" };
-export function stepAction(s: BonusStep, club: ClubConfig): StepAction | null {
+export type StepAction = { go: "link"; href: string } | { go: "scan" } | { go: "quiz"; quiz: string } | { go: "month" } | { go: "consent" };
+export function stepAction(s: BonusStep, club: ClubConfig, rounds: BonusRounds | null = null): StepAction | null {
   if (s.status === "done" || (s.status === "waiting" && s.need - s.done <= 1)) return null;
   const root = `/${club.slug}`;
   const m = club.features.modules;
@@ -203,6 +223,9 @@ export function stepAction(s: BonusStep, club: ClubConfig): StepAction | null {
       return s.quiz ? { go: "quiz", quiz: s.quiz } : null;
     case "pakker":
       return { go: "month" };
+    // Har man sagt ja, er det ikke noe mer å gjøre her.
+    case "runde":
+      return rounds && !rounds.consent ? { go: "consent" } : null;
     default:
       return null;
   }

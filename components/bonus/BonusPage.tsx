@@ -8,7 +8,7 @@ import { GlassCard } from "@/components/ui/GlassCard";
 import { IconBag, IconBalls, IconBulb, IconCalendar, IconCart, IconCheck, IconClock, IconCoach, IconFlag, IconGift, IconGroup, IconPin, IconScreen } from "@/components/ui/icons";
 import { PillButton, PillLink } from "@/components/ui/PillButton";
 import { SectionHeader } from "@/components/ui/SectionHeader";
-import { blockedFor, checkInCode, featured, homeBonuses, isCoupon, kindsIn, progress, stepAction, type Bonus, type BonusKind, type BonusPackage, type BonusPrize, type BlockedDays, type BonusStep, type StepType } from "@/lib/domain/bonus";
+import { blockedFor, checkInCode, featured, homeBonuses, isCoupon, kindsIn, progress, stepAction, type Bonus, type BonusKind, type BonusPackage, type BonusPrize, type BonusRounds, type BlockedDays, type BonusStep, type StepType } from "@/lib/domain/bonus";
 import { capitalize, formatLongDate } from "@/lib/format";
 import { useAccount, useBonus, useNow } from "@/lib/hooks/useServices";
 import { useSeenBonus } from "@/lib/hooks/useSeenBonus";
@@ -21,6 +21,7 @@ import { CheckInScanner } from "./CheckInScanner";
 import { CouponOverlay } from "./CouponOverlay";
 import { BonusRing } from "./parts";
 import { QuizOverlay } from "./QuizOverlay";
+import { MyRounds, RoundsConsent } from "./Rounds";
 
 const ICON: Record<StepType, ComponentType<{ size?: number; strokeWidth?: number }>> = { baller: IconBalls, simulator: IconScreen, golfbil: IconCart, protime: IconCoach, kurs: IconGroup, kurs_protime: IconCoach, butikk: IconBag, innsjekk: IconPin, quiz: IconBulb, pakker: IconCalendar, runde: IconFlag };
 
@@ -96,6 +97,7 @@ function Ready({ bonus, onScan }: { bonus: Bonus; onScan: () => void }) {
   const kinds = kindsIn(bonus);
   const [picked, setPicked] = useState<BonusKind | null>(null);
   const [quiz, setQuiz] = useState<string | null>(null);
+  const [consent, setConsent] = useState(false);
   const fresh = useSeenBonus(club.slug, bonus.joined ? bonus : null);
   const kind = picked && kinds.includes(picked) ? picked : featured(bonus)?.kind;
   const news = bonus.prizes.filter((p) => p.status === "ready" && fresh(p.id));
@@ -129,7 +131,7 @@ function Ready({ bonus, onScan }: { bonus: Bonus; onScan: () => void }) {
       )}
       {bonus.packages.length === 0 && <Note>{s.nothing}</Note>}
       {bonus.packages.filter((p) => p.kind === kind).map((p) => (
-        <Package key={p.id} of={p} blocked={blockedFor(p, bonus)} active={playing} fresh={fresh} onScan={onScan} onQuiz={setQuiz} onMonth={kinds.includes("month") ? () => (setPicked("month"), window.scrollTo({ top: 0 })) : undefined} />
+        <Package key={p.id} of={p} blocked={blockedFor(p, bonus)} rounds={bonus.rounds} active={playing} fresh={fresh} onScan={onScan} onConsent={() => setConsent(true)} onQuiz={setQuiz} onMonth={kinds.includes("month") ? () => (setPicked("month"), window.scrollTo({ top: 0 })) : undefined} />
       ))}
       {(playing || bonus.prizes.length > 0) && <Prizes list={bonus.prizes} />}
       {bonus.badges.length > 0 && (
@@ -140,7 +142,9 @@ function Ready({ bonus, onScan }: { bonus: Bonus; onScan: () => void }) {
           </ul>
         </>
       )}
+      {playing && bonus.rounds?.consent && <MyRounds of={bonus.rounds} />}
       {playing && <Leave />}
+      {consent && bonus.rounds && <RoundsConsent version={bonus.rounds.version} onClose={() => setConsent(false)} />}
       {quiz && <QuizOverlay id={quiz} onClose={() => setQuiz(null)} />}
     </>
   );
@@ -194,7 +198,7 @@ function Leave() {
   );
 }
 
-function Package({ of: p, blocked, active, fresh, onScan, onQuiz, onMonth }: { of: BonusPackage; blocked: readonly BlockedDays[]; active: boolean; fresh: (id: string) => boolean; onScan: () => void; onQuiz: (id: string) => void; onMonth?: () => void }) {
+function Package({ of: p, blocked, rounds, active, fresh, onScan, onQuiz, onMonth, onConsent }: { of: BonusPackage; blocked: readonly BlockedDays[]; rounds: BonusRounds | null; active: boolean; fresh: (id: string) => boolean; onScan: () => void; onConsent: () => void; onQuiz: (id: string) => void; onMonth?: () => void }) {
   const t = useT();
   const s = t.live.bonus;
   const now = useNow();
@@ -212,7 +216,7 @@ function Package({ of: p, blocked, active, fresh, onScan, onQuiz, onMonth }: { o
       </div>
       {p.text && <p className="m-0 mt-3 text-[14px] text-muted">{p.text}</p>}
       <ul className="mt-2 flex flex-col">
-        {p.steps.map((step) => <Step key={step.id} of={step} active={active} fresh={fresh(step.id)} onScan={onScan} onQuiz={onQuiz} onMonth={onMonth} />)}
+        {p.steps.map((step) => <Step key={step.id} of={step} rounds={rounds} onConsent={onConsent} active={active} fresh={fresh(step.id)} onScan={onScan} onQuiz={onQuiz} onMonth={onMonth} />)}
       </ul>
       {active && p.steps.some((x) => x.status === "waiting") && <p className="m-0 mt-1 text-[13px] text-muted">{s.waitingWhy}</p>}
       {blocked.map((b) => <Blocked key={b.from + b.to + b.why} of={b} steps={p.steps} />)}
@@ -249,15 +253,15 @@ const PrizeLine = ({ got, gone, children }: { got: boolean; gone?: boolean; chil
   </li>
 );
 
-function Step({ of: x, active, fresh, onScan, onQuiz, onMonth }: { of: BonusStep; active: boolean; fresh: boolean; onScan: () => void; onQuiz: (id: string) => void; onMonth?: () => void }) {
+function Step({ of: x, rounds, active, fresh, onScan, onQuiz, onMonth, onConsent }: { of: BonusStep; rounds: BonusRounds | null; active: boolean; onConsent: () => void; fresh: boolean; onScan: () => void; onQuiz: (id: string) => void; onMonth?: () => void }) {
   const club = useClub();
   const s = useT().live.bonus;
   const Icon = ICON[x.type];
   const done = x.status === "done";
-  const action = active ? stepAction(x, club) : null;
+  const action = active ? stepAction(x, club, rounds) : null;
   const label = s.go[x.type];
   const aria = fmt(s.goLabel, { action: label, name: x.name });
-  const click = action?.go === "scan" ? onScan : action?.go === "quiz" ? () => onQuiz(action.quiz) : action?.go === "month" ? onMonth : undefined;
+  const click = action?.go === "scan" ? onScan : action?.go === "quiz" ? () => onQuiz(action.quiz) : action?.go === "month" ? onMonth : action?.go === "consent" ? onConsent : undefined;
   const status = [s.status[x.status], x.need > 1 && !done ? fmt(s.count, { done: x.done, need: x.need }) : ""].filter(Boolean).join(" · ");
   return (
     <li className="flex min-h-[66px] items-center gap-3 border-b border-divider py-2.5 last:border-b-0">

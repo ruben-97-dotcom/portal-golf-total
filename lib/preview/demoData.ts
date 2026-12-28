@@ -398,6 +398,7 @@ export function demoBonus(now: EpochMs): Bonus {
     badges: [],
     prizes: [],
     blocked: [],
+    rounds: null,
     packages: [
       pack("start", null, "Gratis time i simulatoren", [step("s1", "innsjekk", 1, 1), step("s2", "baller", 1, 1), step("s3", "quiz", 1, 0), step("s4", "protime", 1, 0)]),
       pack("month", iso(day.getFullYear(), day.getMonth() + 1, 0), "2 bøtter baller", [step("m1", "baller", 3, 3), step("m2", "innsjekk", 4, 4), step("m3", "simulator", 1, 1), step("m4", "butikk", 1, 0)]),
