@@ -648,7 +648,7 @@ export class CourseScene {
     this.snap ||= snap;
   }
 
-  /** Hvem som spiller: jente, gutt eller annet. */
+  /** Hvem som spiller: mann, kvinne eller annet. */
   setFigure(id: FigureId) {
     if (id === this.figure) return;
     this.figure = id;
