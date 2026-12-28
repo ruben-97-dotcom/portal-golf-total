@@ -8,7 +8,7 @@ import { MODULE_ICON, moduleHref } from "@/components/club/moduleLinks";
 import { PageHeader } from "@/components/club/PageHeader";
 import { Screen } from "@/components/club/Screen";
 import { ClubPhoto } from "@/components/ui/ClubPhoto";
-import { IconArrowUpRight, IconChevronRight, IconLock } from "@/components/ui/icons";
+import { IconChevronRight, IconLock } from "@/components/ui/icons";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { addDays } from "@/lib/domain/booking";
 import { isoDate, osloTime, parseClock, startOptions, type TimeKind } from "@/lib/domain/portal";
@@ -330,15 +330,15 @@ export function LiveBookIndex() {
       <PageHeader title={t.live.bookTitle} sub={t.live.bookSub} />
       <main className="flex flex-col gap-2.5 px-4">
         {/* Testkundene først. De andre klubbene får den når de har sagt ja. */}
-        {club.test && club.golfboxUrl && (
+        {club.test && (
           <>
-            <GolfBoxLink href={club.golfboxUrl} className="glass flex items-center gap-3 rounded-[22px] py-2 pr-2.5 pl-2 transition active:scale-[0.99]">
+            <GolfBoxLink className="glass flex items-center gap-3 rounded-[22px] py-2 pr-2.5 pl-2 transition active:scale-[0.99]">
               <ClubPhoto src={club.images.startid} icon={MODULE_ICON.startid} className="h-14 w-14 flex-none rounded-[16px]" iconSize={22} />
               <span className="flex min-w-0 flex-1 flex-col">
                 <b className="text-[15px] font-semibold">{t.home.teeTime.title}</b>
                 <span className="text-[12px] text-muted">{t.home.teeTime.lead}</span>
               </span>
-              <IconArrowUpRight size={18} className="flex-none text-white/50" />
+              <IconChevronRight size={16} className="flex-none text-white/50" />
             </GolfBoxLink>
             <p className="m-0 mb-1.5 flex gap-1.5 px-2 text-[12px] leading-snug text-muted">
               <IconLock size={14} className="mt-px flex-none" />

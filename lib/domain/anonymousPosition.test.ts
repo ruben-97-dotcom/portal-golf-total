@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
+import { GOLFBOX, golfBoxTarget } from "@/lib/golfbox";
 import { createRpc, type Rpc } from "@/lib/services/real/syntriqClient";
 import { SyntriqSafeGolfService, type PositionSource } from "@/lib/services/real/syntriqSafeGolf";
 import { clubhouseVisits } from "./shop";
@@ -129,11 +130,15 @@ describe("SafeGolf-posisjonen er anonym", () => {
     expect(code("lib/shopReturn.ts")).not.toMatch(/visit|afterHole/i);
   });
 
-  it("GolfBox åpnes i telefonens eget vindu, uten noe fra Clubkey", () => {
-    const src = readFileSync(join(process.cwd(), "components/live/GolfBoxLink.tsx"), "utf8");
-    expect(src).toContain('rel="noopener noreferrer"');
-    expect(src).toContain('target="_blank"');
-    expect(src.replace(/\/\*[\s\S]*?\*\//g, "")).not.toMatch(/iframe|useAccount|getServices|session|localStorage|cookie|password|fetch\(|addListener/i);
+  it("innloggingen til GolfBox går rett dit, og appen leser eller lagrer den aldri", () => {
+    const src = readFileSync(join(process.cwd(), "components/live/GolfBoxLink.tsx"), "utf8").replace(/\/\*[\s\S]*?\*\/|\/\/ .*$/gm, "");
+    expect(src).toContain("action={GOLFBOX.login}");
+    expect(new URL(GOLFBOX.login).origin).toBe("https://www.golfbox.no");
+    expect(src).not.toMatch(/iframe|useAccount|getServices|sessionStorage|localStorage|cookie|fetch\(|FormData|onChange|onInput|onKey|\.value|defaultValue|console\.|<script/i);
+    expect(src).not.toMatch(/preventDefault|golfforbundet/);
+    expect(golfBoxTarget({ installed: true, framed: false })).toBe("_self");
+    expect(golfBoxTarget({ installed: false, framed: false })).toBe("_blank");
+    expect(golfBoxTarget({ installed: true, framed: true })).toBe("_blank");
   });
 
   it("slagsimulatoren leser posisjonen selv, og kjenner verken delingen, kontoen eller en server", () => {
