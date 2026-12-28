@@ -5,7 +5,7 @@ import { BackButton } from "@/components/ui/BackButton";
 import { useClub } from "@/components/club/ClubContext";
 import { IconLock } from "@/components/ui/icons";
 import { luminance } from "@/lib/domain/color";
-import { abilitiesMessage, edgeMessage, numbersMessage, parseSafeGolfMessage, safeGolfUrl, settingsMessage, sharingMessage, statusMessage } from "@/lib/domain/safegolfBridge";
+import { abilitiesMessage, edgeMessage, numbersMessage, parseSafeGolfMessage, roundMessage, safeGolfUrl, settingsMessage, sharingMessage, statusMessage } from "@/lib/domain/safegolfBridge";
 import { useSharing } from "@/lib/hooks/useServices";
 import { scratchFromSafeGolf } from "@/lib/hooks/usePlayedCourses";
 import { useTrackman } from "@/lib/hooks/useTrackman";
@@ -36,7 +36,10 @@ export function SafeGolfEmbed({ app, startHole, covered, onNumbers, onShop, onSi
   const state = useSharing();
   const frame = useRef<HTMLIFrameElement>(null);
   const [src] = useState(() => safeGolfUrl(app, startHole));
-  const [info, setInfo] = useState(false);
+  // «round»: arket kom fra «Start runden», og SafeGolf venter på svar.
+  const [info, setInfo] = useState<false | "share" | "round">(false);
+  // Har SafeGolf egen «Start runden»? Null til den har svart.
+  const [round, setRound] = useState<boolean | null>(null);
   const [bar, setBar] = useState(false);
   // Feltet bak klokka: bildet går helt opp, og der telefonen ikke lar det, får feltet fargen øverst i bildet.
   const [edge, setEdge] = useState<string | null>(null);
@@ -60,15 +63,16 @@ export function SafeGolfEmbed({ app, startHole, covered, onNumbers, onShop, onSi
     getServices().preferences.setShareChoice(true);
     void getServices().safegolf.start(slug);
   }, [slug]);
-  // Har man sagt ja før, starter delingen av seg selv. Har man ikke svart, spør vi når banen vises.
+  const answer = useCallback((a: Parameters<typeof roundMessage>[0]) => frame.current?.contentWindow?.postMessage(roundMessage(a), origin), [origin]);
+  // Klubber med «Start runden» deler og spør først da. Hos de andre: har man sagt ja før, starter delingen av seg selv, og har man ikke svart, spør vi når banen vises.
   useEffect(() => {
-    if (getServices().preferences.getShareChoice() === true && getServices().safegolf.snapshot() === "off") void getServices().safegolf.start(slug);
-  }, [slug]);
+    if (round === false && getServices().preferences.getShareChoice() === true && getServices().safegolf.snapshot() === "off") void getServices().safegolf.start(slug);
+  }, [slug, round]);
   useEffect(() => {
-    if (covered || asked || getServices().preferences.getShareChoice() !== null) return;
+    if (round !== false || covered || asked || getServices().preferences.getShareChoice() !== null) return;
     asked = true;
-    if (getServices().safegolf.snapshot() === "off") setInfo(true);
-  }, [covered]);
+    if (getServices().safegolf.snapshot() === "off") setInfo("share");
+  }, [covered, round]);
   const tellEdge = useCallback(() => frame.current?.contentWindow?.postMessage(edgeMessage(notch.current?.offsetHeight ?? 0, foot.current?.offsetHeight ?? 0), origin), [origin]);
   useEffect(() => {
     const watch = new ResizeObserver(tellEdge);
@@ -78,7 +82,11 @@ export function SafeGolfEmbed({ app, startHole, covered, onNumbers, onShop, onSi
   }, [tellEdge]);
   const answered = useRef(false);
   useEffect(() => {
-    const id = setTimeout(() => !answered.current && setBar(true), HELLO_WAIT_MS);
+    const id = setTimeout(() => {
+      if (answered.current) return;
+      setBar(true);
+      setRound(false);
+    }, HELLO_WAIT_MS);
     return () => clearTimeout(id);
   }, []);
   useEffect(() => {
@@ -88,6 +96,7 @@ export function SafeGolfEmbed({ app, startHole, covered, onNumbers, onShop, onSi
       if (m?.type === "hello") {
         answered.current = true;
         setBar(!m.settings);
+        setRound(m.round);
         setUnder(m.edge);
         setBelow(m.bottom);
         if (m.edge) tellEdge();
@@ -98,7 +107,14 @@ export function SafeGolfEmbed({ app, startHole, covered, onNumbers, onShop, onSi
         frame.current.contentWindow!.postMessage(settingsMessage(getServices().preferences.getSafeGolfSettings()), origin);
       }
       if (m?.type === "edge") setEdge(m.color);
-      if (m?.type === "share") setInfo(true);
+      if (m?.type === "share") setInfo("share");
+      if (m?.type === "start") {
+        const sharing = getServices().safegolf.snapshot() !== "off";
+        const yes = getServices().preferences.getShareChoice() === true;
+        if (yes && !sharing) void getServices().safegolf.start(slug);
+        if (!m.resume) yes || sharing ? answer("shared") : setInfo("round");
+      }
+      if (m?.type === "end") void getServices().safegolf.stop();
       if (m?.type === "stop") {
         getServices().preferences.setShareChoice(false);
         void getServices().safegolf.stop();
@@ -113,7 +129,7 @@ export function SafeGolfEmbed({ app, startHole, covered, onNumbers, onShop, onSi
     };
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);
-  }, [origin, tell, tellState, tellNumbers, tellEdge, router, club.slug, club.courseId, club.course3d, onNumbers, onShop, onSimulate]);
+  }, [origin, slug, answer, tell, tellState, tellNumbers, tellEdge, router, club.slug, club.courseId, club.course3d, onNumbers, onShop, onSimulate]);
 
   return (
     <div inert={covered} className="absolute inset-0 flex flex-col font-sora text-sg-text">
@@ -122,14 +138,14 @@ export function SafeGolfEmbed({ app, startHole, covered, onNumbers, onShop, onSi
       {!bar && edge && luminance(edge) > 0.4 && <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 bg-linear-to-b from-black/55 to-transparent" style={{ height: "env(safe-area-inset-top)" }} />}
       {bar && <header className="flex items-center gap-2 bg-sg-green px-3 py-1.5" style={{ paddingTop: "calc(6px + var(--top))" }}>
         <BackButton href={`/${club.slug}`} />
-        <button type="button" onClick={() => setInfo(true)} className="flex min-h-11 flex-1 items-center gap-2 text-left text-[13px] leading-tight font-semibold">
+        <button type="button" onClick={() => setInfo("share")} className="flex min-h-11 flex-1 items-center gap-2 text-left text-[13px] leading-tight font-semibold">
           <span aria-hidden className={`h-2.5 w-2.5 flex-none rounded-full ${state === "on" ? "bg-sg-signal" : active || state === "denied" ? "bg-caution" : "bg-white/30"}`} />
           <span role="status">{s.short[state]}</span>
         </button>
         <button
           type="button"
           onClick={() => {
-            if (!active) return setInfo(true);
+            if (!active) return setInfo("share");
             getServices().preferences.setShareChoice(false);
             void getServices().safegolf.stop();
           }}
@@ -140,12 +156,24 @@ export function SafeGolfEmbed({ app, startHole, covered, onNumbers, onShop, onSi
       </header>}
       <iframe ref={frame} src={src} title={s.frameTitle} allow="geolocation; fullscreen; autoplay; screen-wake-lock" className="block w-full flex-1 border-0" />
       <div ref={foot} aria-hidden className={`flex-none bg-sg-paper-card ${below ? "invisible absolute" : ""}`} style={{ height: "var(--bottom)" }} />
-      {info && <SharingInfo active={active} onClose={() => setInfo(false)} onStart={start} text={s.states[state]} />}
+      {info && (
+        <SharingInfo
+          active={active}
+          round={info === "round"}
+          onAnswer={(a) => {
+            if (a === "shared") start();
+            if (info === "round") answer(a);
+            setInfo(false);
+          }}
+          text={s.states[state]}
+        />
+      )}
     </div>
   );
 }
 
-function SharingInfo({ active, text, onStart, onClose }: { active: boolean; text: string; onStart: () => void; onClose: () => void }) {
+function SharingInfo({ active, round, text, onAnswer }: { active: boolean; /** Kom fra «Start runden»: man kan også starte uten å dele. */ round: boolean; text: string; onAnswer: (a: Parameters<typeof roundMessage>[0]) => void }) {
+  const onClose = () => onAnswer("cancelled");
   const s = useT().live.safegolf;
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => box.current?.focus(), []);
@@ -158,7 +186,7 @@ function SharingInfo({ active, text, onStart, onClose }: { active: boolean; text
         aria-labelledby="deling"
         tabIndex={-1}
         onKeyDown={(e) => e.key === "Escape" && onClose()}
-        className="flex max-h-[88dvh] w-full max-w-xl flex-col gap-3 overflow-y-auto rounded-t-[26px] sg-paper p-5"
+        className={`flex max-h-[88dvh] w-full max-w-xl flex-col gap-3 overflow-y-auto rounded-t-[26px] p-5 ${round ? "bg-[#121d16] font-sans text-white" : "sg-paper"}`}
         style={{ outline: "none", paddingBottom: "calc(20px + var(--bottom))" }}
       >
         <h2 id="deling" className="m-0 flex items-center gap-2 text-[20px] font-bold">
@@ -171,21 +199,18 @@ function SharingInfo({ active, text, onStart, onClose }: { active: boolean; text
             <li key={p}>{p}</li>
           ))}
         </ul>
-        {!active && <p className="m-0 text-[13px] font-semibold">{s.remembered}</p>}
+        {!active && <p className="m-0 text-[13px] font-semibold">{round ? s.rememberedRound : s.remembered}</p>}
         {!active && (
           <button
             type="button"
-            onClick={() => {
-              onStart();
-              onClose();
-            }}
+            onClick={() => onAnswer("shared")}
             className="min-h-[54px] rounded-full bg-sg-signal px-5 text-[16px] font-bold text-sg-green-deep"
           >
             {s.start}
           </button>
         )}
-        <button type="button" onClick={onClose} className="min-h-[50px] rounded-full bg-glass-soft px-5 text-[15px] font-semibold">
-          {active ? s.close : s.notNow}
+        <button type="button" onClick={round ? () => onAnswer("without") : onClose} className="min-h-[50px] rounded-full bg-glass-soft px-5 text-[15px] font-semibold">
+          {active ? s.close : round ? s.withoutSharing : s.notNow}
         </button>
       </div>
     </div>

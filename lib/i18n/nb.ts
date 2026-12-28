@@ -1623,6 +1623,8 @@ export const nb = {
       startShort: "Del",
       stopShort: "Stopp",
       notNow: "Ikke nå",
+      withoutSharing: "Start uten å dele",
+      rememberedRound: "Neste gang du starter en runde, deles posisjonen av seg selv. Du slår den av under Innstillinger på hullet.",
       remembered: "Neste gang du åpner SafeGolf, starter delingen av seg selv. Du slår den av under Innstillinger på hullet.",
       close: "Lukk",
       frameTitle: "SafeGolf",
