@@ -24,7 +24,7 @@ const CLUBS = [{}, { wood: true }, { putt: true, size: 0.4 }] as const;
 
 describe("spilleren i banespillet", () => {
   it("husker et kjent valg, og velger den nøytrale ellers", () => {
-    expect(FIGURES.map(readFigure)).toEqual(["woman", "man", "other"]);
+    expect(FIGURES.map(readFigure)).toEqual(["man", "woman", "other"]);
     for (const v of [null, "", "x", 1]) expect(readFigure(v)).toBe("other");
   });
 
