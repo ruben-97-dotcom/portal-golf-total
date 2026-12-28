@@ -6,6 +6,8 @@ import type { CartState } from "@/lib/domain/course/cart";
 import { isWet, type Conditions } from "@/lib/domain/course/conditions";
 import { alongLine, bearing, distance, lineLength, move, pointOn, TREE_ART, wrapAngle, type Course, type Point, type Vec3 } from "@/lib/domain/course/course";
 import type { GridLine } from "@/lib/domain/course/green";
+import type { FigureId } from "@/lib/domain/course/figure";
+import { Figure } from "./figure";
 import { Golfer } from "./golfer";
 import { liftFor } from "@/lib/domain/course/frame";
 import { BURST, PAINT, SKY, TEE_PAINT } from "./palette";
@@ -88,7 +90,8 @@ export class CourseScene {
   private want = { pos: new THREE.Vector3(), look: new THREE.Vector3() };
   private look = new THREE.Vector3();
   private snap = true;
-  private readonly golfer = new Golfer();
+  private readonly golfer = new Golfer(new Figure("other"));
+  private figure: FigureId = "other";
   private readonly burst: THREE.Points;
   private burstAge = 9;
   private flight: Flight | null = null;
@@ -622,6 +625,13 @@ export class CourseScene {
     if (v.kind === "cart" && this.view.kind !== "cart") snap = true;
     this.view = v;
     this.snap ||= snap;
+  }
+
+  /** Hvem som spiller: jente, gutt eller annet. */
+  setFigure(id: FigureId) {
+    if (id === this.figure) return;
+    this.figure = id;
+    this.golfer.setBody(new Figure(id));
   }
 
   /** Spilleren stiller opp ved ballen, med målet i retningen `dir`. null tar spilleren bort. */

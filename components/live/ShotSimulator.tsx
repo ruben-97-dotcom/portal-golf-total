@@ -15,6 +15,7 @@ import { allowedPosition, positionOnce } from "@/lib/hooks/positionOnce";
 import { useWeather } from "@/lib/hooks/useServices";
 import { useStatusBar } from "@/lib/hooks/useStatusBar";
 import { useTrackman } from "@/lib/hooks/useTrackman";
+import { readSavedFigure } from "@/lib/game/saved";
 import { fmt } from "@/lib/i18n";
 import { useT } from "@/lib/i18n/useT";
 
@@ -150,6 +151,7 @@ function Play({ course, scene, id, hole, pin: real, clubs, own, conditions, onCl
     if (phase !== "aim") return;
     scene.setBall(ball);
     scene.setAim({ path: expected.shot.path, zone: expected.zone });
+    scene.setFigure(readSavedFigure());
     scene.setGolfer({ at: ball, dir: aim.dir, putt: false, wood: /^(D|3W|5W)$/.test(aim.club) });
     const { landing, rest } = expected.shot;
     if (above) scene.setView({ kind: "above", from: ball, to: distance(ball, rest) > distance(ball, pin) ? rest : pin, show: [landing, rest, ...aroundPin(pin)] });

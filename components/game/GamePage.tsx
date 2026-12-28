@@ -10,7 +10,8 @@ import { CALM, conditionsNow, type Conditions } from "@/lib/domain/course/condit
 import type { Course } from "@/lib/domain/course/course";
 import { totalScore, type SavedRound, type Scores } from "@/lib/domain/course/round";
 import { gameBag } from "@/lib/domain/course/shot";
-import { readRound, saveRound } from "@/lib/game/saved";
+import type { FigureId } from "@/lib/domain/course/figure";
+import { readRound, readSavedFigure, saveFigure, saveRound } from "@/lib/game/saved";
 import { useWeather } from "@/lib/hooks/useServices";
 import { useStatusBar } from "@/lib/hooks/useStatusBar";
 import { useTrackman } from "@/lib/hooks/useTrackman";
@@ -27,6 +28,7 @@ export interface RoundSettings {
   tee: number;
   /** Varierer slagene, som i virkeligheten? */
   vary: boolean;
+  figure: FigureId;
 }
 type Mode = { kind: "menu" } | { kind: "setup" } | { kind: "play"; hole: number } | { kind: "cart"; hole: number };
 
@@ -40,7 +42,7 @@ export function GamePage() {
   const id = club.course3d!;
   const canvas = useRef<HTMLCanvasElement>(null);
   const [mode, setMode] = useState<Mode>({ kind: "menu" });
-  const [settings, setSettings] = useState<RoundSettings>({ tee: 1, vary: true });
+  const [settings, setSettings] = useState<RoundSettings>({ tee: 1, vary: true, figure: "other" });
   const [scores, setScores] = useState<Scores>({});
   const [saved, setSaved] = useState<SavedRound | null>(null);
   const [own, setOwn] = useState<Conditions | null>(null);
@@ -56,6 +58,10 @@ export function GamePage() {
   useEffect(() => {
     if (world) setSaved(readRound(club.slug, world.course.head.holes.length, world.course.head.tees.length));
   }, [world, club.slug]);
+
+  // Lagringen finnes bare i nettleseren.
+  useEffect(() => setSettings((s) => ({ ...s, figure: readSavedFigure() })), []);
+  useEffect(() => world?.scene.setFigure(settings.figure), [world, settings.figure]);
 
   const toMenu = useCallback(() => {
     if (!world) return;
@@ -96,7 +102,10 @@ export function GamePage() {
             <GameSetup
               course={world.course}
               settings={settings}
-              onSettings={setSettings}
+              onSettings={(s) => {
+                saveFigure(s.figure);
+                setSettings(s);
+              }}
               onClose={() => setMode({ kind: "menu" })}
               onStart={(hole) => {
                 store({}, hole, settings.tee);

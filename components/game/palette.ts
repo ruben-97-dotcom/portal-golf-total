@@ -43,6 +43,12 @@ export const PAINT = {
   roofs: [0x4a4e52, 0x6b4a3d, 0x3b4246],
 } as const;
 export const GOLFER = { shirt: 0x0e3b2c, trousers: 0xd8cfbd, skin: 0xc99a78, shoe: 0xf4f4f0, cap: 0xf4f4f0, steel: 0xc4cacd, dark: 0x1d2123, glove: 0xf0f0ec } as const;
+/** Klærne og fargene til spilleren man velger (figure.ts). */
+export const FIGURE = {
+  woman: { shirt: 0xf0705f, trim: 0xffffff, lower: 0x22325a, belt: 0xffffff, skin: 0xe6b494, hair: 0x7a4a2c, eyes: 0x4d7a5a, lip: 0xb8584f, shoe: 0xffffff, sole: 0xe9e6df, hat: 0xffffff, hatTrim: 0xf0705f },
+  man: { shirt: 0x2563a8, trim: 0xffffff, lower: 0xdccfb4, belt: 0x4a3323, skin: 0xdca57e, hair: 0x3d2a1d, eyes: 0x3f6d94, lip: 0xa9604e, shoe: 0xffffff, sole: 0x2a3036, hat: 0x17315a, hatTrim: 0xffffff },
+  other: { shirt: 0x2f9c86, trim: 0xf2c14b, lower: 0x3a4048, belt: 0x2f9c86, skin: 0xc68d66, hair: 0x2b211d, eyes: 0x5b4230, lip: 0x96564a, shoe: 0xf2c14b, sole: 0xffffff, hat: 0xf2e6cb, hatTrim: 0x2f9c86 },
+} as const;
 /** Det som spruter opp der ballen lander. */
 export const BURST = { grass: 0x7fae4c, sand: 0xe6d3a0, water: 0xe8f4fa } as const;
 /** Utslagene bakfra: hvit, gul, blå og rød. */

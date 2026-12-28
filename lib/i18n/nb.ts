@@ -143,6 +143,8 @@ export const nb = {
     changeNumbers: "Endre",
     credit: "Kart © OpenStreetMap-bidragsytere (ODbL). Terreng © Kartverket (CC BY 4.0). Treslag © NIBIO. Satellitt: Sentinel-2 cloudless 2016 av EOX. Trær: Poly Haven. Lengder, flagg og trær er omtrentlige.",
     setup: "Før du starter",
+    figure: "Spilleren din",
+    figures: { woman: "Jente", man: "Gutt", other: "Annet" },
     from: "Slå ut fra",
     tee: "Tee {n}",
     teeMeters: "{n} m",
