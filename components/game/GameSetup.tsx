@@ -1,9 +1,7 @@
 "use client";
-/* eslint-disable @next/next/no-img-element */
 import { useState } from "react";
 import { Segmented } from "@/components/club/BookingParts";
 import { PillButton } from "@/components/ui/PillButton";
-import { assetUrl } from "@/lib/assetUrl";
 import { FIGURES } from "@/lib/domain/course/figure";
 import type { Course } from "@/lib/domain/course/course";
 import { fmt } from "@/lib/i18n";
@@ -21,13 +19,12 @@ export function GameSetup({ course, settings, onSettings, onStart, onClose }: { 
     <Sheet title={t.setup} onClose={onClose} footer={<PillButton variant="green" size="lg" onClick={() => onStart(hole)}>{fmt(t.start, { n: hole })}</PillButton>}>
       <section>
         <p className="m-0 mb-1.5 text-[13px] text-muted">{t.figure}</p>
-        <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label={t.figure}>
+        <div className="flex gap-1 rounded-full bg-glass p-1" role="radiogroup" aria-label={t.figure}>
           {FIGURES.map((id) => {
             const on = id === settings.figure;
             return (
-              <button key={id} type="button" role="radio" aria-checked={on} onClick={() => onSettings({ ...settings, figure: id })} className={`flex flex-col items-center overflow-hidden rounded-[18px] pt-2 transition active:scale-[0.97] ${on ? "bg-white text-on-white" : "bg-glass"}`}>
-                <img src={assetUrl(`/bane3d/spiller/${id}.webp`)} alt="" width={300} height={360} className="h-[124px] w-full object-contain object-bottom" />
-                <span className="pt-1 pb-2 text-[15px] font-semibold">{t.figures[id]}</span>
+              <button key={id} type="button" role="radio" aria-checked={on} onClick={() => onSettings({ ...settings, figure: id })} className={`min-h-11 flex-1 rounded-full text-[15px] font-semibold ${on ? "bg-white text-on-white" : ""}`}>
+                {t.figures[id]}
               </button>
             );
           })}

@@ -7,7 +7,7 @@ import { isWet, type Conditions } from "@/lib/domain/course/conditions";
 import { alongLine, bearing, distance, lineLength, move, pointOn, TREE_ART, wrapAngle, type Course, type Point, type Vec3 } from "@/lib/domain/course/course";
 import type { GridLine } from "@/lib/domain/course/green";
 import type { FigureId } from "@/lib/domain/course/figure";
-import { Figure } from "./figure";
+import { Avatar } from "./avatar";
 import { Golfer } from "./golfer";
 import { liftFor } from "@/lib/domain/course/frame";
 import { BURST, PAINT, SKY, TEE_PAINT } from "./palette";
@@ -54,8 +54,13 @@ interface Flight extends FlightInput {
   landed: boolean;
   done: () => void;
 }
+/** Når man putter, står kameraet så langt til høyre for ballen at spilleren aldri dekker ballen, hullet eller siktelinja. */
+const PUTT_SIDE = 0.45;
 /** Så lenge ser man ballen ligge før spillet går videre. */
 const LINGER = 1.3;
+
+/** Feltet rundt spilleren som kan få skygge: bredden i meter, og hvor mange ruter det deles i for å følge bakken. */
+const SHADE = { size: 5.6, cells: 22 };
 
 /** Så ofte leses fargen øverst i bildet. */
 const EDGE_S = 0.6;
@@ -90,8 +95,11 @@ export class CourseScene {
   private want = { pos: new THREE.Vector3(), look: new THREE.Vector3() };
   private look = new THREE.Vector3();
   private snap = true;
-  private readonly golfer = new Golfer(new Figure("other"));
-  private figure: FigureId = "other";
+  private readonly golfer = new Golfer();
+  private figure: FigureId | null = null;
+  /** Bakken rundt spilleren, som bare viser skyggen. */
+  private readonly shadow = new THREE.Mesh(new THREE.PlaneGeometry(SHADE.size, SHADE.size, SHADE.cells, SHADE.cells).rotateX(-Math.PI / 2), new THREE.ShadowMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }));
+  private shadowAt: Point | null = null;
   private readonly burst: THREE.Points;
   private burstAge = 9;
   private flight: Flight | null = null;
@@ -113,6 +121,8 @@ export class CourseScene {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
     this.ratio = Math.min(window.devicePixelRatio || 1, 2);
     this.renderer.setPixelRatio(this.ratio);
+    // Bare spilleren kaster skygge. Resten av skyggene er tegnet inn i bakken.
+    this.renderer.shadowMap.enabled = true;
     const noise = noiseTexture();
     this.trash.push(noise);
     this.shared = {
@@ -134,7 +144,17 @@ export class CourseScene {
     };
     this.scene.fog = this.fog;
     this.sunLight.position.copy(SUN);
-    this.scene.add(this.sunLight, this.skyLight);
+    this.sunLight.castShadow = true;
+    this.sunLight.shadow.mapSize.set(1024, 1024);
+    this.sunLight.shadow.normalBias = 0.012;
+    this.sunLight.shadow.bias = -0.0006;
+    this.sunLight.shadow.radius = 2.5;
+    Object.assign(this.sunLight.shadow.camera, { left: -1.8, right: 1.8, top: 2, bottom: -1.8, near: 1, far: 13 });
+    this.shadow.receiveShadow = true;
+    this.shadow.visible = false;
+    this.shadow.renderOrder = 5;
+    this.shadow.frustumCulled = false;
+    this.scene.add(this.sunLight, this.sunLight.target, this.skyLight, this.shadow);
     this.addSky();
     this.addGround(images);
     this.addAround(images);
@@ -519,6 +539,7 @@ export class CourseScene {
     this.snow.visible = c.symbol === "snow";
     this.sunLight.color.set(s.sun);
     this.sunLight.intensity = s.sunPower * Math.PI * 0.9;
+    (this.shadow.material as THREE.ShadowMaterial).opacity = Math.min(0.22 + s.sunPower * 0.3, 0.55);
     this.skyLight.color.set(s.ambient);
     this.skyLight.groundColor.set(s.ambient).multiplyScalar(0.55);
     this.skyLight.intensity = s.ambientPower * Math.PI * 0.9;
@@ -631,19 +652,33 @@ export class CourseScene {
   setFigure(id: FigureId) {
     if (id === this.figure) return;
     this.figure = id;
-    this.golfer.setBody(new Figure(id));
+    this.golfer.setBody(new Avatar(id));
   }
 
   /** Spilleren stiller opp ved ballen, med målet i retningen `dir`. null tar spilleren bort. */
   setGolfer(o: { at: Point; dir: number; putt: boolean; wood: boolean } | null) {
     const g = this.golfer.group;
-    g.visible = Boolean(o);
+    g.visible = this.shadow.visible = Boolean(o);
     if (!o) return;
     const y = this.course.heightAt(o.at[0], o.at[1]);
     g.position.set(o.at[0], y, o.at[1]);
     g.rotation.y = -o.dir;
+    this.layShadow(o.at);
     const [s, c] = [Math.sin(o.dir), Math.cos(o.dir)];
     this.golfer.address({ putt: o.putt, wood: o.wood, ground: (x, z) => this.course.heightAt(o.at[0] + x * c - z * s, o.at[1] + x * s + z * c) - y });
+  }
+
+  /** Legger skyggefeltet på bakken rundt ballen, og retter sola mot spilleren. */
+  private layShadow(at: Point) {
+    if (this.shadowAt?.[0] === at[0] && this.shadowAt[1] === at[1]) return;
+    this.shadowAt = at;
+    const y = this.course.heightAt(at[0], at[1]);
+    const p = this.shadow.geometry.getAttribute("position");
+    for (let i = 0; i < p.count; i++) p.setY(i, this.course.heightAt(at[0] + p.getX(i), at[1] + p.getZ(i)) - y + 0.012);
+    p.needsUpdate = true;
+    this.shadow.position.set(at[0], y, at[1]);
+    this.sunLight.target.position.set(at[0], y + 0.8, at[1]);
+    this.sunLight.position.copy(this.sunLight.target.position).addScaledVector(SUN, 6);
   }
 
   /** Spilleren svinger, og kameraet følger ballen til den ligger stille. Da kalles `done`. */
@@ -726,6 +761,8 @@ export class CourseScene {
   }
   dispose() {
     this.stop();
+    this.golfer.dispose();
+    this.sunLight.dispose();
     this.scene.traverse((o) => {
       const m = o as Partial<THREE.Mesh>;
       m.geometry?.dispose();
@@ -976,10 +1013,10 @@ export class CourseScene {
       const land = f.landAt * f.step;
       const end = f.path[f.path.length - 1]!;
       if (f.putt) {
-        const back = move(p, f.dir, -3.6);
+        const back = move(move(p, f.dir, -3.6), f.dir + Math.PI / 2, PUTT_SIDE);
         place(back, 1.6, p, 0);
-      } else if (f.t < 0.75) {
-        // Bak spilleren: ser svingen og ballen stige.
+      } else if (f.t < Math.min(1.2, Math.max(0.75, land * 0.6))) {
+        // Bak spilleren: ser hele svingen og ballen stige.
         look.lerp(b, 1 - Math.exp(-dt * 5));
         ease = 5;
       } else if (f.t < land - 1.5 || land < 1.4) {
@@ -1008,7 +1045,7 @@ export class CourseScene {
       focus.copy(pos);
     } else if (v.kind === "player") {
       const stand = (scale: number) => {
-        const back = move(move(v.from, v.dir, (v.putt ? -4.4 : v.high ? -9.5 : -7.4) * scale), v.dir + Math.PI / 2, v.putt ? -0.1 : -0.35);
+        const back = move(move(v.from, v.dir, (v.putt ? -4.4 : v.high ? -9.5 : -7.4) * scale), v.dir + Math.PI / 2, v.putt ? PUTT_SIDE : -0.35);
         const ahead = move(v.from, v.dir, v.putt ? 5 : 60);
         const up = (v.putt ? 1.9 : v.high ? 4.2 : 2.5) * Math.sqrt(scale);
         place(back, up, ahead, v.putt ? 0 : 1);
