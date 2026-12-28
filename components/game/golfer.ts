@@ -1,9 +1,12 @@
 import * as THREE from "three";
 import { GOLFER } from "./palette";
+import type { Moment } from "./rig";
 
 const BACK = 0.85;
 const HOLD = 0.08;
 const DOWN = 0.27;
+/** Putten er roligere, men ballen treffes like lenge etter start. */
+const PUTT_BACK = 0.7;
 const THROUGH = 0.75;
 /** Sekunder fra svingen starter til ballen treffes. */
 export const IMPACT = BACK + HOLD + DOWN;
@@ -39,9 +42,13 @@ export interface Joints {
   clubAngle: number;
   putt: boolean;
   wood: boolean;
+  /** Hvor i slaget dette er. */
+  moment: Moment;
 }
 export interface Body {
   readonly group: THREE.Group;
+  /** Kaster ordentlig skygge, og trenger ikke flekken på bakken. */
+  readonly shadow?: boolean;
   draw(j: Joints): void;
   dispose(): void;
 }
@@ -49,7 +56,7 @@ export interface Body {
 /**
  * Golfspilleren: svingen og leddene. Ballen ligger i origo og målet er mot -z. Spilleren står til venstre for ballen med
  * brystet mot den (høyrehendt). Hvordan kroppen ser ut, bestemmer `Body`: den enkle figuren her (treningssiden), eller
- * spilleren man velger i banespillet (`figure.ts`).
+ * spilleren man velger i banespillet (`avatar.ts`), som følger `moment`.
  */
 export class Golfer {
   readonly group = new THREE.Group();
@@ -63,6 +70,7 @@ export class Golfer {
   /** Høydene under føttene, regnet fra ballen. */
   private feet: [number, number] = [0, 0];
   private hit: (() => void) | null = null;
+  private moment: Moment = { part: "address", k: 0, size: 1, waggle: 0, breath: 0, putt: false, wood: false, ground: () => 0 };
   /** Feilen som vises på treningssiden: hvor mye kroppen løfter og flytter seg, i meter. */
   private lift = 0;
   private sway = 0;
@@ -76,6 +84,7 @@ export class Golfer {
     this.group.add(body.group);
     this.shade = new THREE.Mesh(new THREE.CircleGeometry(1, 24).rotateX(-Math.PI / 2).scale(0.52, 1, 0.34), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.3, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }));
     this.group.add(this.shade);
+    this.shade.visible = !body.shadow;
     this.group.visible = false;
     this.pose(0, 0);
   }
@@ -86,7 +95,12 @@ export class Golfer {
     this.body.dispose();
     this.body = body;
     this.group.add(body.group);
+    this.shade.visible = !body.shadow;
     this.pose(0, 0);
+  }
+
+  dispose() {
+    this.body.dispose();
   }
 
   get swinging(): boolean {
@@ -97,14 +111,18 @@ export class Golfer {
   address(o: { putt: boolean; wood: boolean; ground: (x: number, z: number) => number }) {
     this.putt = o.putt;
     this.wood = o.wood;
+    Object.assign(this.moment, { putt: o.putt, wood: o.wood, ground: o.ground });
     const x = this.stand().hip.x + 0.02;
     this.feet = [clamp(o.ground(x, -0.2), -0.4, 0.4), clamp(o.ground(x, 0.2), -0.4, 0.4)];
     this.shade.position.set(x - 0.05, (this.feet[0] + this.feet[1]) / 2 + 0.03, -0.12);
-    if (!this.swinging) this.t = -1;
+    if (this.swinging) return;
+    this.t = -1;
+    this.stage("address", 0);
   }
   /** Svinger. `hit` kalles når ballen treffes. */
   swing(power: number, hit: () => void) {
     this.size = this.putt ? 0.14 + 0.2 * power : 0.45 + 0.55 * power;
+    this.moment.size = this.putt ? 0.12 + 0.3 * power : this.size;
     this.hit = hit;
     this.t = 0;
   }
@@ -127,7 +145,11 @@ export class Golfer {
     if (this.t < 0) {
       this.idle += dt;
       // Rolig vipping med køllen mens man sikter.
-      this.pose(this.putt ? 0 : Math.max(0, Math.sin(this.idle * 0.9)) ** 6 * -0.16, 0);
+      const waggle = this.putt ? 0 : Math.max(0, Math.sin(this.idle * 0.9)) ** 6;
+      this.moment.waggle = waggle * 0.14;
+      this.moment.breath = Math.sin(this.idle * 1.7) * 0.35;
+      this.stage("address", 0);
+      this.pose(waggle * -0.16, 0);
       return;
     }
     this.t += dt;
@@ -136,17 +158,29 @@ export class Golfer {
       this.hit = null;
       hit();
     }
+    this.moment.waggle *= Math.exp(-dt * 12);
     const full = 2.5 * this.size;
     const t = this.t;
-    if (t < BACK) this.pose(-full * smooth(t / BACK), 0);
-    else if (t < BACK + HOLD) this.pose(-full, 0);
-    else if (t < IMPACT) {
-      const k = (t - BACK - HOLD) / DOWN;
+    const [back, hold] = this.putt ? [PUTT_BACK, 0] : [BACK, HOLD];
+    if (t < back) {
+      this.stage("back", t / back);
+      this.pose(-full * smooth(t / back), 0);
+    } else if (t < back + hold) {
+      this.stage("back", 1);
+      this.pose(-full, 0);
+    } else if (t < IMPACT) {
+      const k = (t - back - hold) / (IMPACT - back - hold);
+      this.stage("down", k);
       this.pose(-full * (1 - k * k), k);
     } else {
       const k = Math.min((t - IMPACT) / THROUGH, 1);
+      this.stage("through", k);
       this.pose(full * (1 - (1 - k) ** 2.4), 1);
     }
+  }
+  private stage(part: Moment["part"], k: number) {
+    this.moment.part = part;
+    this.moment.k = k;
   }
 
   private stand() {
@@ -236,6 +270,7 @@ export class Golfer {
       clubAngle: b,
       putt: this.putt,
       wood: this.wood,
+      moment: this.moment,
     });
   }
 }

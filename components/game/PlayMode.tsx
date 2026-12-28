@@ -147,20 +147,25 @@ export function PlayMode({ course, scene, id, hole, settings, clubs, conditions,
     scene.onFrame = () => {
       const el = label.current;
       if (el) {
-        const p = busy || state.done ? null : scene.toScreen(pin, Math.max(2.5, left / 30));
+        // Når man putter, står avstanden over panelet, og her ville den kommet i veien.
+        const p = busy || state.done || putting ? null : scene.toScreen(pin, Math.max(2.5, left / 30));
         el.style.opacity = p ? "1" : "0";
         if (p) el.style.transform = `translate(-50%, -100%) translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px)`;
       }
       if (scene.tourDone) setView("player");
     };
-  }, [scene, pin, left, busy, state.done]);
+  }, [scene, pin, left, busy, putting, state.done]);
   useEffect(() => {
     if (!note) return;
     const id = setTimeout(() => setNote(null), 4500);
     return () => clearTimeout(id);
   }, [note]);
 
-  const turn = (d: number) => setAim((a) => ({ ...a, dir: a.dir + d }));
+  const turn = (d: number) => {
+    // Bildet dreier, så flagget kan komme bak beskjeden.
+    setNote(null);
+    setAim((a) => ({ ...a, dir: a.dir + d }));
+  };
   const drag = useDrag((dx) => {
     if (!busy && !state.done && view !== "hole") turn(dx * (putting ? 0.0009 : view === "above" ? 0.0022 : 0.0011));
   });
@@ -252,21 +257,21 @@ export function PlayMode({ course, scene, id, hole, settings, clubs, conditions,
             </span>
           </button>
         </div>
-        {!busy && !state.done && (
-          <div className="flex flex-col items-end gap-2">
-            <ToolButton label={s.plan} short={s.short.plan} onClick={() => setOpen("plan")}><IconBulb size={20} /></ToolButton>
-            <ToolButton label={s.viewAbove} short={s.short.above} pressed={view === "above"} onClick={() => setView(view === "above" ? "player" : "above")}><IconAbove size={20} /></ToolButton>
-            <ToolButton label={s.fly} short={s.short.fly} pressed={view === "hole"} onClick={() => setView(view === "hole" ? "player" : "hole")}><IconFly size={20} /></ToolButton>
-            <ToolButton label={s.card} short={s.short.card} onClick={() => setOpen("card")}><IconScoreCard size={20} /></ToolButton>
-          </div>
-        )}
+        <div className="flex items-start justify-between">
+          {/* Til venstre for midten: midt i bildet ligger alltid siktelinja, hullet og flagget. */}
+          <p role="status" className={note && !paused ? `m-0 w-fit max-w-[min(calc(50%-34px),260px)] animate-rise rounded-[16px] px-3 py-1.5 text-[13px] leading-snug font-semibold ${PANEL}` : "sr-only"}>
+            {paused ? "" : note}
+          </p>
+          {!busy && !state.done && (
+            <div className="ml-auto flex flex-col items-end gap-2">
+              <ToolButton label={s.plan} short={s.short.plan} onClick={() => setOpen("plan")}><IconBulb size={20} /></ToolButton>
+              <ToolButton label={s.viewAbove} short={s.short.above} pressed={view === "above"} onClick={() => setView(view === "above" ? "player" : "above")}><IconAbove size={20} /></ToolButton>
+              <ToolButton label={s.fly} short={s.short.fly} pressed={view === "hole"} onClick={() => setView(view === "hole" ? "player" : "hole")}><IconFly size={20} /></ToolButton>
+              <ToolButton label={s.card} short={s.short.card} onClick={() => setOpen("card")}><IconScoreCard size={20} /></ToolButton>
+            </div>
+          )}
+        </div>
       </div>
-
-      {note && !paused && (
-        <p role="status" className={`pointer-events-none absolute inset-x-6 top-[42%] m-0 mx-auto w-fit max-w-[320px] animate-rise rounded-[18px] px-4 py-2.5 text-center text-[15px] font-semibold ${PANEL}`}>
-          {note}
-        </p>
-      )}
 
       {busy ? (
         <div className="pointer-events-none absolute inset-x-0 bottom-0 flex justify-center" style={{ paddingBottom: "calc(24px + var(--bottom))" }}>
