@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { THEME_KEY } from "@/lib/services/mock/localPreferences";
+import { homeScreen } from "@/lib/homeScreen";
 import { ThemeSync } from "@/components/ui/ThemeSync";
 import { PhoneOnDesktop } from "@/components/frame/PhoneOnDesktop";
 import { phoneFrameScript } from "@/lib/phoneFrame";
@@ -12,7 +13,7 @@ export const metadata: Metadata = {
   applicationName: "Clubkey",
   manifest: "/manifest.webmanifest",
   icons: { icon: "/ikoner/ikon-192.png", apple: "/ikoner/apple-touch-icon.png" },
-  appleWebApp: { capable: true, title: "Clubkey", statusBarStyle: "black-translucent" },
+  appleWebApp: homeScreen("Clubkey"),
   formatDetection: { telephone: false, date: false, address: false, email: false },
   robots: { index: false, follow: false },
 };
