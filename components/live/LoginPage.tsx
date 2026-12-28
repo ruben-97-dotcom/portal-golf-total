@@ -7,7 +7,8 @@ import { useAccount } from "@/lib/hooks/useServices";
 import { useT } from "@/lib/i18n/useT";
 import { behindPhone } from "@/lib/phoneFrame";
 import { getServices } from "@/lib/services";
-import { ClubChooser, LoginButtons, useAction, useProviders } from "./AccountParts";
+import { ClubChooser, LoginButtons, QuickLoginOffer, useAction, useProviders, useQuickLogin } from "./AccountParts";
+import { WelcomePage } from "@/components/welcome/WelcomePage";
 import { LivePage, Note } from "./parts";
 
 /**
@@ -21,6 +22,8 @@ export function LoginPage() {
   const account = useAccount();
   const providers = useProviders();
   const { busy, error, run } = useAction();
+  const quick = useQuickLogin();
+  const [offer, setOffer] = useState(false);
   const [note, setNote] = useState<string | null>(null);
 
   useEffect(() => {
@@ -39,12 +42,21 @@ export function LoginPage() {
 
   const me = `/${club.slug}/meg`;
   const ready = account && !busy;
+  const done = () => router.push(me);
+  if (club.test && account === null && !busy) return <WelcomePage note={error ?? note} onGuest={() => router.push(`/${club.slug}`)} onSignedIn={() => router.push(`/${club.slug}`)} />;
+  if (ready && offer) {
+    return (
+      <LivePage title={s.quickTitle} lead="" back={me}>
+        <QuickLoginOffer onDone={done} />
+      </LivePage>
+    );
+  }
   return (
     <LivePage title={ready ? s.clubsTitle : s.title} lead={ready ? s.clubsLead : s.lead} back={me}>
       {busy || account === undefined ? (
         <div className="glass h-[180px] animate-pulse rounded-[22px]" aria-busy aria-label={s.finishing} />
       ) : account ? (
-        <ClubChooser account={account} onDone={() => router.push(me)} />
+        <ClubChooser account={account} onDone={() => (quick?.ready && !quick.known ? setOffer(true) : done())} />
       ) : (
         <>
           {(error ?? note) && <p role="alert" className="glass m-0 rounded-[18px] px-4 py-3 text-[14px]">{error ?? note}</p>}

@@ -137,6 +137,13 @@ export function featured(b: Bonus): BonusPackage | null {
   const list = [...b.packages].sort((x, y) => ORDER.indexOf(x.kind) - ORDER.indexOf(y.kind));
   return list.find((p) => !complete(p)) ?? list[0] ?? null;
 }
+/** Kortene på forsiden: ett for hver bonus, i rekkefølgen start, måned, sesong. Den som ikke er ferdig, går foran en ferdig av samme slag. */
+export const homeBonuses = (b: Bonus): BonusPackage[] =>
+  ORDER.flatMap((k) => {
+    const same = b.packages.filter((p) => p.kind === k);
+    const p = same.find((x) => !complete(x)) ?? same[0];
+    return p ? [p] : [];
+  });
 export const kindsIn = (b: Bonus): BonusKind[] => ORDER.filter((k) => b.packages.some((p) => p.kind === k));
 export const readyPrizes = (b: Bonus) => b.prizes.filter((p) => p.status === "ready");
 

@@ -185,3 +185,40 @@ it("TrackMan-tallene følger kontoen: det nyeste gjelder, og utlogging tar dem b
   await b.account.signOut();
   expect(b.data).toBeNull();
 });
+
+it("Face ID og fingeravtrykk: slås på når man er logget inn, og logger inn igjen uten Google", async () => {
+  const m = new Map<string, string>();
+  const kv: KeyValue = { get: (k) => m.get(k) ?? null, set: (k, v) => void m.set(k, v) };
+  const log: Record<string, unknown>[] = [];
+  const profil = { navn: "Kari", epost: "k@x.no", leverandor: "google", klubber: [] };
+  const api: AccountApi = async (raw) => {
+    const b = raw as Record<string, unknown>;
+    log.push(b);
+    const more = { status: { passnokkel: true, leverandorer: [] }, start: { url: "https://accounts.google.com/x" }, fullfor: { okt: "t1", profil }, passnokkel_inn: { okt: "t2", profil }, passnokkel_start: { utfordring: "u", rp: "clubkey.no", konto: "id", navn: "k@x.no", nokler: [] }, synk: { profil, bookinger: [] } }[b.action as string];
+    return { status: 200, body: { ok: true, ...more } };
+  };
+  let closed = false;
+  const answer = async () => {
+    if (closed) throw Object.assign(new Error(), { name: "NotAllowedError" });
+    return { id: "n" };
+  };
+  const portal = new SyntriqPortalService(async () => null, { now: () => 0 }, kv);
+  const account = new SyntriqAccountService(api, portal, () => [], kv, () => "https://www.clubkey.no", () => true, undefined, { available: async () => true, create: answer, get: answer });
+  expect(await account.quickLogin()).toEqual({ ready: true, known: false });
+  expect(await account.addQuickLogin()).toBe(false); // ikke logget inn
+  await account.start("google", "/k/logg-inn");
+  await account.finish("kode");
+  closed = true;
+  expect(await account.addQuickLogin()).toBe(false);
+  expect((await account.quickLogin()).known).toBe(false);
+  closed = false;
+  expect(await account.addQuickLogin()).toBe(true);
+  expect(log.at(-1)).toEqual({ action: "passnokkel_ny", okt: "t1", id: "n" });
+  await account.signOut();
+  expect(account.snapshot()).toBeNull();
+  expect((await account.quickLogin()).known).toBe(true);
+  expect((await account.quickSignIn())!.name).toBe("Kari");
+  expect(account.sessionId()).toBe("t2");
+  await account.remove();
+  expect((await account.quickLogin()).known).toBe(false);
+});

@@ -6,8 +6,12 @@
  * engangskode, som bare telefonen som startet kan bytte i en økt (`fullfor`). Databasen får bare hasher, og nøklene til
  * bookingene krypteres her, med en hemmelighet databasen ikke har.
  *
+ * Har man vært inne før, kan man slå på Face ID eller fingeravtrykk (passkey.ts, clubkey-konto-passnokkel-2026-12-28.sql).
+ *
  * SafeGolf: denne funksjonen skal aldri ta imot eller sende noe om posisjon.
  */
+import { newChallenge, readLogin, readRegistration, rpId, verifyLogin } from "./passkey.ts";
+
 export type Provider = "google" | "apple";
 export interface Deps {
   db: (fn: string, args: object) => Promise<unknown>;
@@ -20,6 +24,8 @@ export interface Deps {
   google: { id: string; secret: string };
   /** `key` er innholdet i .p8-filen fra Apple. */
   apple: { id: string; team: string; keyId: string; key: string };
+  /** Face ID og fingeravtrykk. Slås på når SQL-en er kjørt. */
+  passkeys: boolean;
   now: () => number;
 }
 
@@ -211,6 +217,39 @@ async function remove(d: Deps, tokenHash: string): Promise<Response> {
   return json(200, { ok: true });
 }
 
+/** Face ID, fingeravtrykk eller skjermlås. Første gang må man være logget inn. */
+async function passkey(req: Request, d: Deps, body: Record<string, unknown>): Promise<Response> {
+  const wrong = () => no(400, "Det gikk ikke. Prøv igjen, eller logg inn med Google.");
+  if (body.action === "passnokkel_start") {
+    const rp = rpId(text(body.side), d.origins);
+    if (!rp) return no(400, "Innloggingen kunne ikke startes");
+    const challenge = newChallenge();
+    const ip = (req.headers.get("x-forwarded-for") ?? "").split(",")[0]!.trim();
+    const okt = text(body.okt);
+    const r = (await d.db("clubkey_konto_passnokkel_start", { p_hash: await sha256(challenge), p_token_hash: okt ? await sha256(okt) : null, p_ip: ip })) as { feil?: string; konto: string | null; navn: string | null; nokler: string[] } | null;
+    if (!r) return no(401, "Du er logget ut");
+    if (r.feil) return no(429, "For mange forsøk. Prøv igjen om en time.");
+    return json(200, { ok: true, utfordring: challenge, rp, ...(okt ? { konto: r.konto, navn: r.navn, nokler: r.nokler } : {}) });
+  }
+  if (body.action === "passnokkel_ny") {
+    const k = await readRegistration(body, d.origins);
+    if (!k) return wrong();
+    const ok = await d.db("clubkey_konto_passnokkel_ny", { p_hash: await sha256(k.challenge), p_token_hash: await sha256(text(body.okt)), p_id: k.id, p_nokkel: k.key, p_algoritme: k.alg });
+    return ok === true ? json(200, { ok: true }) : wrong();
+  }
+  if (body.action === "passnokkel_inn") {
+    const login = readLogin(body, d.origins);
+    if (!login) return wrong();
+    const key = (await d.db("clubkey_konto_passnokkel_hent", { p_hash: await sha256(login.challenge), p_id: login.id })) as { nokkel: string; algoritme: number } | null;
+    const count = key && (await verifyLogin(login, body, key));
+    if (count === null) return wrong();
+    const token = random();
+    const profil = await d.db("clubkey_konto_passnokkel_inn", { p_id: login.id, p_teller: count, p_token_hash: await sha256(token) });
+    return profil ? json(200, { ok: true, okt: token, profil }) : wrong();
+  }
+  return no(400, "Ukjent handling");
+}
+
 export async function handle(req: Request, d: Deps): Promise<Response> {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
   const path = new URL(req.url).pathname.split("/").pop();
@@ -219,7 +258,7 @@ export async function handle(req: Request, d: Deps): Promise<Response> {
     if (path === "apple" && req.method === "POST") return await callback(req, d, "apple");
     if (req.method !== "POST") return no(405, "Metoden er ikke tillatt");
     const body = (await req.json().catch(() => ({}))) as Record<string, unknown>;
-    if (body.action === "status") return json(200, { ok: true, leverandorer: providers(d) });
+    if (body.action === "status") return json(200, { ok: true, leverandorer: providers(d), passnokkel: d.passkeys && d.secret.length >= 32 });
     if (d.secret.length < 32) return no(503, "Innlogging er ikke satt opp ennå");
 
     if (body.action === "start") {
@@ -236,6 +275,8 @@ export async function handle(req: Request, d: Deps): Promise<Response> {
       const profil = await d.db("clubkey_konto_fullfor", { p_kode_hash: await sha256(text(body.kode)), p_utfordring: await sha256(text(body.bevis)), p_token_hash: await sha256(token) });
       return profil ? json(200, { ok: true, okt: token, profil }) : no(400, "Innloggingen er utløpt. Prøv igjen.");
     }
+
+    if (typeof body.action === "string" && body.action.startsWith("passnokkel_")) return d.passkeys ? await passkey(req, d, body) : no(503, "Face ID og fingeravtrykk er ikke slått på ennå");
 
     const tokenHash = await sha256(text(body.okt));
     if (body.action === "synk") return await sync(d, tokenHash, body.bookinger);

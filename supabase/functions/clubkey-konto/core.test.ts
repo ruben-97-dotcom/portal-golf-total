@@ -1,4 +1,4 @@
-import { generateKeyPairSync, verify } from "node:crypto";
+import { createHash, generateKeyPairSync, sign, verify, type KeyObject } from "node:crypto";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { bonusData, handle, open, returnUrl, seal, sha256, type Deps } from "./core";
 
@@ -34,17 +34,18 @@ beforeEach(() => {
     secret: SECRET,
     google: { id: "gid", secret: "gs" },
     apple: { id: "aid", team: "team", keyId: "kid", key: privateKey.export({ type: "pkcs8", format: "pem" }) as string },
+    passkeys: true,
     now: () => 1_000_000,
   };
 });
 
 describe("innlogging", () => {
   it("viser bare det som er satt opp", async () => {
-    expect(await (await post({ action: "status" })).json()).toEqual({ ok: true, leverandorer: ["apple", "google"] });
+    expect(await (await post({ action: "status" })).json()).toEqual({ ok: true, leverandorer: ["apple", "google"], passnokkel: true });
     d.apple.key = "";
-    expect(await (await post({ action: "status" })).json()).toEqual({ ok: true, leverandorer: ["google"] });
+    expect(await (await post({ action: "status" })).json()).toEqual({ ok: true, leverandorer: ["google"], passnokkel: true });
     d.secret = "kort";
-    expect(await (await post({ action: "status" })).json()).toEqual({ ok: true, leverandorer: [] });
+    expect(await (await post({ action: "status" })).json()).toEqual({ ok: true, leverandorer: [], passnokkel: false });
     expect((await post({ action: "start", leverandor: "google" })).status).toBe(503);
   });
 
@@ -167,4 +168,78 @@ describe("klubbonus", () => {
     expect(calls).toEqual([]);
   });
   it("quizsvar", () => expect(bonusData("svar", { quiz: ID.toUpperCase(), svar: [0, 2] })).toEqual({ quiz: ID, svar: [0, 2] }));
+});
+
+describe("Face ID og fingeravtrykk", () => {
+  const ORIGIN = "https://www.clubkey.no";
+  const KEY = "nokkel_00000000001";
+  const url = (b: Buffer | string) => Buffer.from(b).toString("base64url");
+  const client = (type: string, challenge: string, origin = ORIGIN) => url(JSON.stringify({ type, challenge, origin, crossOrigin: false }));
+  const ec = generateKeyPairSync("ec", { namedCurve: "P-256" });
+  const rsa = generateKeyPairSync("rsa", { modulusLength: 2048 });
+  const spki = (k: KeyObject) => url(k.export({ type: "spki", format: "der" }));
+  const auth = ({ rp = "clubkey.no", flags = 5, count = 7 } = {}) => {
+    const n = Buffer.alloc(4);
+    n.writeUInt32BE(count);
+    return Buffer.concat([createHash("sha256").update(rp).digest(), Buffer.from([flags]), n]);
+  };
+  function answer(challenge: string, o: { origin?: string; type?: string; rp?: string; flags?: number; key?: KeyObject } = {}) {
+    const klientdata = client(o.type ?? "webauthn.get", challenge, o.origin);
+    const a = auth(o);
+    const signed = Buffer.concat([a, createHash("sha256").update(Buffer.from(klientdata, "base64url")).digest()]);
+    return { action: "passnokkel_inn", id: KEY, klientdata, autentisering: url(a), signatur: url(sign("sha256", signed, o.key ?? ec.privateKey)) };
+  }
+  beforeEach(() => {
+    Object.assign(reply, { clubkey_konto_passnokkel_start: { konto: ID, navn: "k@x.no", nokler: [KEY] }, clubkey_konto_passnokkel_ny: true, clubkey_konto_passnokkel_hent: { nokkel: spki(ec.publicKey), algoritme: -7 }, clubkey_konto_passnokkel_inn: { navn: "Kari" } });
+  });
+  const start = async (o: object = {}) => (await post({ action: "passnokkel_start", side: ORIGIN, ...o })).json();
+
+  it("starter bare fra våre egne sider, og røper ingenting uten økt", async () => {
+    expect((await post({ action: "passnokkel_start", side: "https://ond.no" })).status).toBe(400);
+    const r = await start();
+    expect(Object.keys(r).sort()).toEqual(["ok", "rp", "utfordring"]);
+    expect(r.rp).toBe("clubkey.no");
+    expect(arg("clubkey_konto_passnokkel_start")).toMatchObject({ p_hash: await sha256(r.utfordring), p_token_hash: null });
+    expect(await start({ okt: "t" })).toMatchObject({ navn: "k@x.no", nokler: [KEY] });
+  });
+  it("legger til en nøkkel, og avviser det som ikke er en nøkkel", async () => {
+    const ny = { action: "passnokkel_ny", okt: "t", id: KEY, nokkel: spki(ec.publicKey), algoritme: -7, klientdata: client("webauthn.create", "abc") };
+    expect((await post(ny)).status).toBe(200);
+    expect(arg("clubkey_konto_passnokkel_ny")).toMatchObject({ p_hash: await sha256("abc"), p_token_hash: await sha256("t"), p_id: KEY });
+    for (const o of [{ nokkel: "x".repeat(60) }, { algoritme: 1 }, { id: "kort" }, { klientdata: client("webauthn.get", "abc") }, { klientdata: client("webauthn.create", "abc", "https://ond.no") }]) expect((await post({ ...ny, ...o })).status).toBe(400);
+  });
+  it("logger inn med riktig signatur, og gir en ny økt", async () => {
+    // Signaturene er litt ulike i lengde fra gang til gang.
+    for (let i = 0; i < 40; i++) expect((await post(answer("abc"))).status).toBe(200);
+    const r = await (await post(answer("abc"))).json();
+    expect(r.profil).toEqual({ navn: "Kari" });
+    expect(arg("clubkey_konto_passnokkel_hent")).toEqual({ p_hash: await sha256("abc"), p_id: KEY });
+    expect(calls.at(-1)!.args).toEqual({ p_id: KEY, p_teller: 7, p_token_hash: await sha256(r.okt) });
+    reply.clubkey_konto_passnokkel_hent = { nokkel: spki(rsa.publicKey), algoritme: -257 };
+    expect((await post(answer("abc", { key: rsa.privateKey }))).status).toBe(200);
+  });
+  it.each([
+    ["feil nøkkel", { key: generateKeyPairSync("ec", { namedCurve: "P-256" }).privateKey }],
+    ["annen side", { origin: "https://ond.no" }],
+    ["annet domene", { rp: "ond.no" }],
+    ["uten ansikt, finger eller kode", { flags: 1 }],
+    ["feil slags svar", { type: "webauthn.create" }],
+  ])("stopper %s", async (_navn, o) => {
+    expect((await post(answer("abc", o))).status).toBe(400);
+    expect(arg("clubkey_konto_passnokkel_inn")).toBeUndefined();
+  });
+  it("stopper endrede svar, brukt utfordring og ukjent nøkkel", async () => {
+    expect((await post({ ...answer("abc"), autentisering: url(auth({ count: 8 })) })).status).toBe(400);
+    expect((await post({ ...answer("abc"), signatur: "AAAA" })).status).toBe(400);
+    reply.clubkey_konto_passnokkel_hent = null;
+    expect((await post(answer("abc"))).status).toBe(400);
+    expect(arg("clubkey_konto_passnokkel_inn")).toBeUndefined();
+  });
+  it("er av til SQL-en er kjørt", async () => {
+    d.passkeys = false;
+    expect((await post({ action: "status" })).status).toBe(200);
+    expect(await (await post({ action: "status" })).json()).toMatchObject({ passnokkel: false });
+    expect((await post(answer("abc"))).status).toBe(503);
+    expect(calls).toEqual([]);
+  });
 });

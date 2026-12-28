@@ -20,6 +20,9 @@ export const haugalandTest: ClubConfig = {
   golfboxUrl: "https://www.golfbox.no/",
   facts: { holes: 18, par: 72, simulators: 3, carts: 20, scooters: 0, proshop: true, cafe: true, range: true },
   verified: [],
+  // Første gang for alle, og hver gang for dem klubben ikke har bekreftet som medlem.
+  homeReminder: "registerAtProshop",
+  homeReminderFor: "nonMembers",
   features: {
     safegolf: true,
     modules: { simulator: true, golfbil: true, scooter: false, protime: true, startid: false, ballmaskin: true, kurs: true, butikk: false, feilmelding: false },

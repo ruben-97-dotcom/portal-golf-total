@@ -45,11 +45,18 @@ describe("SafeGolf-posisjonen er anonym", () => {
   });
 
   it("kontoen kjenner ikke SafeGolf eller posisjonen", () => {
-    const files = ["lib/domain/account.ts", "lib/services/real/syntriqAccount.ts", "components/live/AccountParts.tsx", "components/live/LoginPage.tsx", "supabase/functions/clubkey-konto/core.ts", "supabase/functions/clubkey-konto/index.ts", "supabase/syntriq/clubkey-konto-2026-12-22.sql"];
+    const files = ["lib/domain/account.ts", "lib/services/real/syntriqAccount.ts", "components/live/AccountParts.tsx", "components/live/LoginPage.tsx", "supabase/functions/clubkey-konto/core.ts", "supabase/functions/clubkey-konto/index.ts", "supabase/functions/clubkey-konto/passkey.ts", "lib/services/real/passkey.ts", "supabase/syntriq/clubkey-konto-2026-12-22.sql", "supabase/syntriq/clubkey-konto-passnokkel-2026-12-28.sql"];
     for (const f of files) {
       const code = readFileSync(join(process.cwd(), f), "utf8").replace(/\/\*[\s\S]*?\*\/|^\s*(\/\/|--).*$/gm, "");
       expect(code, f).not.toMatch(/safegolf|sg_app|sg_player|posisjon|position\b|geolocation|latitude|anonymousPosition/i);
     }
+  });
+
+  it("turmodus åpnes uten noe om kontoen, også når man er logget inn", () => {
+    const src = readFileSync(join(process.cwd(), "components/welcome/WalkLink.tsx"), "utf8");
+    expect(src).toContain('rel="noreferrer"');
+    expect(src.replace(/\/\*[\s\S]*?\*\//g, "")).not.toMatch(/useAccount|getServices|session|localStorage|onClick/i);
+    expect(src.match(/href=\{([^}]*)\}/)![1]).toBe("WALK + club.slug");
   });
 
   it("kallet har verken informasjonskapsler, innlogging eller henvisningsadresse", async () => {

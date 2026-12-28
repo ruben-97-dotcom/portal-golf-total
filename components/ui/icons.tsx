@@ -226,3 +226,11 @@ export const IconFly = ({ size, ...p }: P) => (
 export const IconScoreCard = ({ size, ...p }: P) => (
   <svg {...base(size)} {...p}><rect x="4" y="3" width="16" height="18" rx="2" /><path d="M4 8.500h16M9.500 8.500V21M14.800 8.500V21M4 14.500h16" /></svg>
 );
+
+/** Ansikt i en ramme: Face ID, fingeravtrykk eller skjermlås. */
+export const IconFace = ({ size, ...p }: P) => (
+  <svg {...base(size)} {...p}><path d="M4 8V6a2 2 0 012-2h2M16 4h2a2 2 0 012 2v2M20 16v2a2 2 0 01-2 2h-2M8 20H6a2 2 0 01-2-2v-2M9 9.5v1M15 9.5v1M12 9.5v3h-1M9 15.5c1.8 1.3 4.2 1.3 6 0" /></svg>
+);
+export const IconWalk = ({ size, ...p }: P) => (
+  <svg {...base(size)} {...p}><circle cx="13" cy="4" r="1.6" fill="currentColor" /><path d="M8 11l3.5-3 2.5 3 3 1.2M11.5 8l-1 6 3 3 1 4.5M10.5 14L7 21" /></svg>
+);

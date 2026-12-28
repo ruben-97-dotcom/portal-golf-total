@@ -121,6 +121,12 @@ supabase/functions/clubkey-betaling/    Betaling med Stripe Connect (Edge Functi
   Apple og Google med samme e-post er to kontoer. I Capacitor-appen er innloggingen skjult: den trenger en lenke tilbake til appen
   og Apples egen innlogging (bygges før App Store). SQL-en og funksjonen er lagt ut i portalen 22.12.2026.
   Google er satt opp 23.12.2026, foreløpig bare for testbrukere hos Google. Apple gjenstår; til hemmelighetene er lagt inn, vises ikke den knappen.
+- **Forsiden for innlogging** (`components/welcome/`, bare testkundene, `useWelcome`): Google, Apple («Kommer snart» til nøklene er inne), videre uten
+  konto, og nederst turmodus: en ren lenke til app.safegolf.no/tur med klubben, aldri noe om kontoen (`WalkLink`, test i `anonymousPosition.test.ts`).
+- **Face ID og fingeravtrykk** (passnøkkel, `clubkey-konto/passkey.ts`): slås på etter første innlogging, og serveren får bare en offentlig nøkkel.
+  IKKE lagt ut ennå. Rekkefølge: `clubkey-konto-passnokkel-2026-12-28.sql`, så serverfunksjonen `clubkey-konto`, så hemmeligheten `CLUBKEY_PASSNOKKEL=true`.
+  Til da svarer serveren uten `passnokkel`, og appen viser ingenting om det. `CLUBKEY_KONTO_SECRET` røres ikke.
+- **Klubbmål på forsiden** (`BonusWidget`, bare testkundene): start-, måneds- og sesongbonus under Book. Uten bonus fra portalen vises `demoBonus`, merket «Eksempel».
 - **Medlemskap:** velger man en koblet klubb, får klubben en forespørsel (`clubkey_medlemskap`,
   `supabase/syntriq/clubkey-medlem-2026-12-23.sql`), og svarer i kundeportalen (Medlemmer, `db/golf-medlemmer-*.sql`), der den også
   kan laste opp medlemslisten å sammenligne med. Ingen bekreftes automatisk. Bare «bekreftet» gir medlemspris (`medlemspris_ore` på varen,

@@ -4,7 +4,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { useClub } from "@/components/club/ClubContext";
 import { ClubLogo } from "@/components/club/ClubLogo";
 import { GlassCard } from "@/components/ui/GlassCard";
-import { IconCheck, IconCourse, IconUser } from "@/components/ui/icons";
+import { IconCheck, IconCourse, IconFace, IconUser } from "@/components/ui/icons";
 import { PillButton } from "@/components/ui/PillButton";
 import { assetUrl } from "@/lib/assetUrl";
 import { OTHER_CLUB, toggleClub, type Account, type AccountProvider, type ClubChoice } from "@/lib/domain/account";
@@ -26,6 +26,34 @@ export function useProviders(): readonly AccountProvider[] | undefined {
     };
   }, []);
   return list;
+}
+
+/** Face ID eller fingeravtrykk: om det finnes, og om det er slått på her før. undefined til svaret er her. */
+export function useQuickLogin() {
+  const [state, setState] = useState<{ ready: boolean; known: boolean }>();
+  useEffect(() => {
+    let on = true;
+    void getServices().account.quickLogin().then((q) => on && setState(q));
+    return () => {
+      on = false;
+    };
+  }, []);
+  return state;
+}
+
+/** Etter innloggingen: slå på Face ID eller fingeravtrykk til neste gang. */
+export function QuickLoginOffer({ onDone }: { onDone: () => void }) {
+  const s = useT().live.account;
+  const { busy, error, run } = useAction();
+  return (
+    <GlassCard className="flex flex-col items-center gap-3 rounded-[26px] px-5 py-7 text-center">
+      <span aria-hidden className="grid h-16 w-16 place-items-center rounded-full bg-sg-signal/20 text-sg-signal-soft"><IconFace size={34} /></span>
+      <p className="m-0 text-[15px] leading-snug">{s.quickLead}</p>
+      {error && <p role="alert" className="m-0 text-[13px]">{error}</p>}
+      <PillButton variant="green" size="lg" disabled={busy} className="mt-1 w-full" onClick={() => run(async () => void ((await getServices().account.addQuickLogin()) && onDone()))}>{s.quickOn}</PillButton>
+      <PillButton variant="glass" disabled={busy} className="w-full" onClick={onDone}>{s.quickLater}</PillButton>
+    </GlassCard>
+  );
 }
 
 /** Kjører en handling med «opptatt» og en feilmelding som kan vises. */
@@ -100,6 +128,8 @@ export function AccountCard() {
   const s = useT().live.account;
   const account = useAccount();
   const providers = useProviders();
+  const quick = useQuickLogin();
+  const [added, setAdded] = useState(false);
   const [asking, setAsking] = useState(false);
   const { busy, error, run } = useAction();
   if (account === undefined || (account === null && !providers?.length)) return null;
@@ -131,6 +161,9 @@ export function AccountCard() {
         </div>
       ) : (
         <div className="flex flex-wrap gap-2">
+          {quick?.ready && !quick.known && !added && (
+            <PillButton disabled={busy} onClick={() => run(async () => setAdded(await getServices().account.addQuickLogin()))}><IconFace size={18} />{s.quickRow}</PillButton>
+          )}
           <PillButton variant="glass" disabled={busy} onClick={() => run(() => getServices().account.signOut())}>{s.signOut}</PillButton>
           <PillButton variant="glass" disabled={busy} onClick={() => setAsking(true)}>{s.remove}</PillButton>
         </div>

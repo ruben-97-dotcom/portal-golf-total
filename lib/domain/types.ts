@@ -1,3 +1,4 @@
+import type { ReminderRule } from "./reminder";
 /**
  * Domenetyper for Clubkey. Felles for mock- og ekte implementasjoner, og speiler tabellene i
  * Supabase (se supabase/migrations/). Tider er epoch-millisekunder (number) for enkel serialisering.
@@ -133,6 +134,8 @@ export interface ClubConfig {
   features: ClubFeatures;
   /** Påminnelse på forsiden, eller ingen. */
   homeReminder?: ClubReminder;
+  /** Hvem boksen med påminnelsen kommer opp for hver gang. Uten den: alle. */
+  homeReminderFor?: ReminderRule;
   /** Proene og trenerne man kan booke protime hos. */
   pros?: ClubPro[];
   /** Protimene (lengde og pris). */

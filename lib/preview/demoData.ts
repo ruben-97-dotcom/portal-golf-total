@@ -10,6 +10,8 @@
  * kreditter (fase 4: saldo og klipp) og Meg (fase 8: medlemskort og HCP).
  * Ikke bygg forretningslogikk på dette – legg den i lib/domain/ når fasen kommer.
  */
+import type { Bonus, BonusKind, BonusPackage, BonusStep, StepType } from "@/lib/domain/bonus";
+import type { EpochMs } from "@/lib/domain/types";
 
 /* ----------------------------------------------------------------------------------- priser (kr) */
 
@@ -380,4 +382,25 @@ export function setDemoBookingExtras(id: string, lines: { name: string; qty: num
 }
 export function getDemoBookingExtras(id: string): { name: string; qty: number; sumNok: number }[] {
   return demoBookingExtras.get(id) ?? [];
+}
+
+/* ------------------------------------------------------------------------------------- klubbmål */
+
+/** Klubbmålene på forsiden hos testkundene, til klubben har lagt inn sine egne. Merkes med «Eksempel». */
+export function demoBonus(now: EpochMs): Bonus {
+  const day = new Date(now);
+  const iso = (y: number, m: number, d: number) => new Date(Date.UTC(y, m, d)).toISOString().slice(0, 10);
+  const step = (id: string, type: StepType, need: number, done: number): BonusStep => ({ id, name: "", text: "", type, need, done, status: done >= need ? "done" : done > 0 ? "going" : "idle", quiz: null, prize: "" });
+  const pack = (kind: BonusKind, to: string | null, prize: string, steps: BonusStep[]): BonusPackage => ({ id: `demo-${kind}`, kind, name: "", text: "", badge: "", to, prize, partial: null, steps });
+  return {
+    member: true,
+    joined: true,
+    badges: [],
+    prizes: [],
+    packages: [
+      pack("start", null, "Gratis time i simulatoren", [step("s1", "innsjekk", 1, 1), step("s2", "baller", 1, 1), step("s3", "quiz", 1, 0), step("s4", "protime", 1, 0)]),
+      pack("month", iso(day.getFullYear(), day.getMonth() + 1, 0), "2 bøtter baller", [step("m1", "baller", 3, 3), step("m2", "innsjekk", 4, 4), step("m3", "simulator", 1, 1), step("m4", "butikk", 1, 0)]),
+      pack("season", iso(day.getMonth() > 9 ? day.getFullYear() + 1 : day.getFullYear(), 9, 31), "Protime med proen", [step("y1", "pakker", 5, 2), step("y2", "kurs", 1, 1), step("y3", "golfbil", 2, 0), step("y4", "simulator", 5, 3), step("y5", "innsjekk", 20, 20)]),
+    ],
+  };
 }

@@ -189,6 +189,12 @@ export interface AccountService {
   providers(): Promise<AccountProvider[]>;
   /** Adressen hos Apple eller Google. `returnPath` er innloggingssiden man kommer tilbake til. */
   start(provider: AccountProvider, returnPath: string): Promise<string>;
+  /** Face ID, fingeravtrykk eller skjermlås. `ready`: telefonen og serveren har det. `known`: slått på her før. */
+  quickLogin(): Promise<{ ready: boolean; known: boolean }>;
+  /** Slår det på for kontoen man er inne i. false når man lukket boksen. */
+  addQuickLogin(): Promise<boolean>;
+  /** Logger inn. null når man lukket boksen. */
+  quickSignIn(): Promise<Account | null>;
   /** Fullfør med engangskoden man kom tilbake med. */
   finish(code: string): Promise<Account>;
   /** Legg bookingene på telefonen i kontoen, og hent dem fra andre telefoner. Feiler aldri. */

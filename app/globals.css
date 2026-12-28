@@ -255,6 +255,9 @@
 @utility tight { letter-spacing: -0.02em; }
 @utility headline { letter-spacing: -0.03em; }
 @utility photo-text { text-shadow: var(--ck-photo-text-shadow); }
+/* Forsiden for innlogging (WelcomePage) dekker skjermen: bunnmenyen er borte så lenge, også for tastatur og skjermleser. */
+body:has([data-forside]) [data-bunnmeny] { display: none; }
+
 @utility no-scrollbar {
   scrollbar-width: none;
   &::-webkit-scrollbar { display: none; }

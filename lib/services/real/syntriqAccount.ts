@@ -8,6 +8,7 @@ import { contactEmail, isConfirmedMember, parseAccount, type Account, type Accou
 import { BookingRejected, type Contact } from "@/lib/domain/portal";
 import { parseBag, type TrackmanData } from "@/lib/domain/trackman";
 import type { AccountService } from "../types";
+import { alreadyThere, browserPasskeys, wasDismissed, type PasskeyDevice } from "./passkey";
 import { PortalUnavailable } from "./syntriqClient";
 import { browserStorage, type KeyValue, type Receipt } from "./syntriqPortal";
 
@@ -54,6 +55,8 @@ export interface NumberStore {
 }
 const KEY = "clubkey.konto";
 const PROOF = "clubkey.konto.bevis";
+/** «1» når Face ID eller fingeravtrykk er slått på her. Blir stående når man logger ut. */
+const QUICK = "clubkey.konto.hurtig";
 
 const hex = (b: Uint8Array) => [...b].map((x) => x.toString(16).padStart(2, "0")).join("");
 
@@ -77,6 +80,7 @@ export class SyntriqAccountService implements AccountService {
     private available: () => boolean = () => !("Capacitor" in window),
     /** Portalens navn på en klubb i Clubkey, når den er koblet til. */
     private portalSlug: (club: string) => string | undefined = (club) => club,
+    private device: PasskeyDevice = browserPasskeys,
   ) {}
 
   private saved(): Saved | null {
@@ -109,9 +113,14 @@ export class SyntriqAccountService implements AccountService {
     throw typeof r.error === "string" ? new BookingRejected(r.error) : new PortalUnavailable("konto");
   }
 
+  private asking: Promise<Record<string, unknown>> | null = null;
+  private status() {
+    return (this.asking ??= this.call({ action: "status" }).catch(() => ({}) as Record<string, unknown>).finally(() => (this.asking = null)));
+  }
+
   async providers(): Promise<AccountProvider[]> {
     if (!this.available()) return [];
-    const r = await this.call({ action: "status" }).catch(() => ({}) as Record<string, unknown>);
+    const r = await this.status();
     return (Array.isArray(r.leverandorer) ? r.leverandorer : []).filter((p): p is AccountProvider => p === "apple" || p === "google");
   }
 
@@ -132,7 +141,42 @@ export class SyntriqAccountService implements AccountService {
   private async exchange(code: string): Promise<Account> {
     const proof = this.storage.get(PROOF) ?? "";
     this.storage.set(PROOF, "");
-    const r = await this.call({ action: "fullfor", kode: code, bevis: proof });
+    return this.enter(await this.call({ action: "fullfor", kode: code, bevis: proof }));
+  }
+
+  async quickLogin() {
+    const ready = this.available() && (await this.device.available()) && (await this.status()).passnokkel === true;
+    return { ready, known: this.storage.get(QUICK) === "1" };
+  }
+  async addQuickLogin(): Promise<boolean> {
+    const okt = this.saved()?.okt;
+    if (!okt) return false;
+    const r = await this.call({ action: "passnokkel_start", side: this.origin(), okt });
+    try {
+      const key = await this.device.create({ challenge: String(r.utfordring), rp: String(r.rp), userId: String(r.konto), userName: String(r.navn), exclude: r.nokler as string[] });
+      await this.call({ action: "passnokkel_ny", okt, ...key });
+    } catch (e) {
+      if (wasDismissed(e)) return false;
+      if (!alreadyThere(e)) throw e;
+    }
+    this.storage.set(QUICK, "1");
+    return true;
+  }
+  async quickSignIn(): Promise<Account | null> {
+    const r = await this.call({ action: "passnokkel_start", side: this.origin() });
+    let answer: Record<string, unknown>;
+    try {
+      answer = await this.device.get({ challenge: String(r.utfordring), rp: String(r.rp) });
+    } catch (e) {
+      if (wasDismissed(e)) return null;
+      throw e;
+    }
+    const account = await this.enter(await this.call({ action: "passnokkel_inn", ...answer }));
+    this.storage.set(QUICK, "1");
+    return account;
+  }
+
+  private async enter(r: Record<string, unknown>): Promise<Account> {
     const account = parseAccount(r.profil);
     if (!account || typeof r.okt !== "string") throw new PortalUnavailable("konto");
     this.save({ okt: r.okt, profil: r.profil, synket: [] });
@@ -239,6 +283,7 @@ export class SyntriqAccountService implements AccountService {
     const s = this.saved();
     if (!s) return;
     await this.call({ action: "slett", okt: s.okt });
+    this.storage.set(QUICK, "");
     this.save(null);
   }
 }

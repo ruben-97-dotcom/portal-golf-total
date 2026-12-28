@@ -41,7 +41,7 @@ export function FloatingTabBar() {
   return (
     <>
       <div aria-hidden className="pointer-events-none fixed inset-x-0 bottom-0 z-[4] h-[120px]" style={{ background: "var(--ck-bottom-fade)" }} />
-      <nav
+      <nav data-bunnmeny
         aria-label={t.nav.label}
         className="fixed inset-x-[14px] z-30 mx-auto max-w-[560px] rounded-[32px] border border-tabbar-border bg-tabbar shadow-tabbar blur-bar"
         style={{ bottom: "calc(18px + env(safe-area-inset-bottom) * 0.5)" }}

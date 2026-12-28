@@ -3,15 +3,36 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { IconBag, IconClose } from "@/components/ui/icons";
 import { PillButton } from "@/components/ui/PillButton";
+import { isConfirmedMember } from "@/lib/domain/account";
+import { showsReminder } from "@/lib/domain/reminder";
+import { useAccount } from "@/lib/hooks/useServices";
 import { useT } from "@/lib/i18n/useT";
 import { useClub } from "./ClubContext";
 
 /** Klubbene som allerede har vist boksen i denne økten (bare i minnet: den kommer igjen neste gang appen åpnes). */
 const shown = new Set<string>();
 
+/** Om boksen er vist på denne telefonen før. */
+const seenKey = (slug: string) => `clubkey.paaminnelse.${slug}`;
+function seenBefore(slug: string): boolean {
+  try {
+    return localStorage.getItem(seenKey(slug)) !== null;
+  } catch {
+    return false;
+  }
+}
+function rememberSeen(slug: string) {
+  try {
+    localStorage.setItem(seenKey(slug), "1");
+  } catch {
+    // Blokkert lagring: boksen kommer igjen neste gang.
+  }
+}
+
 /**
  * Klubbens påminnelse som en boks man må krysse ut (ClubConfig.homeReminder), f.eks. Haugaland: «Husk å registrere
- * deg i proshopen». Vises når man kommer til klubbens forside, én gang per gang appen åpnes. Lukkes med krysset,
+ * deg i proshopen». Vises når man kommer til klubbens forside, høyst én gang per gang appen åpnes. `homeReminderFor`
+ * bestemmer om medlemmer får den bare første gang. Lukkes med krysset,
  * «Skjønner» eller Esc. Den lille påminnelsen på forsiden (HomeReminder) står der fortsatt etterpå.
  */
 export function ReminderPopup() {
@@ -20,12 +41,17 @@ export function ReminderPopup() {
   const [open, setOpen] = useState(false);
   const closeRef = useRef<HTMLButtonElement>(null);
   const reminder = club.homeReminder;
+  const account = useAccount();
+  // undefined til kontoen er lest fra telefonen.
+  const member = account === undefined ? undefined : isConfirmedMember(account, club.syntriq?.slug ?? "");
 
   useEffect(() => {
-    if (!reminder || shown.has(club.slug)) return;
+    if (!reminder || member === undefined || shown.has(club.slug)) return;
     shown.add(club.slug);
+    if (!showsReminder(club.homeReminderFor ?? "everyone", { member, seen: seenBefore(club.slug) })) return;
+    rememberSeen(club.slug);
     setOpen(true);
-  }, [club.slug, reminder]);
+  }, [club.slug, club.homeReminderFor, reminder, member]);
 
   useEffect(() => {
     if (!open) return;
