@@ -187,6 +187,19 @@ export function stepAction(s: BonusStep, club: ClubConfig): StepAction | null {
 /** Det som er nytt siden sist man så på siden: aktivitetene som hukes av med en animasjon, og premiene man får beskjed om. */
 export const finishedIds = (b: Bonus): string[] => [...b.packages.flatMap((p) => p.steps.filter((s) => s.status === "done").map((s) => s.id)), ...readyPrizes(b).map((p) => p.id)];
 
+/* ---------------------------------------------------------------- kupong */
+
+/** Premier man henter hos klubben ved å vise en kode. Bøttene tastes på ballmaskinen, og simulatoren brukes i bookingen. */
+export const isCoupon = (p: BonusPrize) => p.status === "ready" && p.type !== "baller" && p.type !== "simulator";
+/** Koden som gjelder nå, eller hvorfor det ikke er noen. `later`: ikke i dag, eller ikke på denne tiden. */
+export type Coupon = { code: string; seconds: number } | "used" | "expired" | "later" | "gone";
+export function parseCoupon(raw: unknown): Coupon | null {
+  const r = raw as Raw | null;
+  if (r?.ok !== true) return r?.feil === "ugyldig" ? "gone" : null;
+  if (r.status === "tilgjengelig") return /^ck1:[0-9a-f]{32}:[0-9a-f]{20}$/.test(str(r.kode)) ? { code: str(r.kode), seconds: Math.min(30, Math.max(1, num(r.sekunder))) } : null;
+  return r.status === "brukt" ? "used" : r.status === "utlopt" ? "expired" : r.status === "ikke_naa" ? "later" : r.status === "sperret" ? "gone" : null;
+}
+
 /* ---------------------------------------------------------------- innsjekk */
 
 /** Det QR-koden på skjermen i klubbhuset inneholder. Koden ligger etter #, så den aldri sendes til en server med adressen. */

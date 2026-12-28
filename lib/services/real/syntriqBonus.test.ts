@@ -81,6 +81,19 @@ it("innsjekk henter framgangen på nytt bare når den telte", async () => {
   expect(w.calls).toHaveLength(3);
 });
 
+it("kupongen flyttes i lista når den er utlevert, og feil på nettet er ikke «brukt»", async () => {
+  const w = world();
+  const kode = `ck1:${"a".repeat(32)}:${"0".repeat(20)}`;
+  w.reply(() => ({ ok: true, status: "tilgjengelig", kode, sekunder: 30 }));
+  expect(await w.s.coupon("k", "x")).toEqual({ code: kode, seconds: 30 });
+  expect(w.calls).toEqual(["k:kupong"]);
+  w.reply((_, a) => (a === "kupong" ? { ok: true, status: "brukt" } : svar()));
+  expect(await w.s.coupon("k", "x")).toBe("used");
+  expect(w.calls).toEqual(["k:kupong", "k:kupong", "k:hent"]);
+  w.reply(() => null);
+  await expect(w.s.coupon("k", "x")).rejects.toThrow();
+});
+
 it("skjermen beholder nøkkelen uten nett, og slipper den når klubben kobler fra", async () => {
   const m = new Map<string, string>();
   let reply: unknown = { ok: true, nokkel: "hemmelig" };

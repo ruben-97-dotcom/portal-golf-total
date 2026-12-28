@@ -2,7 +2,7 @@
  * Klubbonus mot portalen, gjennom kontoen (clubkey-konto): personen finnes alltid fra økten, og serveren teller og deler ut premiene.
  * Ingenting lagres på telefonen. Kjenner aldri noe fra SafeGolf (goalsPrivacy.test.ts).
  */
-import { parseBonus, parseCheckIn, parseCheckInScreen, parseQuiz, parseQuizResult, type CheckIn, type CheckInScreen, type Quiz, type QuizResult } from "@/lib/domain/bonus";
+import { parseBonus, parseCheckIn, parseCheckInScreen, parseCoupon, parseQuiz, parseQuizResult, type CheckIn, type CheckInScreen, type Coupon, type Quiz, type QuizResult } from "@/lib/domain/bonus";
 import { BookingRejected } from "@/lib/domain/portal";
 import type { BonusService, BonusState, CheckInScreenService, Clock } from "../types";
 import { PortalUnavailable, type Rpc } from "./syntriqClient";
@@ -102,6 +102,13 @@ export class SyntriqBonusService implements BonusService {
     if (!r) throw new PortalUnavailable("innsjekk");
     if (r === "new") await this.change(slug, "hent").catch(() => this.expire());
     return r;
+  }
+  async coupon(slug: string, id: string): Promise<Coupon> {
+    const c = parseCoupon(await this.account.bonus(slug, "kupong", { kupong: id }));
+    if (!c) throw new PortalUnavailable("kupong");
+    // Utlevert, utløpt eller trukket tilbake: da skal den også flyttes i lista.
+    if (c === "used" || c === "expired" || c === "gone") await this.change(slug, "hent").catch(() => this.expire());
+    return c;
   }
   async quiz(slug: string, id: string): Promise<Quiz> {
     const q = parseQuiz(await this.account.bonus(slug, "quiz", { quiz: id }));

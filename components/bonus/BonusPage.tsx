@@ -8,7 +8,7 @@ import { GlassCard } from "@/components/ui/GlassCard";
 import { IconBag, IconBalls, IconBulb, IconCalendar, IconCart, IconCheck, IconClock, IconCoach, IconFlag, IconGift, IconGroup, IconPin, IconScreen } from "@/components/ui/icons";
 import { PillButton, PillLink } from "@/components/ui/PillButton";
 import { SectionHeader } from "@/components/ui/SectionHeader";
-import { checkInCode, featured, homeBonuses, kindsIn, progress, stepAction, type Bonus, type BonusKind, type BonusPackage, type BonusPrize, type BonusStep, type StepType } from "@/lib/domain/bonus";
+import { checkInCode, featured, homeBonuses, isCoupon, kindsIn, progress, stepAction, type Bonus, type BonusKind, type BonusPackage, type BonusPrize, type BonusStep, type StepType } from "@/lib/domain/bonus";
 import { capitalize, formatLongDate } from "@/lib/format";
 import { useAccount, useBonus, useNow } from "@/lib/hooks/useServices";
 import { useSeenBonus } from "@/lib/hooks/useSeenBonus";
@@ -18,7 +18,8 @@ import { behindPhone } from "@/lib/phoneFrame";
 import { getServices } from "@/lib/services";
 import { leftText, togoText } from "./BonusCard";
 import { CheckInScanner } from "./CheckInScanner";
-import { BonusRing, QrCode } from "./parts";
+import { CouponOverlay } from "./CouponOverlay";
+import { BonusRing } from "./parts";
 import { QuizOverlay } from "./QuizOverlay";
 
 const ICON: Record<StepType, ComponentType<{ size?: number; strokeWidth?: number }>> = { baller: IconBalls, simulator: IconScreen, golfbil: IconCart, protime: IconCoach, kurs: IconGroup, kurs_protime: IconCoach, butikk: IconBag, innsjekk: IconPin, quiz: IconBulb, pakker: IconCalendar, runde: IconFlag };
@@ -283,8 +284,10 @@ function whenText(p: BonusPrize, t: Dictionary): string {
 }
 
 function Prizes({ list }: { list: readonly BonusPrize[] }) {
-  const s = useT().live.bonus.prizes;
+  const t = useT();
+  const s = t.live.bonus.prizes;
   const [open, setOpen] = useState(false);
+  const [shown, setShown] = useState<BonusPrize | null>(null);
   const of = (x: BonusPrize["status"]) => list.filter((p) => p.status === x);
   const [ready, used, expired] = [of("ready"), of("used"), of("expired")];
   const old = used.length + expired.length;
@@ -299,10 +302,11 @@ function Prizes({ list }: { list: readonly BonusPrize[] }) {
     <>
       <SectionHeader title={s.title} className="mt-3" />
       {ready.length === 0 && <Note>{s.none}</Note>}
-      {ready.map((p) => <Prize key={p.id} of={p} />)}
+      {ready.map((p) => <Prize key={p.id} of={p} onShow={() => setShown(p)} />)}
       {old > 0 && <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="min-h-11 self-start text-[14px] font-semibold text-sg-signal-soft">{open ? s.less : fmt(s.more, { n: old })}</button>}
       {open && group(s.used, used)}
       {open && group(s.expired, expired)}
+      {shown && <CouponOverlay of={shown} when={whenText(shown, t)} onClose={() => setShown(null)} />}
     </>
   );
 }
@@ -317,10 +321,9 @@ function OldPrize({ of: p }: { of: BonusPrize }) {
   );
 }
 
-function Prize({ of: p }: { of: BonusPrize }) {
+function Prize({ of: p, onShow }: { of: BonusPrize; onShow: () => void }) {
   const t = useT();
   const s = t.live.bonus.prizes;
-  const [open, setOpen] = useState(false);
   const when = whenText(p, t);
   return (
     <GlassCard as="article" className="flex flex-col gap-3 p-4">
@@ -340,17 +343,7 @@ function Prize({ of: p }: { of: BonusPrize }) {
         </span>
       )}
       {p.type === "simulator" && <span className="text-[13px] text-muted">{s.simulator}</span>}
-      {p.type !== "baller" && p.type !== "simulator" && p.code && (
-        <>
-          {open && (
-            <div className="flex flex-col items-center gap-2">
-              <QrCode text={p.code} label={fmt(s.qrLabel, { name: p.name })} className="w-full max-w-[260px]" />
-              <span className="text-center text-[13px] text-muted">{s.qr}</span>
-            </div>
-          )}
-          <PillButton variant={open ? "glass" : "white"} aria-expanded={open} className="self-start" onClick={() => setOpen(!open)}>{open ? s.hide : s.show}</PillButton>
-        </>
-      )}
+      {isCoupon(p) && <PillButton variant="white" className="self-start" onClick={onShow}>{s.show}</PillButton>}
     </GlassCard>
   );
 }

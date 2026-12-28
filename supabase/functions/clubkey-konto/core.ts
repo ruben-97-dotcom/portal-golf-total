@@ -85,6 +85,7 @@ export function bonusData(handling: unknown, raw: unknown): object | null {
   const quiz = text(p.quiz).toLowerCase();
   if (handling === "hent" || handling === "bli_med" || handling === "meld_av") return {};
   if (handling === "innsjekk") return /^[0-9a-f]{20}$/.test(text(p.kode)) ? { kode: p.kode } : null;
+  if (handling === "kupong") return UUID.test(text(p.kupong)) ? { kupong: p.kupong } : null;
   if (!UUID.test(quiz)) return null;
   if (handling === "quiz") return { quiz };
   if (handling === "svar") return Array.isArray(p.svar) && p.svar.length <= 30 && p.svar.every((x) => Number.isInteger(x) && x >= 0 && x < 10) ? { quiz, svar: p.svar } : null;

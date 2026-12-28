@@ -9,7 +9,7 @@ import type { AiTrainerInfo, Analysis, AnalysisBody } from "@/lib/domain/aiTrain
 import type { Exercise, Training } from "@/lib/domain/training";
 import type { PortalShop, ShopPlace, ShopOrder } from "@/lib/domain/shop";
 import type { StoreAction, StoreFeed } from "@/lib/domain/storeScreen";
-import type { Bonus, CheckIn, CheckInScreen, Quiz, QuizResult } from "@/lib/domain/bonus";
+import type { Bonus, CheckIn, CheckInScreen, Coupon, Quiz, QuizResult } from "@/lib/domain/bonus";
 import type { AuthSession, ClubConfig, ClubMessage, CourseConditions, EpochMs, LatLng, TodaySummary } from "@/lib/domain/types";
 import type { SafeGolfOverview } from "@/lib/domain/anonymousPosition";
 import type { SafeGolfSettings } from "@/lib/domain/safegolfBridge";
@@ -223,6 +223,8 @@ export interface BonusService {
   /** Sletter framgangen. Premier man har fått, beholdes. */
   leave(portalSlug: string): Promise<void>;
   checkIn(portalSlug: string, code: string): Promise<CheckIn>;
+  /** Koden på en kupong. Den byttes hvert halve minutt, så hent den på nytt mens den vises. */
+  coupon(portalSlug: string, id: string): Promise<Coupon>;
   quiz(portalSlug: string, id: string): Promise<Quiz>;
   answer(portalSlug: string, id: string, answers: readonly number[]): Promise<QuizResult | "wait">;
 }

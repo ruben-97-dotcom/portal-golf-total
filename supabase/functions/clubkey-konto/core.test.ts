@@ -163,10 +163,11 @@ describe("klubbonus", () => {
     expect(arg("clubkey_maal")).toEqual({ p_token_hash: await sha256("t"), p_slug: "golf-test", p_handling: "innsjekk", p: { kode: "0123456789abcdef0123" } });
   });
   it("ugyldig økt gir 401", async () => expect((await post({ action: "bonus", okt: "x", klubb: "golf-test", handling: "hent" })).status).toBe(401));
-  it.each([[{ handling: "gi_premie" }], [{ handling: "hent", klubb: "../x" }], [{ handling: "innsjekk", data: { kode: "x" } }], [{ handling: "svar", data: { quiz: ID, svar: [1, "2"] } }], [{ handling: "quiz", data: {} }]])("avviser %o", async (b) => {
+  it.each([[{ handling: "gi_premie" }], [{ handling: "hent", klubb: "../x" }], [{ handling: "innsjekk", data: { kode: "x" } }], [{ handling: "svar", data: { quiz: ID, svar: [1, "2"] } }], [{ handling: "quiz", data: {} }], [{ handling: "kupong", data: { kupong: "1" } }]])("avviser %o", async (b) => {
     expect((await post({ action: "bonus", okt: "t", klubb: "golf-test", ...b })).status).toBe(400);
     expect(calls).toEqual([]);
   });
+  it("kupong", () => expect(bonusData("kupong", { kupong: ID, konto: "en-annen" })).toEqual({ kupong: ID }));
   it("quizsvar", () => expect(bonusData("svar", { quiz: ID.toUpperCase(), svar: [0, 2] })).toEqual({ quiz: ID, svar: [0, 2] }));
 });
 

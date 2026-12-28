@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { golfTest } from "@/config/clubs/golfTest";
 import { nb } from "@/lib/i18n/nb";
-import { checkInCode, checkInLink, daysLeft, featured, finishedIds, homeBonuses, kindsIn, nextPrize, parseBonus, parseCheckIn, parseCheckInScreen, parseQuiz, parseQuizResult, progress, readCheckIn, stepAction, stepsLeft, type BonusStep } from "./bonus";
+import { parseCoupon, checkInCode, checkInLink, daysLeft, featured, finishedIds, homeBonuses, kindsIn, nextPrize, parseBonus, parseCheckIn, parseCheckInScreen, parseQuiz, parseQuizResult, progress, readCheckIn, stepAction, stepsLeft, type BonusStep } from "./bonus";
 
 const maal = (o: object = {}) => ({ id: "m1", navn: "Simulator 2 ganger", beskrivelse: "", type: "simulator", antall: 2, telles: "ganger", quiz: null, premie: null, gjort: 1, status: "i_gang", ...o });
 const pakke = (o: object = {}) => ({ id: "p1", type: "maaned", navn: "Januar", beskrivelse: "", merke: "", fra: "2027-01-01", til: "2027-01-31", delkrav: 1, delpremie: "1 bøtte", hovedpremie: "1 time simulator", maal: [maal(), maal({ id: "m2", type: "innsjekk", status: "fullfort", gjort: 2 })], ...o });
@@ -112,4 +112,14 @@ it("medlemmene ser aldri ordet «mål»: det er en bonus, ikke noe man må", () 
   const text = JSON.stringify([nb.live.bonus, nb.checkIn]);
   expect(text).not.toMatch(/(^|[^a-zæøå])mål/i);
   expect(text).not.toMatch(/oppdrag|utfordring|\bmå du\b|du må/i);
+});
+
+describe("kupong", () => {
+  const code = `ck1:${"a".repeat(32)}:${"0".repeat(20)}`;
+  it("koden som gjelder nå, eller hvorfor den ikke kan brukes", () => {
+    expect(parseCoupon({ ok: true, status: "tilgjengelig", kode: code, sekunder: 12 })).toEqual({ code, seconds: 12 });
+    expect(["brukt", "utlopt", "ikke_naa", "sperret"].map((status) => parseCoupon({ ok: true, status }))).toEqual(["used", "expired", "later", "gone"]);
+    expect(parseCoupon({ ok: false, feil: "ugyldig" })).toBe("gone");
+    expect([null, {}, { ok: true, status: "tilgjengelig", kode: "https://x" }].map(parseCoupon)).toEqual([null, null, null]);
+  });
 });
