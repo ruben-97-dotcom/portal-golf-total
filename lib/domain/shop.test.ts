@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Basket } from "./basket";
 import { parseBooking, splitBookings } from "./portal";
-import { basketPrepMin, bubbleOrders, canCollectAsap, canRate, CLOSED_SHOP, earliestPickup, fitBasket, pickupTooSoon, followedOrders, itemsFor, occasionsIn, orderStep, parseShop, pickupPlaceFor, pickupSuggestions, readyOrders, withMemberPrices } from "./shop";
+import { ballsToOffer, basketPrepMin, bubbleOrders, canCollectAsap, canRate, CLOSED_SHOP, earliestPickup, fitBasket, pickupTooSoon, followedOrders, itemsFor, occasionsIn, orderStep, parseShop, pickupPlaceFor, pickupSuggestions, readyOrders, roundPlan, splitByReady, withMemberPrices } from "./shop";
 
 const vare = (id: string, o: object = {}) => ({ id, type: "vare", gruppe: "mat", navn: id, beskrivelse: "", bilde: "", pris_ore: 5000, anledninger: ["naa", "runden"], maks: 10, faa_igjen: false, ...o });
 const shop = parseShop({
@@ -127,5 +127,33 @@ describe("henting", () => {
     const { upcoming, past } = splitBookings(list, now);
     expect(upcoming.map((x) => x.id)).toEqual(["kurs i dag", "pågår", "i morgen", "om to dager"]);
     expect(past.map((x) => x.id)).toEqual(["hentet", "ble ferdig", "gammel", "avbestilt"]);
+  });
+});
+
+describe("under og etter runden", () => {
+  const t = Date.parse("2027-06-01T10:02:00Z");
+  const at = (min: number) => t + min * 60_000;
+  const { items } = parseShop({ apen: true, hentetid: true, varer: [vare("burger", { lagetid: 20 }), vare("cola", { gruppe: "drikke" }), vare("handske", { gruppe: "utstyr" }), vare("Prov1 dusin", { gruppe: "golfballer" }), vare("Prov1x 3-pk", { gruppe: "golfballer" }), vare("Chrome Soft, 3 pakning", { gruppe: "golfballer" }), vare("Bridgestone 3pk", { gruppe: "golfballer", maks: 0 })] });
+  const names = (l: readonly { name: string }[]) => l.map((i) => i.name);
+
+  it("det som bare plukkes med rekker alltid, og maten bare når den blir klar til man passerer", () => {
+    expect(names(splitByReady(items, at(10), t).late)).toEqual(["burger"]);
+    expect(splitByReady(items, at(30), t).late).toEqual([]);
+  });
+
+  it("skiller passeringen underveis fra når runden er ferdig, og glemmer det som er passert", () => {
+    const visits = [{ at: at(30), afterHole: 9 }, { at: at(160), afterHole: 18 }];
+    expect(roundPlan(visits, t)).toEqual({ passing: visits[0], finish: visits[1] });
+    expect(roundPlan(visits, at(40))).toEqual({ passing: null, finish: visits[1] });
+    expect(roundPlan(visits.slice(1), t)).toEqual({ passing: null, finish: visits[1] });
+    expect(roundPlan([], t)).toEqual({ passing: null, finish: null });
+  });
+
+  it("spør om golfballer bare når kurven er ren mat og drikke, med 3-pakninger som er på lager", () => {
+    expect(names(ballsToOffer(items, { burger: 1, cola: 2 }))).toEqual(["Prov1x 3-pk", "Chrome Soft, 3 pakning"]);
+    expect(ballsToOffer(items, { burger: 1, handske: 1 })).toEqual([]);
+    expect(ballsToOffer(items, { burger: 1, "Prov1 dusin": 1 })).toEqual([]);
+    expect(ballsToOffer(items, {})).toEqual([]);
+    expect(names(ballsToOffer(items.filter((i) => !/3/.test(i.name)), { cola: 1 }))).toEqual(["Prov1 dusin"]);
   });
 });

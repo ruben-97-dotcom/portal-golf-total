@@ -10,8 +10,11 @@ describe("samtalen med SafeGolf", () => {
     // «Spilt» kan aldri ta med seg et sted, uansett hva som sendes.
     expect(parseSafeGolfMessage({ type: "safegolf:spilt", hull: 4, lat: 59.1, lng: 5.2 })).toEqual({ type: "played" });
     expect(parseSafeGolfMessage({ type: "safegolf:del" })).toEqual({ type: "share" });
-    expect(parseSafeGolfMessage({ type: "safegolf:butikk", hull: 7 })).toEqual({ type: "shop", hole: 7 });
-    for (const hull of [undefined, "7", 0, 99, 1.5]) expect(parseSafeGolfMessage({ type: "safegolf:butikk", hull })).toEqual({ type: "shop", hole: null });
+    expect(parseSafeGolfMessage({ type: "safegolf:butikk", hull: 7 })).toEqual({ type: "shop", hole: 7, visits: [] });
+    for (const hull of [undefined, "7", 0, 99, 1.5]) expect(parseSafeGolfMessage({ type: "safegolf:butikk", hull })).toEqual({ type: "shop", hole: null, visits: [] });
+    // Når man er ved klubbhuset: bare hele ti minutter og hullnummeret slipper inn, uansett hva som sendes.
+    const forbi = [{ om: 40, etter: 9, lat: 59.5, lng: 5.3 }, { om: 43, etter: 9 }, { om: -10, etter: 9 }, { om: 160, etter: 18 }, { om: 170, etter: "18" }];
+    expect(parseSafeGolfMessage({ type: "safegolf:butikk", hull: 7, forbi })).toEqual({ type: "shop", hole: 7, visits: [{ minutes: 40, afterHole: 9 }, { minutes: 160, afterHole: 18 }] });
     for (const d of [null, undefined, "safegolf:hei", {}, { type: "annet" }]) expect(parseSafeGolfMessage(d)).toBeNull();
   });
   it("åpner slagsimulatoren bare for et ekte hull, med flagget og ingenting annet", () => {

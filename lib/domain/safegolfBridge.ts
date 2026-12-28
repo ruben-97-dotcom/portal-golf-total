@@ -5,6 +5,7 @@
  * «spill igjennom» virker. Ikke legg noe om personen, kontoen eller bookingene i meldingene.
  * Tallene per kølle (Meg → TrackMan) sendes i en egen melding: bare tall, og SafeGolf bruker dem bare på telefonen.
  *   inn: safegolf:hei · safegolf:del (vil dele) · safegolf:stopp · safegolf:butikk { hull } · safegolf:trackman { hull }
+ *        … butikk kan ha { forbi } (om hvor mange minutter man er ved klubbhuset igjen, hele ti minutter, regnet ut i SafeGolf. Aldri hvor man står)
  *        safegolf:innstillinger { valg } (skal huskes) · safegolf:lukk (tilbake til klubben)
  *        safegolf:simuler { hull, flagg } (åpne slagsimulatoren; flagget er klubbens, fra Flaggplassering, aldri hvor noen står)
  *        safegolf:spilt (har vært på minst tre hull i dag; uten hull, tid eller sted)
@@ -40,18 +41,34 @@ export function parseSafeGolfSettings(raw: unknown): SafeGolfSettings | null {
   };
 }
 
+/** Så lenge til man er ved klubbhuset igjen, og hullet man da har spilt. Blir på telefonen. */
+export interface ClubhouseIn {
+  minutes: number;
+  afterHole: number;
+}
+
+/** Bare grove anslag: hele ti minutter, høyst fire, og ingen andre felt. */
+function parseVisits(raw: unknown): ClubhouseIn[] {
+  return (Array.isArray(raw) ? raw.slice(0, 4) : []).flatMap((v: { om?: unknown; etter?: unknown } | null) => {
+    const [minutes, afterHole] = [v?.om, v?.etter];
+    const ok = typeof minutes === "number" && minutes % 10 === 0 && minutes >= 10 && minutes <= 480 && typeof afterHole === "number" && Number.isInteger(afterHole) && afterHole >= 1 && afterHole <= 36;
+    return ok ? [{ minutes, afterHole }] : [];
+  });
+}
+
 export type FromSafeGolf =
   /** `settings`: SafeGolf har egen knapp for innstillinger, delingen og veien tilbake, så Clubkey viser ingen linje øverst. */
   | { type: "hello"; settings: boolean; /** Bildet kan gå helt opp bak klokka. */ edge: boolean; /** Og helt ned bak knappene til Safari. */ bottom: boolean; /** Har egen «Start runden». Da spør og deler vi først når runden startes, ikke når siden åpnes. */ round: boolean }
   | { type: "start"; /** Siden ble lastet på nytt midt i runden: del igjen hvis man har sagt ja, men ikke spør. */ resume: boolean }
   | { type: "edge"; color: string | null }
   | { type: "share" | "stop" | "end" | "close" | "played" }
-  | { type: "shop" | "numbers"; hole: number | null }
+  | { type: "shop"; hole: number | null; visits: ClubhouseIn[] }
+  | { type: "numbers"; hole: number | null }
   | { type: "simulate"; hole: number; flag: LatLng | null }
   | { type: "settings"; settings: SafeGolfSettings };
 
 export function parseSafeGolfMessage(data: unknown): FromSafeGolf | null {
-  const d = (data && typeof data === "object" ? data : {}) as { type?: unknown; hull?: unknown; innstillinger?: unknown; valg?: unknown; flagg?: unknown; kant?: unknown; bunn?: unknown; runde?: unknown; fortsett?: unknown; farge?: unknown };
+  const d = (data && typeof data === "object" ? data : {}) as { type?: unknown; hull?: unknown; innstillinger?: unknown; valg?: unknown; flagg?: unknown; kant?: unknown; bunn?: unknown; runde?: unknown; fortsett?: unknown; forbi?: unknown; farge?: unknown };
   if (d.type === "safegolf:hei") return { type: "hello", settings: d.innstillinger === true, edge: d.kant === true, bottom: d.bunn === true, round: d.runde === true };
   if (d.type === "safegolf:kant") return { type: "edge", color: typeof d.farge === "string" && /^#[0-9a-f]{6}$/i.test(d.farge) ? d.farge : null };
   if (d.type === "safegolf:del") return { type: "share" };
@@ -66,7 +83,8 @@ export function parseSafeGolfMessage(data: unknown): FromSafeGolf | null {
   }
   const h = d.hull;
   const hole = typeof h === "number" && Number.isInteger(h) && h >= 1 && h <= 36 ? h : null;
-  if (d.type === "safegolf:butikk" || d.type === "safegolf:trackman") return { type: d.type === "safegolf:butikk" ? "shop" : "numbers", hole };
+  if (d.type === "safegolf:butikk") return { type: "shop", hole, visits: parseVisits(d.forbi) };
+  if (d.type === "safegolf:trackman") return { type: "numbers", hole };
   if (d.type === "safegolf:simuler" && hole !== null) return { type: "simulate", hole, flag: place(d.flagg) };
   return null;
 }

@@ -5,7 +5,7 @@ import { BackButton } from "@/components/ui/BackButton";
 import { useClub } from "@/components/club/ClubContext";
 import { IconLock } from "@/components/ui/icons";
 import { luminance } from "@/lib/domain/color";
-import { abilitiesMessage, edgeMessage, numbersMessage, parseSafeGolfMessage, roundMessage, safeGolfUrl, settingsMessage, sharingMessage, statusMessage } from "@/lib/domain/safegolfBridge";
+import { abilitiesMessage, edgeMessage, numbersMessage, parseSafeGolfMessage, roundMessage, safeGolfUrl, settingsMessage, sharingMessage, statusMessage, type ClubhouseIn } from "@/lib/domain/safegolfBridge";
 import { useSharing } from "@/lib/hooks/useServices";
 import { scratchFromSafeGolf } from "@/lib/hooks/usePlayedCourses";
 import { useTrackman } from "@/lib/hooks/useTrackman";
@@ -28,7 +28,7 @@ const HELLO_WAIT_MS = 6_000;
  * Banen fyller hele skjermen. Bryteren for delingen og veien tilbake ligger i SafeGolf (Innstillinger på hullet). Linja øverst
  * vises bare når SafeGolf-appen er for gammel til å ha dem, eller ikke svarer.
  */
-export function SafeGolfEmbed({ app, startHole, covered, onNumbers, onShop, onSimulate }: { app: string; startHole: number | null; /** Butikken, lengdene eller slagsimulatoren ligger over. */ covered: boolean; onNumbers: () => void; onShop: (hole: number | null) => void; onSimulate: (hole: number, flag: LatLng | null) => void }) {
+export function SafeGolfEmbed({ app, startHole, covered, onNumbers, onShop, onSimulate }: { app: string; startHole: number | null; /** Butikken, lengdene eller slagsimulatoren ligger over. */ covered: boolean; onNumbers: () => void; onShop: (hole: number | null, visits: ClubhouseIn[]) => void; onSimulate: (hole: number, flag: LatLng | null) => void }) {
   const club = useClub();
   const slug = club.syntriq!.slug;
   const s = useT().live.safegolf;
@@ -123,7 +123,7 @@ export function SafeGolfEmbed({ app, startHole, covered, onNumbers, onShop, onSi
       // Banekartet på telefonen. Bare hvilken bane det er, og det er den samme for alle i klubben.
       if (m?.type === "played") scratchFromSafeGolf(club.courseId, getServices().clock.now());
       if (m?.type === "close") router.push(`/${club.slug}`);
-      if (m?.type === "shop") onShop(m.hole);
+      if (m?.type === "shop") onShop(m.hole, m.visits);
       if (m?.type === "simulate" && club.course3d) onSimulate(m.hole, m.flag);
       if (m?.type === "numbers") onNumbers();
     };

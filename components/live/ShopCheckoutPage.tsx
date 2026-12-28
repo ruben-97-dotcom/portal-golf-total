@@ -68,8 +68,16 @@ export function ShopCheckoutPage() {
   );
 }
 
+export interface PickupPlan {
+  /** Hva hentingen gjelder, ved siden av overskriften. */
+  title: string;
+  moments: readonly { at: EpochMs; title: string }[];
+  /** Kan man også velge «så fort den er klar»? */
+  asap: boolean;
+}
+
 /** Selve kassen. Butikken i SafeGolf bruker den samme, med sin egen handlekurv (`cart`) og sin egen vei videre (`flow`). */
-export function Checkout({ shop: raw, mine, now, onRejected, onDone, empty, place: soldAt = "clubkey", cart: cartKey, flow }: {
+export function Checkout({ shop: raw, mine, now, onRejected, onDone, empty, place: soldAt = "clubkey", cart: cartKey, flow, plan }: {
   shop: PortalShop;
   mine: PortalBooking[];
   now: EpochMs;
@@ -80,6 +88,8 @@ export function Checkout({ shop: raw, mine, now, onRejected, onDone, empty, plac
   place?: ShopPlace;
   cart?: string;
   flow?: PayFlow;
+  /** Butikken i SafeGolf vet når man er ved klubbhuset, og foreslår det i stedet for bookingene. */
+  plan?: PickupPlan;
 }) {
   const club = useClub();
   const slug = club.syntriq!.slug;
@@ -120,12 +130,12 @@ export function Checkout({ shop: raw, mine, now, onRejected, onDone, empty, plac
   const changed = Object.entries(cart.basket).some(([id, qty]) => qty !== lines.find((l) => l.item.id === id)?.qty);
   const prepMin = basketPrepMin(items, basket);
   const earliest = earliestPickup(now, prepMin);
-  const asap = canCollectAsap(items, basket);
+  const asap = canCollectAsap(items, basket) && (plan?.asap ?? true);
   // Portalen må ta imot klokkeslett til «nå» før det kan velges.
   const canPick = occasion !== "naa" || shop.pickTime;
-  const suggestions = pickupSuggestions(mine, occasion, now).filter((x) => !pickupTooSoon(x.at, now, prepMin));
+  const suggestions = (plan?.moments ?? pickupSuggestions(mine, occasion, now)).filter((x) => !pickupTooSoon(x.at, now, prepMin));
   const choice = picked === "asap" && !asap ? null : picked;
-  const chosen = choice ?? (occasion === "naa" ? "asap" : (suggestions[0]?.at ?? "other"));
+  const chosen = choice ?? (occasion === "naa" && !(plan && suggestions.length) && asap ? "asap" : (suggestions[0]?.at ?? "other"));
   const pickupAt = chosen === "asap" ? null : chosen === "other" ? readPickup(time, occasion, now) : chosen;
 
   function send() {
@@ -164,7 +174,7 @@ export function Checkout({ shop: raw, mine, now, onRejected, onDone, empty, plac
         </span>
       </GlassCard>
 
-      <SectionHeader title={s.pickup} aside={s.occasion[occasion]} className="mt-1" />
+      <SectionHeader title={s.pickup} aside={plan?.title ?? s.occasion[occasion]} className="mt-1" />
       <GlassCard className="flex flex-col gap-2 p-4 text-[14px]">
         {asap && (
           <button type="button" aria-pressed={chosen === "asap"} onClick={() => pick("asap")} className={pickupChip(chosen === "asap")}>
@@ -172,11 +182,11 @@ export function Checkout({ shop: raw, mine, now, onRejected, onDone, empty, plac
             {prepMin > 0 && <span className="flex-none tabular">{fmt(s.about, { time: formatTime(earliest) })}</span>}
           </button>
         )}
-        {suggestions.length > 0 && <span className="text-[13px] text-muted">{s.pickupBooked}</span>}
+        {!plan && suggestions.length > 0 && <span className="text-[13px] text-muted">{s.pickupBooked}</span>}
         {suggestions.map((x) => (
           <button key={x.at} type="button" aria-pressed={chosen === x.at} onClick={() => pick(x.at)} className={pickupChip(chosen === x.at)}>
             <b className="truncate font-semibold">{x.title}</b>
-            <span className="flex-none tabular">{formatDate(new Date(x.at), now, t.common)} {formatTime(x.at)}</span>
+            <span className="flex-none tabular">{plan ? fmt(s.about, { time: formatTime(x.at) }) : `${formatDate(new Date(x.at), now, t.common)} ${formatTime(x.at)}`}</span>
           </button>
         ))}
         {canPick && (asap || suggestions.length > 0) && (

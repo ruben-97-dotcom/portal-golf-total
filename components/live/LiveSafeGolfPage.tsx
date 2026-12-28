@@ -12,6 +12,8 @@ import { DemoBadge } from "@/components/ui/DemoBadge";
 import { IconLock } from "@/components/ui/icons";
 import { useSharing } from "@/lib/hooks/useServices";
 import { useStatusBar } from "@/lib/hooks/useStatusBar";
+import type { ClubhouseIn } from "@/lib/domain/safegolfBridge";
+import { clubhouseVisits, type ClubhouseVisit } from "@/lib/domain/shop";
 import type { LatLng } from "@/lib/domain/types";
 import { fmt } from "@/lib/i18n";
 import { useT } from "@/lib/i18n/useT";
@@ -49,7 +51,12 @@ function Embedded({ app }: { app: string }) {
     return id ? { payment: { id, cancelled: params.get("avbrutt") === "1" }, hole: Number.isInteger(hole) && hole >= 1 && hole <= 36 ? hole : null } : null;
   });
   const [shop, setShop] = useState<{ hole: number | null; payment: { id: string; cancelled: boolean } | null } | null>(back);
-  const open = useCallback((hole: number | null) => setShop({ hole, payment: null }), []);
+  // Når man er ved klubbhuset igjen: grove klokkeslett fra SafeGolf, så butikken kan vise hva som rekker å bli klart.
+  const [visits, setVisits] = useState<readonly ClubhouseVisit[]>([]);
+  const open = useCallback((hole: number | null, ahead: readonly ClubhouseIn[]) => {
+    setVisits(clubhouseVisits(ahead, getServices().clock.now()));
+    setShop({ hole, payment: null });
+  }, []);
   const [shot, setShot] = useState<{ hole: number; flag: LatLng | null } | null>(null);
   const simulate = useCallback((hole: number, flag: LatLng | null) => setShot({ hole, flag }), []);
   const [numbers, setNumbers] = useState(false);
@@ -60,6 +67,7 @@ function Embedded({ app }: { app: string }) {
       {shop && (
         <SafeGolfShop
           {...shop}
+          visits={visits}
           onClose={() => {
             setShop(null);
             if (params.get("betaling")) router.replace(`/${club.slug}/safegolf`, { scroll: false });

@@ -8,7 +8,7 @@ import { MODULE_ICON, moduleHref } from "@/components/club/moduleLinks";
 import { PageHeader } from "@/components/club/PageHeader";
 import { Screen } from "@/components/club/Screen";
 import { ClubPhoto } from "@/components/ui/ClubPhoto";
-import { IconChevronRight } from "@/components/ui/icons";
+import { IconArrowUpRight, IconChevronRight, IconLock } from "@/components/ui/icons";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { addDays } from "@/lib/domain/booking";
 import { isoDate, osloTime, parseClock, startOptions, type TimeKind } from "@/lib/domain/portal";
@@ -18,6 +18,7 @@ import { useNow } from "@/lib/hooks/useServices";
 import { fmt } from "@/lib/i18n";
 import { useT } from "@/lib/i18n/useT";
 import { getServices } from "@/lib/services";
+import { GolfBoxLink } from "./GolfBoxLink";
 import { TrainingRow } from "./TrainingPage";
 import { ContactFields, LivePage, LoadGate, Note, OrderBar, Receipt, useLoad, useOrder, usePay, usePaymentMode } from "./parts";
 
@@ -328,6 +329,23 @@ export function LiveBookIndex() {
     <Screen>
       <PageHeader title={t.live.bookTitle} sub={t.live.bookSub} />
       <main className="flex flex-col gap-2.5 px-4">
+        {/* Testkundene først. De andre klubbene får den når de har sagt ja. */}
+        {club.test && club.golfboxUrl && (
+          <>
+            <GolfBoxLink href={club.golfboxUrl} className="glass flex items-center gap-3 rounded-[22px] py-2 pr-2.5 pl-2 transition active:scale-[0.99]">
+              <ClubPhoto src={club.images.startid} icon={MODULE_ICON.startid} className="h-14 w-14 flex-none rounded-[16px]" iconSize={22} />
+              <span className="flex min-w-0 flex-1 flex-col">
+                <b className="text-[15px] font-semibold">{t.home.teeTime.title}</b>
+                <span className="text-[12px] text-muted">{t.home.teeTime.lead}</span>
+              </span>
+              <IconArrowUpRight size={18} className="flex-none text-white/50" />
+            </GolfBoxLink>
+            <p className="m-0 mb-1.5 flex gap-1.5 px-2 text-[12px] leading-snug text-muted">
+              <IconLock size={14} className="mt-px flex-none" />
+              {t.home.teeTime.hint}
+            </p>
+          </>
+        )}
         {ROWS.filter((m) => club.features.modules[m]).map((m) => {
           const s = t.live[m === "ballmaskin" ? "baller" : m];
           return (

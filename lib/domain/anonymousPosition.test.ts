@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { createRpc, type Rpc } from "@/lib/services/real/syntriqClient";
 import { SyntriqSafeGolfService, type PositionSource } from "@/lib/services/real/syntriqSafeGolf";
+import { clubhouseVisits } from "./shop";
 import { buildPing, MAX_SHARE_MS, type PositionFix } from "./anonymousPosition";
 
 const FIX: PositionFix = { lat: 59.41384912, lng: 5.26801234, accuracyM: 4.6 };
@@ -114,6 +115,25 @@ describe("SafeGolf-posisjonen er anonym", () => {
     expect(/<SafeGolfShop([\s\S]*?)\/>/.exec(page)![1]).not.toMatch(/state|key|sharing/i);
     expect(/<SafeGolfNumbers([\s\S]*?)\/>/.exec(page)![1]!.trim()).toBe("onClose={() => setNumbers(false)}");
     expect(/useState<(\{ hole[^>]*?)>\(back\)/.exec(page)![1]).toBe("{ hole: number | null; payment: { id: string; cancelled: boolean } | null } | null");
+  });
+
+  it("butikken får bare grove klokkeslett for klubbhuset, og de går aldri til klubben", () => {
+    const code = (f: string) => readFileSync(join(process.cwd(), f), "utf8").replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "");
+    // Rundet til ti minutter, uten hull eller tid som sier hvor man står nå.
+    expect(clubhouseVisits([{ minutes: 40, afterHole: 9 }], 1_000_003)).toEqual([{ at: 3_600_000, afterHole: 9 }]);
+    // Bestillingen har de samme feltene som før. Hentetiden er den kunden selv velger i kassen.
+    expect(/const draft: ShopOrder = \{([^;]*)\};/.exec(code("components/live/ShopCheckoutPage.tsx"))![1]).not.toMatch(/visit|afterHole|plan|hole/i);
+    expect(/export interface ShopOrder \{([^}]*(?:\}\[\];[^}]*)?)\}/.exec(code("lib/domain/shop.ts"))![1]).not.toMatch(/visit|afterHole|hole/i);
+    for (const f of ["components/live/SafeGolfShop.tsx", "components/live/LiveSafeGolfPage.tsx", "lib/domain/shop.ts"]) expect(code(f), f).not.toMatch(/localStorage|sessionStorage|console\.|fetch\(/);
+    // Det kunden kommer tilbake til etter Vipps, husker bare betalingen og hullet, som før.
+    expect(code("lib/shopReturn.ts")).not.toMatch(/visit|afterHole/i);
+  });
+
+  it("GolfBox åpnes i telefonens eget vindu, uten noe fra Clubkey", () => {
+    const src = readFileSync(join(process.cwd(), "components/live/GolfBoxLink.tsx"), "utf8");
+    expect(src).toContain('rel="noopener noreferrer"');
+    expect(src).toContain('target="_blank"');
+    expect(src.replace(/\/\*[\s\S]*?\*\//g, "")).not.toMatch(/iframe|useAccount|getServices|session|localStorage|cookie|password|fetch\(|addListener/i);
   });
 
   it("slagsimulatoren leser posisjonen selv, og kjenner verken delingen, kontoen eller en server", () => {

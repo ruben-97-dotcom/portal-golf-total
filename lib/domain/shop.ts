@@ -198,6 +198,44 @@ export function pickupTooSoon(at: EpochMs, now: EpochMs, prepMin: number): boole
   return at <= now || at < now + (prepMin - 2) * MINUTE;
 }
 
+/** Et klokkeslett man er ved klubbhuset, og hullet man da har spilt. */
+export interface ClubhouseVisit {
+  at: EpochMs;
+  afterHole: number;
+}
+
+/** Anslagene som klokkeslett, rundet til nærmeste ti minutter. Det er et anslag, og skal se slik ut. */
+export function clubhouseVisits(ahead: readonly { minutes: number; afterHole: number }[], now: EpochMs): ClubhouseVisit[] {
+  const step = 10 * MINUTE;
+  return ahead.map((v) => ({ at: Math.round((now + v.minutes * MINUTE) / step) * step, afterHole: v.afterHole }));
+}
+
+/** Neste gang man passerer klubbhuset under runden, og når runden er ferdig (det siste besøket). null = vet ikke, eller passert. */
+export function roundPlan(visits: readonly ClubhouseVisit[], now: EpochMs): { passing: ClubhouseVisit | null; finish: ClubhouseVisit | null } {
+  const last = visits.at(-1);
+  return { passing: visits.slice(0, -1).find((v) => v.at > now) ?? null, finish: last && last.at > now ? last : null };
+}
+
+/** Hva som rekker å bli klart til `at`, og hva som ikke gjør det. */
+export function splitByReady(items: readonly ShopItem[], at: EpochMs, now: EpochMs): { ready: ShopItem[]; late: ShopItem[] } {
+  const late = items.filter((i) => pickupTooSoon(at, now, i.prepMin));
+  return { ready: items.filter((i) => !late.includes(i)), late };
+}
+
+const FOOD: readonly ShopItem["section"][] = ["meny", "mat", "drikke"];
+const THREE_PACK = /\b(3|tre)[\s-]*(pk|pack|pakk|pakning|stk|ball)/i;
+/**
+ * Golfballene det spørres om før kassen, når kurven bare har mat og drikke. Helst 3-pakningene, høyst fire, og bare det
+ * klubben har på lager. Tom = ikke spør.
+ */
+export function ballsToOffer(items: readonly ShopItem[], basket: Basket): ShopItem[] {
+  const picked = items.filter((i) => basket[i.id]);
+  if (!picked.length || picked.some((i) => !FOOD.includes(i.section))) return [];
+  const balls = items.filter((i) => i.section === "golfballer" && i.max > 0);
+  const three = balls.filter((i) => THREE_PACK.test(`${i.name} ${i.text}`));
+  return (three.length ? three : balls).slice(0, 4);
+}
+
 /** Kan alt i kurven hentes så fort det er klart? Klubben kan ha varer som må bestilles til runden. */
 export function canCollectAsap(items: readonly ShopItem[], basket: Basket): boolean {
   return items.filter((i) => basket[i.id]).every((i) => i.occasions.includes("naa"));
