@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { ClubShell } from "@/components/club/ClubShell";
 import { CLUBS, findClub } from "@/config/clubs";
+import { homeScreen } from "@/lib/homeScreen";
 
 /**
  * Alt inne i en klubb: /[klubb]/… Sidene bygges statisk per klubb (ingen server-only kode i det
@@ -19,7 +20,7 @@ type Props = { params: Promise<{ klubb: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const club = findClub((await params).klubb);
-  return club ? { title: `${club.name} · Clubkey`, appleWebApp: { title: club.shortName } } : {};
+  return club ? { title: `${club.name} · Clubkey`, appleWebApp: homeScreen(club.shortName) } : {};
 }
 
 export default async function ClubLayout({ params, children }: Props & { children: ReactNode }) {
