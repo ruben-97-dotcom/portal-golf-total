@@ -146,11 +146,11 @@ function buildClubs(color: number): [Record<"iron" | "wood" | "putter", THREE.Ob
   const shaft = (length: number, thick: number) => {
     const s = mesh(new THREE.CylinderGeometry(0.0062, 0.0042, length, 10).translate(0, length / 2, 0), steel);
     const neck = mesh(new THREE.CylinderGeometry(0.0066, 0.0075, 0.05, 12).translate(0, 0.025, 0), thick ? dark : steel);
-    const grip = mesh(new THREE.CylinderGeometry(0.0135, 0.0105, 0.27, 12).translate(0, length - 0.1, 0), dark);
+    const grip = mesh(new THREE.CylinderGeometry(0.0135, 0.0105, 0.27, 12).translate(0, length - 0.13, 0), dark);
     return group(s, neck, grip);
   };
   return [
     { iron: group(blade), wood: group(wood, face, stripe), putter: group(bar, wing, line) },
-    { iron: shaft(0.87, 0), wood: shaft(1.05, 1), putter: shaft(0.81, 0) },
+    { iron: shaft(0.94, 0), wood: shaft(1.1, 1), putter: shaft(0.86, 0) },
   ];
 }

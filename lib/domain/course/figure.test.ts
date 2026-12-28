@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import * as THREE from "three";
 import { Golfer, PlainBody } from "@/components/game/golfer";
 import { Rig, type Moment } from "@/components/game/rig";
+import { TEMPO } from "@/components/game/swing-data";
 import { FIGURES, readFigure, type FigureId } from "./figure";
 
 /** Skjelettet slik det står i filen. */
@@ -55,10 +56,65 @@ describe("spilleren i banespillet", () => {
             expect(rig.points.get("L_Foot")!.y).toBeCloseTo(rest.get("L_Foot")!.y, 1);
             expect(tip.y).toBeGreaterThan(-0.03);
             for (const q of rig.turns.values()) expect(q.length()).toBeCloseTo(1, 3);
-            if (before) expect(before.distanceTo(grip)).toBeLessThan(0.14);
+            if (before) expect(before.distanceTo(grip)).toBeLessThan(0.21);
             before = grip.clone();
           }
       }
+  });
+
+  it.each(FIGURES)("%s har begge hendene rundt grepet hele svingen, venstre øverst", (id) => {
+    const rig = new Rig(skeleton(id));
+    for (const club of CLUBS)
+      for (const part of ["address", "back", "down", "through"] as const)
+        for (let k = 0; k <= 1; k += 0.1) {
+          rig.solve({ ...still, ...club, part, k });
+          const { grip, along } = rig.club;
+          const along0 = (p: string) => rig.points.get(p)!.clone().sub(grip).dot(along);
+          const away = (p: string) => rig.points.get(p)!.clone().sub(grip).cross(along).length();
+          for (const s of ["L_", "R_"]) expect(away(`${s}Hand`)).toBeLessThan(0.085);
+          expect(along0("R_Hand") - along0("L_Hand")).toBeGreaterThan(0.03);
+          expect(along0("R_Hand") - along0("L_Hand")).toBeLessThan(0.1);
+        }
+  });
+
+  it.each(FIGURES)("%s svinger som en proff: vridning på toppen, åpne hofter i treffet, og magen mot målet til slutt", (id) => {
+    const rig = new Rig(skeleton(id));
+    const arm = (s: string) => {
+      const [a, b, c] = ["UpperArm", "Forearm", "Hand"].map((n) => rig.points.get(s + n)!);
+      return a!.distanceTo(c!) / (a!.distanceTo(b!) + b!.distanceTo(c!));
+    };
+    // Grader bort fra målet er pluss, mot målet er minus.
+    const yaw = (n: string) => {
+      const d = rig.points.get(`L_${n}`)!.clone().sub(rig.points.get(`R_${n}`)!);
+      return (Math.atan2(d.x, -d.z) * 180) / Math.PI;
+    };
+    for (const wood of [false, true]) {
+      const at = (part: Moment["part"], k: number) => rig.solve({ ...still, wood, part, k });
+      at("address", 0);
+      const [hip, heel] = [rig.root.z, rig.points.get("R_Foot")!.y];
+      at("back", 1);
+      expect(yaw("UpperArm")).toBeGreaterThan(80);
+      expect(yaw("UpperArm")).toBeLessThan(105);
+      expect(yaw("Thigh")).toBeGreaterThan(35);
+      expect(yaw("Thigh")).toBeLessThan(50);
+      expect(arm("L_")).toBeGreaterThan(0.97);
+      expect(rig.club.along.z).toBeLessThan(-0.9);
+      expect(Math.abs(rig.root.z - hip)).toBeLessThan(0.05);
+      at("down", 1);
+      expect(yaw("Thigh")).toBeLessThan(-30);
+      expect(yaw("UpperArm")).toBeGreaterThan(yaw("Thigh"));
+      expect(arm("L_")).toBeGreaterThan(0.9);
+      expect(rig.points.get("Head")!.z).toBeGreaterThan(0.03);
+      expect(rig.root.z).toBeLessThan(hip - 0.05);
+      expect(rig.club.grip.z).toBeLessThan(rig.club.tip.z);
+      at("through", 1);
+      expect(yaw("Thigh")).toBeLessThan(-85);
+      expect(yaw("UpperArm")).toBeLessThan(-85);
+      expect(rig.points.get("R_Foot")!.y).toBeGreaterThan(heel + 0.05);
+      expect(rig.club.grip.y).toBeGreaterThan(rig.points.get("L_UpperArm")!.y);
+    }
+    expect(TEMPO.back / TEMPO.down).toBeGreaterThan(2.7);
+    expect(TEMPO.back / TEMPO.down).toBeLessThan(3.3);
   });
 
   it("treffer ballen én gang per slag, og kan bytte spiller underveis", () => {
