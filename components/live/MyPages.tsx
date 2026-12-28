@@ -144,7 +144,7 @@ function BookingCard({ booking: b, now, onChange }: { booking: PortalBooking; no
         )
       ) : (
         b.status === "bekreftet" &&
-        (b.type === "kurs" || b.type === "butikk" ? (
+        (b.type === "kurs" || b.type === "butikk" || (b.type === "pakke" && !b.canPay) ? (
           <span className="text-[12px] text-muted">{s.askClub}</span>
         ) : (
           b.type !== "baller" && b.payment === "betalt" && b.startsAt !== null && b.startsAt > now && <span className="text-[12px] text-muted">{s.pay.tooLate}</span>

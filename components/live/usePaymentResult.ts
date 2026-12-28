@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { BookingRejected, type PaymentStatus } from "@/lib/domain/portal";
+import { BookingRejected, type PaymentStatus, type PortalBookingType } from "@/lib/domain/portal";
 import type { ShopOrderInfo } from "@/lib/domain/shop";
 import { clearCart } from "@/lib/hooks/useCart";
 import { getServices } from "@/lib/services";
@@ -14,10 +14,12 @@ export interface PaymentResult {
   /** Koden til ballmaskinen. */
   code: string | null;
   order: ShopOrderInfo | null;
+  /** Hva som ble kjøpt, når kjøpet ligger på denne telefonen. */
+  type: PortalBookingType | null;
   /** Bookingen ligger på denne telefonen. */
   known: boolean;
 }
-const CHECKING: PaymentResult = { state: "checking", code: null, order: null, known: true };
+const CHECKING: PaymentResult = { state: "checking", code: null, order: null, type: null, known: true };
 
 /** Spør serveren til betalingen er avgjort (serveren spør Stripe). `cart` er handlekurven som tømmes når det er betalt. */
 export function usePaymentResult(slug: string, id: string, cancelled: boolean, cart: string = slug): PaymentResult {
@@ -40,7 +42,7 @@ export function usePaymentResult(slug: string, id: string, cancelled: boolean, c
         if (status === "betalt") {
           const mine = (await portal.mine(slug).catch(() => null))?.find((b) => b.id === got.bookingId);
           if (!on) return;
-          setResult({ state: status, known: !!mine, code: mine?.code ?? null, order: mine?.order ?? null });
+          setResult({ state: status, known: !!mine, code: mine?.code ?? null, order: mine?.order ?? null, type: mine?.type ?? null });
           if (mine?.type === "butikk") clearCart(cart);
         }
         if (status !== "venter" || cancelled) return;

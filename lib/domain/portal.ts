@@ -62,7 +62,7 @@ export interface BallProduct {
   priceNok: number;
 }
 
-export type PortalBookingType = "tid" | "golfbil" | "kurs" | "baller" | "butikk";
+export type PortalBookingType = "tid" | "golfbil" | "kurs" | "baller" | "butikk" | "pakke";
 export type PortalBookingStatus = "bekreftet" | "avbestilt" | "brukt";
 export interface PortalBooking {
   id: string;
@@ -231,7 +231,7 @@ export function parseBalls(raw: unknown): BallProduct[] {
   return list(obj(raw).produkter).map((p) => ({ id: str(p.id), title: str(p.navn), balls: num(p.antall_baller) ?? 0, priceNok: (num(p.pris_ore) ?? 0) / 100 }));
 }
 
-const TYPES: readonly string[] = ["tid", "golfbil", "kurs", "baller", "butikk"];
+const TYPES: readonly string[] = ["tid", "golfbil", "kurs", "baller", "butikk", "pakke"];
 
 const PAYMENTS: readonly string[] = ["venter", "betalt", "avbrutt", "refunderes", "refundert"];
 export function parsePayment(raw: unknown): PaymentStatus | null {
@@ -283,6 +283,8 @@ const bookingTime = (b: PortalBooking): EpochMs | null => b.order?.pickupAt ?? b
 export function splitBookings(list: readonly PortalBooking[], now: EpochMs): { upcoming: PortalBooking[]; past: PortalBooking[] } {
   const isPast = (b: PortalBooking) => {
     if (b.status === "avbestilt" || b.status === "brukt") return true;
+    // Innholdet i en pakke ligger i butikken. Her står bare kjøpet.
+    if (b.type === "pakke") return !b.canPay;
     if (b.order || b.startsAt === null) return false;
     // Kurs har bare en dag, så det gjelder hele dagen.
     return (b.endsAt ?? b.startsAt + (b.type === "kurs" ? 24 * 3_600_000 : 0)) <= now;

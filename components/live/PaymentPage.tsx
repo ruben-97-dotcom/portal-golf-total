@@ -30,7 +30,7 @@ export function PaymentPage() {
 function Result({ id, cancelled }: { id: string; cancelled: boolean }) {
   const club = useClub();
   const s = useT().live;
-  const { state, code, order, known } = usePaymentResult(club.syntriq!.slug, id, cancelled);
+  const { state, code, order, type, known } = usePaymentResult(club.syntriq!.slug, id, cancelled);
   const text = s.pay.page[state];
   return (
     <LivePage title={text.title} lead={club.name} back={`/${club.slug}`}>
@@ -49,10 +49,11 @@ function Result({ id, cancelled }: { id: string; cancelled: boolean }) {
       <GlassCard className="flex flex-col gap-2 p-4 text-[14px]">
         <p aria-live="polite" className="m-0">{text.text}</p>
         {order && <p className="m-0 text-muted">{s.butikk.follow}</p>}
+        {type === "pakke" && state === "betalt" && <p className="m-0 text-muted">{s.pakker.bought}</p>}
         {state === "betalt" && !known && <p className="m-0 text-muted">{s.pay.page.inApp}</p>}
       </GlassCard>
       {/* En bestilling i butikken følges i boblen, og står ikke i listen før den er hentet. */}
-      {order ? <PillLink href={`/${club.slug}`}>{s.butikk.toHome}</PillLink> : <PillLink href={`/${club.slug}/meg/bookinger`}>{s.seeMine}</PillLink>}
+      {order ? <PillLink href={`/${club.slug}`}>{s.butikk.toHome}</PillLink> : type === "pakke" ? <PillLink href={`/${club.slug}/butikk`}>{s.pakker.seeMine}</PillLink> : <PillLink href={`/${club.slug}/meg/bookinger`}>{s.seeMine}</PillLink>}
     </LivePage>
   );
 }

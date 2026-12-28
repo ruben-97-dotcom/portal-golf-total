@@ -59,3 +59,16 @@ it("økten følger bare med når klubben har bekreftet medlemskapet, og aldri ti
   await portal.bookCart("k", "2027-01-01", "10:00", 9, contact);
   expect(calls.map((c) => [c.fn, "p_okt" in c.args])).toEqual([["public_clubkey_butikk_bestill", true], ["public_clubkey_butikk_bestill", false], ["public_clubkey_book_golfbil_hull", false]]);
 });
+
+it("pakker: økten følger bare med når medlemskapet er bekreftet, og nøkkelen huskes", async () => {
+  const sent: Record<string, unknown>[] = [];
+  const store = memory();
+  const portal = new SyntriqPortalService(async () => null, clock, store, async (b) => (sent.push(b as Record<string, unknown>), { ok: true, id: "b1", nokkel: "n1", betaling_id: "p1", status: "venter", url: "https://checkout.stripe.com/x" }), () => "https://x.no");
+  portal.memberKey = (slug) => (slug === "k" ? "okt" : undefined);
+  const pack = { id: "p", priceNok: 990, version: "v1" };
+  expect(await portal.payPackage("k", pack, "/k/betaling")).toEqual({ id: "p1", url: "https://checkout.stripe.com/x", embedded: null });
+  expect(sent[0]).toEqual({ action: "pakke", slug: "k", pakke: "p", belop_ore: 99000, versjon: "v1", okt: "okt", retur: "https://x.no/k/betaling" });
+  expect(portal.receipts("k")).toEqual([{ id: "b1", nokkel: "n1" }]);
+  await portal.payPackage("l", pack, "/l/betaling");
+  expect(sent[1]!.okt).toBeUndefined();
+});

@@ -5,6 +5,7 @@
  * Telefonen beholder en hemmelig nøkkel per booking (for å se og avbestille den). Ingen konto trengs.
  */
 import { BookingRejected, parsePayment, parsePaymentMode, isoDate, osloTime, parseBalls, parseBooking, parseCartDay, parseCourses, parseTimeResources, type Contact, type PaymentMode, type PortalBooking, type TimeKind, type TimeResource } from "@/lib/domain/portal";
+import type { ShopPackage } from "@/lib/domain/packages";
 import { NO_TRAINING, parseTraining, type Exercise, type Training } from "@/lib/domain/training";
 import { CLOSED_SHOP, duringRound, parseShop, type ShopOrder, type ShopPlace } from "@/lib/domain/shop";
 import type { Clock, PaymentStart, PortalService } from "../types";
@@ -40,7 +41,7 @@ export interface Receipt {
 export class SyntriqPortalService implements PortalService {
   /** Kalles når noe er booket på telefonen, så det kan legges i kontoen. */
   onBooked: () => void = () => {};
-  /** Økten til et bekreftet medlem i klubben, ellers undefined. Sendes bare med kjøp i butikken, for medlemsprisen. */
+  /** Økten til et bekreftet medlem i klubben, ellers undefined. Sendes bare med kjøp i butikken, for medlemsprisen og pakkene. */
   memberKey: (slug: string) => string | undefined = () => undefined;
   private listeners = new Set<() => void>();
   subscribe(cb: () => void) {
@@ -194,6 +195,11 @@ export class SyntriqPortalService implements PortalService {
   }
   async payBalls(slug: string, productId: string, returnPath: string) {
     const r = await this.payCall({ action: "baller", slug, produkt: productId, retur: this.webOrigin() + returnPath });
+    this.remember(slug, r);
+    return this.started(r);
+  }
+  async payPackage(slug: string, pack: Pick<ShopPackage, "id" | "priceNok" | "version">, returnPath: string) {
+    const r = await this.payCall({ action: "pakke", slug, pakke: pack.id, belop_ore: Math.round(pack.priceNok * 100), versjon: pack.version, okt: this.memberKey(slug), retur: this.webOrigin() + returnPath });
     this.remember(slug, r);
     return this.started(r);
   }

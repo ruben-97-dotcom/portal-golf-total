@@ -13,6 +13,7 @@ import type { Bonus, CheckIn, CheckInScreen, Coupon, Quiz, QuizResult } from "@/
 import type { AuthSession, ClubConfig, ClubMessage, CourseConditions, EpochMs, LatLng, TodaySummary } from "@/lib/domain/types";
 import type { SafeGolfOverview } from "@/lib/domain/anonymousPosition";
 import type { SafeGolfSettings } from "@/lib/domain/safegolfBridge";
+import type { PackageShop, ShopPackage } from "@/lib/domain/packages";
 import type { BallProduct, CartOption, Contact, PortalBooking, PortalCourse, TimeKind, TimeResource, PaymentMode, PaymentStatus } from "@/lib/domain/portal";
 import type { Account, AccountProvider } from "@/lib/domain/account";
 import type { Weather } from "@/lib/domain/weather";
@@ -136,6 +137,8 @@ export interface PortalService {
   pay(portalSlug: string, bookingId: string, returnPath: string): Promise<PaymentStart>;
   /** Kjøp baller. Koden kommer først når betalingen er bekreftet. */
   payBalls(portalSlug: string, productId: string, returnPath: string): Promise<PaymentStart>;
+  /** Kjøp en pakke. Krever konto og bekreftet medlemskap; serveren avgjør. Er pakken endret siden kunden så den, avvises kjøpet. */
+  payPackage(portalSlug: string, pack: Pick<ShopPackage, "id" | "priceNok" | "version">, returnPath: string): Promise<PaymentStart>;
   paymentStatus(paymentId: string): Promise<{ status: PaymentStatus; bookingId: string }>;
   /** Butikken: det klubben selger i appen nå, eller midt i runden (`place` = safegolf). */
   shop(portalSlug: string, place?: ShopPlace): Promise<PortalShop>;
@@ -201,6 +204,8 @@ export interface AccountService {
   sync(): Promise<void>;
   /** Klubbene man sier man er medlem i. Tom = ikke medlem noe sted. */
   setClubs(clubs: readonly string[]): Promise<void>;
+  /** Pakkene klubben selger til medlemmene, og de man har kjøpt. Også uten konto: da bare hvor mange som finnes. */
+  packages(portalSlug: string): Promise<PackageShop>;
   signOut(): Promise<void>;
   /** Sletter kontoen. Bookingene står hos klubben. */
   remove(): Promise<void>;

@@ -1,5 +1,5 @@
 "use client";
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { useClub } from "@/components/club/ClubContext";
 import { Chip } from "@/components/ui/Chip";
 import { ClubPhoto } from "@/components/ui/ClubPhoto";
@@ -11,6 +11,7 @@ import { SectionHeader } from "@/components/ui/SectionHeader";
 import { isConfirmedMember } from "@/lib/domain/account";
 import { basketCount, basketTotal, changeQty, type Basket } from "@/lib/domain/basket";
 import { fitBasket, itemsFor, occasionsIn, SHOP_SECTIONS, withMemberPrices, type PortalShop, type ShopItem, type ShopPlace } from "@/lib/domain/shop";
+import { NO_PACKAGES } from "@/lib/domain/packages";
 import { formatPrice } from "@/lib/format";
 import { setCart, useCart } from "@/lib/hooks/useCart";
 import { useAccount } from "@/lib/hooks/useServices";
@@ -18,6 +19,7 @@ import { fmt } from "@/lib/i18n";
 import { useT } from "@/lib/i18n/useT";
 import { getServices } from "@/lib/services";
 import { useProviders } from "./AccountParts";
+import { Packages } from "./Packages";
 import { LivePage, LoadGate, Note, useLoad } from "./parts";
 
 /** Butikken hos klubber koblet til portalen. Klubben bestemmer varer, priser og hva som kan kjøpes når. */
@@ -25,10 +27,27 @@ export function LiveShopPage() {
   const club = useClub();
   const slug = club.syntriq!.slug;
   const s = useT().live.butikk;
-  const [loaded, reload] = useLoad(slug, () => loadShop(slug));
+  // Pakkene hentes sammen med varene, så ingenting hopper mens man skal trykke. Feiler de, vises butikken uten.
+  const [loaded, reload] = useLoad(slug, async () => {
+    const [shop, packages] = await Promise.all([loadShop(slug), club.test ? getServices().account.packages(slug).catch(() => NO_PACKAGES) : NO_PACKAGES]);
+    return { shop, packages };
+  });
+  useEffect(() => {
+    if (!club.test) return;
+    const back = () => document.visibilityState === "visible" && reload();
+    document.addEventListener("visibilitychange", back);
+    return () => document.removeEventListener("visibilitychange", back);
+  }, [club.test, reload]);
   return (
     <LivePage title={s.title} lead={s.lead} back={`/${club.slug}`} bottom="nav" profile>
-      <LoadGate of={loaded} retry={reload}>{(shop) => (shop.open ? <OpenShop shop={shop} /> : <ClosedShop />)}</LoadGate>
+      <LoadGate of={loaded} retry={reload}>
+        {({ shop, packages }) => (
+          <>
+            <Packages shop={packages} onChange={reload} />
+            {shop.open ? <OpenShop shop={shop} /> : packages.count > 0 || packages.mine.length > 0 ? <BallsRow /> : <ClosedShop />}
+          </>
+        )}
+      </LoadGate>
     </LivePage>
   );
 }
@@ -76,6 +95,18 @@ function ClosedShop() {
   );
 }
 
+function BallsRow() {
+  const club = useClub();
+  const s = useT().live.butikk;
+  return (
+    club.features.modules.ballmaskin && (
+      <GlassCard className="px-3.5">
+        <GlassRow href={`/${club.slug}/baller`} icon={IconBalls} title={s.balls} sub={s.ballsSub} last />
+      </GlassCard>
+    )
+  );
+}
+
 function OpenShop({ shop: raw }: { shop: PortalShop }) {
   const club = useClub();
   const slug = club.syntriq!.slug;
@@ -111,11 +142,7 @@ function OpenShop({ shop: raw }: { shop: PortalShop }) {
       )}
       {items.some((i) => i.memberNok !== null) && <MemberNote />}
       <ShopItems items={items} basket={basket} onChange={(next) => setCart(slug, { occasion, basket: next })} />
-      {club.features.modules.ballmaskin && (
-        <GlassCard className="px-3.5">
-          <GlassRow href={`/${club.slug}/baller`} icon={IconBalls} title={s.balls} sub={s.ballsSub} last />
-        </GlassCard>
-      )}
+      <BallsRow />
       {count > 0 && (
         <>
           <div aria-hidden className="h-[84px]" />

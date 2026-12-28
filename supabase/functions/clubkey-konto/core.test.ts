@@ -155,6 +155,18 @@ describe("TrackMan-tallene", () => {
   });
 });
 
+describe("pakkene i butikken", () => {
+  it("virker også uten økt, og sender økten bare som hash", async () => {
+    reply.clubkey_pakker = { paa: true, medlem: false, antall: 2 };
+    expect(await (await post({ action: "pakker", klubb: "golf-test" })).json()).toEqual({ ok: true, pakker: { paa: true, medlem: false, antall: 2 } });
+    expect(arg("clubkey_pakker")).toEqual({ p_token_hash: null, p_slug: "golf-test" });
+    calls.length = 0;
+    await post({ action: "pakker", klubb: "golf-test", okt: "t", konto: "en-annen" });
+    expect(arg("clubkey_pakker")).toEqual({ p_token_hash: await sha256("t"), p_slug: "golf-test" });
+  });
+  it("avviser en rar klubb", async () => expect((await post({ action: "pakker", klubb: "../x" })).status).toBe(400));
+});
+
 describe("klubbonus", () => {
   it("personen finnes fra økten, og bare kjente felter slipper gjennom", async () => {
     reply.clubkey_maal = { ok: true, aktiv: true };

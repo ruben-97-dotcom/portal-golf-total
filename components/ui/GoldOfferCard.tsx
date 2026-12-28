@@ -9,18 +9,26 @@ import { IconCheck } from "./icons";
 export function GoldOfferCard({
   kicker,
   title,
+  text,
   perks,
+  note,
   price,
   was,
+  wasLabel,
   action,
   card,
   className = "",
 }: {
   kicker: string;
   title: ReactNode;
+  text?: string;
   perks: string[];
+  /** Vilkårene, én linje hver, med liten skrift over prisen. */
+  note?: string[];
   price: string;
   was?: string;
+  /** Hva `was` er, for skjermlesere. */
+  wasLabel?: string;
   action: ReactNode;
   card: ReactNode;
   className?: string;
@@ -32,6 +40,7 @@ export function GoldOfferCard({
       </div>
       <span className="self-start rounded-full bg-gold-tint px-3 py-1 text-[13px] font-extrabold tracking-[0.08em] text-gold-text uppercase">{kicker}</span>
       <h3 className="m-0 max-w-[185px] text-[24px] leading-[1.1] font-extrabold tracking-[-0.02em] whitespace-pre-line">{title}</h3>
+      {text && <p className="m-0 text-[14px]">{text}</p>}
       <ul className="flex flex-col gap-2">
         {perks.map((p) => (
           <li key={p} className="flex items-center gap-2 text-[14px]">
@@ -42,10 +51,16 @@ export function GoldOfferCard({
           </li>
         ))}
       </ul>
-      <div className="mt-0.5 flex items-center justify-between gap-3">
-        <span className="inline-flex items-baseline gap-2">
+      {note && <p className="m-0 text-[12px] leading-snug opacity-80">{note.map((n) => <span key={n} className="block">{n}</span>)}</p>}
+      <div className="mt-auto flex items-center justify-between gap-3">
+        <span className="flex min-w-0 flex-wrap items-baseline gap-x-2 whitespace-nowrap">
           <b className="text-[24px] text-gold-text">{price}</b>
-          {was && <s className="text-[13px] opacity-55">{was}</s>}
+          {was && (
+            <span className="text-[13px]">
+              {wasLabel && <span className="sr-only">{wasLabel} </span>}
+              <s className="opacity-55">{was}</s>
+            </span>
+          )}
         </span>
         {action}
       </div>

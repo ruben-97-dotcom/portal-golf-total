@@ -419,6 +419,16 @@ export async function handle(req: Request, d: Deps): Promise<Response> {
         return json(502, { ok: false, error: "Betalingen kunne ikke åpnes. Bestillingen ligger under Bookinger, prøv å betale den der.", ...keys });
       }
     }
+    if (body.action === "pakke") {
+      if (!UUID.test(text(body.pakke)) || !returnUrl(text(body.retur), d.origins)) return json(400, { ok: false, error: "Ukjent pakke" });
+      // Bare for medlemmer: databasen finner personen fra økten, og avgjør medlemskap, pris og om det er flere igjen.
+      const o = (await d.db("clubkey_pakke_bestill", {
+        p_slug: text(body.slug), p_okt_hash: await sha256(text(body.okt)), p_pakke: body.pakke, p_belop_ore: Number.isInteger(body.belop_ore) ? body.belop_ore : null, p_endret: text(body.versjon),
+      })) as { ok: true; id: string; nokkel: string } | Rejected;
+      if (!o.ok) return json(400, { ok: false, error: o.error });
+      const res = await start(d, { ...body, bestilling: o.id, nokkel: o.nokkel });
+      return json(res.status, { ...((await res.json()) as object), id: o.id, nokkel: o.nokkel });
+    }
     if (body.action === "avbryt") {
       // Kunden gikk tilbake fra Stripe uten å betale. Steng betalingssiden, så varene blir ledige med en gang.
       const id = UUID.test(text(body.bestilling)) ? await d.db("clubkey_betaling_min", { p_slug: text(body.slug), p_bestilling: body.bestilling, p_nokkel: text(body.nokkel) }) : null;

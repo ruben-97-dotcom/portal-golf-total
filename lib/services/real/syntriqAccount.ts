@@ -6,6 +6,7 @@
  */
 import { contactEmail, isConfirmedMember, parseAccount, type Account, type AccountProvider } from "@/lib/domain/account";
 import { BookingRejected, type Contact } from "@/lib/domain/portal";
+import { NO_PACKAGES, parsePackages } from "@/lib/domain/packages";
 import { parseBag, type TrackmanData } from "@/lib/domain/trackman";
 import type { AccountService } from "../types";
 import { alreadyThere, browserPasskeys, wasDismissed, type PasskeyDevice } from "./passkey";
@@ -254,6 +255,12 @@ export class SyntriqAccountService implements AccountService {
   async bonus(portalSlug: string, handling: string, data?: object): Promise<unknown> {
     const okt = this.sessionId();
     return okt === undefined ? null : (await this.call({ action: "bonus", okt, klubb: portalSlug, handling, ...(data ? { data } : {}) })).bonus;
+  }
+
+  async packages(portalSlug: string) {
+    if (!this.available()) return NO_PACKAGES;
+    const okt = this.sessionId();
+    return parsePackages((await this.call({ action: "pakker", klubb: portalSlug, ...(okt ? { okt } : {}) })).pakker);
   }
 
   async setClubs(clubs: readonly string[]): Promise<void> {

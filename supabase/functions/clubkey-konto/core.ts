@@ -286,6 +286,12 @@ export async function handle(req: Request, d: Deps): Promise<Response> {
 
     if (typeof body.action === "string" && body.action.startsWith("passnokkel_")) return d.passkeys ? await passkey(req, d, body) : no(503, "Face ID og fingeravtrykk er ikke slått på ennå");
 
+    // Pakkene i butikken. Uten økt svarer databasen bare med hvor mange medlemmene kan velge mellom.
+    if (body.action === "pakker") {
+      if (!SLUG.test(text(body.klubb))) return no(400, "Ugyldig forespørsel");
+      return json(200, { ok: true, pakker: await d.db("clubkey_pakker", { p_token_hash: text(body.okt) ? await sha256(text(body.okt)) : null, p_slug: body.klubb }) });
+    }
+
     const tokenHash = await sha256(text(body.okt));
     if (body.action === "synk") return await sync(d, tokenHash, body.bookinger);
     if (body.action === "klubber") {

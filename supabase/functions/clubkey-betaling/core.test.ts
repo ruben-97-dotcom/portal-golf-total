@@ -205,6 +205,26 @@ describe("betaling inne i appen", () => {
   });
 });
 
+describe("pakker", () => {
+  const buy = { action: "pakke", slug: "golf-test", pakke: BOOKING, belop_ore: 99000, versjon: "v1", okt: "hemmelig", retur: RETUR };
+  beforeEach(() => void (db.clubkey_pakke_bestill = { ok: true, id: BOOKING, nokkel: "n1" }));
+
+  it("personen kommer fra økten, som bare sendes som hash", async () => {
+    expect((await post({ ...buy, konto: "en-annen" })).body).toEqual({ ok: true, status: "venter", url: "https://checkout.stripe.com/x", betaling_id: ID, id: BOOKING, nokkel: "n1" });
+    expect(rpc[0]).toEqual({ fn: "clubkey_pakke_bestill", args: { p_slug: "golf-test", p_okt_hash: expect.stringMatching(/^[0-9a-f]{64}$/), p_pakke: BOOKING, p_belop_ore: 99000, p_endret: "v1" } });
+    expect(JSON.stringify([rpc, calls])).not.toContain("hemmelig");
+  });
+  it("sier databasen nei, spørres Stripe aldri", async () => {
+    db.clubkey_pakke_bestill = { ok: false, error: "Pakken er utsolgt" };
+    expect(await post(buy)).toEqual({ status: 400, body: { ok: false, error: "Pakken er utsolgt" } });
+    expect(calls).toEqual([]);
+  });
+  it.each([[{ pakke: "x" }], [{ retur: "https://ond.no/betaling" }]])("avviser %o", async (b) => {
+    expect((await post({ ...buy, ...b })).status).toBe(400);
+    expect(rpc).toEqual([]);
+  });
+});
+
 describe("butikken", () => {
   const cart = { action: "butikk", slug: "golf-test", linjer: [{ id: BOOKING, antall: 1 }], belop_ore: 33300, anledning: "naa", navn: "Test Person", telefon: "40000000", epost: "a@b.no", retur: RETUR };
   beforeEach(() => {

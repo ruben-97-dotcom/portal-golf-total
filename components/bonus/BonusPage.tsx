@@ -16,6 +16,7 @@ import { fmt, type Dictionary } from "@/lib/i18n";
 import { useT } from "@/lib/i18n/useT";
 import { behindPhone } from "@/lib/phoneFrame";
 import { getServices } from "@/lib/services";
+import { usableWhen } from "@/lib/usableWhen";
 import { leftText, togoText } from "./BonusCard";
 import { CheckInScanner } from "./CheckInScanner";
 import { CouponOverlay } from "./CouponOverlay";
@@ -321,19 +322,6 @@ function Step({ of: x, rounds, active, fresh, onScan, onQuiz, onMonth, onConsent
   );
 }
 
-/** «Mandag til fredag, kl. 08:00–15:00». Tom når premien kan brukes når som helst. */
-function whenText(p: BonusPrize, t: Dictionary): string {
-  const s = t.live.bonus;
-  const d = p.weekdays ? [...p.weekdays].sort((a, b) => a - b) : [];
-  const row = d.length > 2 && d.every((x, i) => i === 0 || x === d[i - 1]! + 1);
-  const day = (n: number) => s.days[n - 1] ?? "";
-  const days = !d.length || d.length === 7 ? "" : row ? fmt(s.to, { a: day(d[0]!), b: day(d.at(-1)!) }) : new Intl.ListFormat("nb-NO").format(d.map(day));
-  const { from, until: to } = p;
-  const time = from && to ? fmt(s.prizes.between, { from, to }) : from ? fmt(s.prizes.from, { from }) : to ? fmt(s.prizes.before, { to }) : "";
-  const all = [days, time].filter(Boolean).join(", ");
-  return all && fmt(s.prizes.when, { when: all });
-}
-
 function Prizes({ list }: { list: readonly BonusPrize[] }) {
   const t = useT();
   const s = t.live.bonus.prizes;
@@ -357,7 +345,7 @@ function Prizes({ list }: { list: readonly BonusPrize[] }) {
       {old > 0 && <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="min-h-11 self-start text-[14px] font-semibold text-sg-signal-soft">{open ? s.less : fmt(s.more, { n: old })}</button>}
       {open && group(s.used, used)}
       {open && group(s.expired, expired)}
-      {shown && <CouponOverlay of={shown} when={whenText(shown, t)} onClose={() => setShown(null)} />}
+      {shown && <CouponOverlay of={shown} when={usableWhen(shown, t)} onClose={() => setShown(null)} />}
     </>
   );
 }
@@ -375,7 +363,7 @@ function OldPrize({ of: p }: { of: BonusPrize }) {
 function Prize({ of: p, onShow }: { of: BonusPrize; onShow: () => void }) {
   const t = useT();
   const s = t.live.bonus.prizes;
-  const when = whenText(p, t);
+  const when = usableWhen(p, t);
   return (
     <GlassCard as="article" className="flex flex-col gap-3 p-4">
       <div className="flex items-center gap-3">
