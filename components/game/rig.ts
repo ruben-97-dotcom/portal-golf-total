@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { BACK_KEYS, DOWN_KEYS, THROUGH_KEYS } from "./swing-data";
+import { ARM, BODY, CLUB_ANGLE, RELEASE, ROLL, TEMPO } from "./swing-data";
 
 type V = THREE.Vector3;
 type Q = THREE.Quaternion;
@@ -16,13 +16,6 @@ const ease = (a: number, b: number, v: number) => {
   return t * t * (3 - 2 * t);
 };
 const turn = (axis: V, angle: number): Q => new THREE.Quaternion().setFromAxisAngle(axis, angle);
-/** Vridning gitt som akse ganger vinkel. */
-const vector = (a: readonly number[], i: number): Q => {
-  const v = v3(a[i], a[i + 1], a[i + 2]);
-  const l = v.length();
-  return l < 1e-6 ? new THREE.Quaternion() : turn(v.divideScalar(l), l);
-};
-
 /** Et øyeblikk i slaget. `k` går fra 0 til 1 gjennom hver del, og `size` er hvor stor svingen er. */
 export interface Moment {
   part: "address" | "back" | "down" | "through";
@@ -36,47 +29,57 @@ export interface Moment {
   ground: (x: number, z: number) => number;
 }
 
-/** Hvordan kroppen er stilt opp med en kølle: hoftenes plass, hvor mye mer ryggen er bøyd, og hendenes plass og avvik fra opptaket. */
+/** Hvordan kroppen er stilt opp med en kølle: hoftenes plass, hvor mye mer ryggen er bøyd, og hendenes avvik ved ballen, ved treffet og rett etter. */
 interface Setup {
+  s: Stance;
   x: number;
   y: number;
   bend: number;
-  hands: V;
-  /** Avviket ved ballen før svingen og ved treffet. */
   still: V;
   late: V;
+  after: V;
 }
 /** Hvordan man står med hver kølle. Lengder i meter, vinkler i grader. */
 interface Stance {
   /** Fra køllehodet til mellom hendene, og vinkelen mellom skaftet og bakken. */
   length: number;
   lie: number;
-  /** Ekstra bøy framover i hoftene og ryggen. */
+  /** Bøyen framover i hoftene og i brystet, og hvor mye ryggen er lent bort fra målet. */
   hip: number;
   chest: number;
+  tilt: number;
   /** Hvor langt foran skuldrene hendene henger. */
   out: number;
-  /** Halve avstanden mellom føttene, og hvor mye tærne peker ut. */
+  /** Halve avstanden mellom føttene, og hvor langt bak ballen midten av dem er. */
   feet: number;
+  behind: number;
   /** Hvor køllehodet står: hælen av hodet, regnet fra ballen. */
   head: V;
-  /** Hvor mye hendene er foran køllehodet, i grader. */
+  /** Hvor mye hendene er foran køllehodet ved ballen og ved treffet, i grader. */
   ahead: number;
+  lean: number;
 }
-const STANCE: Record<"wood" | "iron" | "putt", Stance> = {
-  wood: { length: 1.0, lie: 53, hip: 5, chest: 9, out: 0.22, feet: 0.27, head: v3(-0.045, 0.018, 0.045), ahead: 0 },
-  iron: { length: 0.87, lie: 61, hip: 8, chest: 15, out: 0.11, feet: 0.21, head: v3(-0.04, 0.012, 0.034), ahead: 5 },
-  putt: { length: 0.77, lie: 72, hip: 14, chest: 23, out: 0.09, feet: 0.15, head: v3(-0.03, 0.012, 0.036), ahead: 1 },
+type Club = "wood" | "iron" | "putt";
+const STANCE: Record<Club, Stance> = {
+  wood: { length: 1.0, lie: 50, hip: 19, chest: 25, tilt: 15, out: 0.21, feet: 0.26, behind: 0.2, head: v3(-0.045, 0.018, 0.045), ahead: 0, lean: 2 },
+  iron: { length: 0.84, lie: 58, hip: 23, chest: 32, tilt: 12, out: 0.12, feet: 0.2, behind: 0.06, head: v3(-0.04, 0.012, 0.034), ahead: 4, lean: 9 },
+  putt: { length: 0.76, lie: 70, hip: 24, chest: 34, tilt: 6, out: 0.05, feet: 0.15, behind: 0.05, head: v3(-0.03, 0.012, 0.036), ahead: 1, lean: 1 },
 };
 
-/** Tallene for ett tidspunkt, mykt mellom nøklene (Catmull-Rom). */
-function at(keys: readonly (readonly number[])[], k: number): number[] {
+/** Tallene for ett tidspunkt, mykt mellom nøklene og aldri forbi dem (monoton kubisk). Første tall i hver rad er tiden. */
+function at(keys: readonly (readonly number[])[], t: number): number[] {
   const n = keys.length - 1;
-  const f = clamp(k, 0, 1) * n;
-  const i = Math.min(Math.floor(f), n - 1);
-  const t = f - i;
-  const [a, b, c, d] = [keys[Math.max(i - 1, 0)]!, keys[i]!, keys[i + 1]!, keys[Math.min(i + 2, n)]!];
-  return b.map((p, j) => p + 0.5 * t * (c[j]! - a[j]! + t * (2 * a[j]! - 5 * p + 4 * c[j]! - d[j]! + t * (3 * (p - c[j]!) + d[j]! - a[j]!))));
+  const i = clamp(keys.findIndex((r) => r[0]! >= t) - 1, 0, n - 1);
+  const slope = (a: number, j: number) => (keys[a + 1]![j]! - keys[a]![j]!) / (keys[a + 1]![0]! - keys[a]![0]!);
+  const speed = (a: number, j: number) => {
+    if (a === 0 || a === n) return 0;
+    const [p, q] = [slope(a - 1, j), slope(a, j)];
+    return p * q <= 0 ? 0 : (2 * p * q) / (p + q);
+  };
+  const [a, b] = [keys[i]!, keys[i + 1]!];
+  const h = b[0]! - a[0]!;
+  const u = clamp((t - a[0]!) / h, 0, 1);
+  return a.map((p, j) => (j ? p + (b[j]! - p) * u * u * (3 - 2 * u) + h * u * (1 - u) * ((1 - u) * speed(i, j) - u * speed(i + 1, j)) : t));
 }
 const blend = (a: readonly number[], b: readonly number[], t: number) => a.map((v, i) => mix(v, b[i]!, t));
 
@@ -111,12 +114,12 @@ const CURL = [
   [60, 76, 50],
   [62, 74, 50],
 ] as const;
-/** Vinkelen mellom håndflaten og skaftet, og hvor grepet ligger i hånden: ut fra håndleddet og ut fra flaten. */
 /** Hvor strak en arm kan bli. */
-const FULL = 0.99;
-/** Hvor mye høyre skulder henger ved ballen. */
-const TILT = 9 * RAD;
-const HOLD = { angle: 50 * RAD, out: 0.088, off: 0.028, apart: 0.074 };
+const FULL = 0.995;
+/** Hvor grepet ligger i hånden (ut fra håndleddet og ut fra flaten), og avstanden mellom hendene. */
+const HOLD = { out: 0.088, off: 0.028, apart: 0.062 };
+/** Vinkelen mellom hånden og skaftet, og hvor mye hånden er vridd mot høyre skulder. */
+const GRIP = { L_: [42 * RAD, 32 * RAD], R_: [60 * RAD, 32 * RAD] } as const;
 
 interface Hand {
   finger: V;
@@ -127,7 +130,7 @@ interface Hand {
 }
 
 /**
- * Stiller skjelettet i en golfsving. Kroppen følger opptaket i swing-data.ts. Hendene holder køllen, føttene står på bakken,
+ * Stiller skjelettet i en golfsving. Kroppen følger stillingene i swing-data.ts. Hendene holder køllen, føttene står på bakken,
  * og armer og bein regnes ut så de passer. Ballen ligger i origo, målet er mot -z, og brystet vender mot +x.
  * Alle beina hviler uten vridning, så vridningene her er i spillerens egne retninger.
  */
@@ -139,7 +142,7 @@ export class Rig {
   private readonly leg: number;
   private readonly arm: number;
   private readonly hands: Record<string, Hand> = {};
-  private readonly stances = new Map<Stance, Setup>();
+  private readonly stances = new Map<Club, Setup>();
 
   constructor(private readonly rest: ReadonlyMap<string, V>) {
     for (const b of BONES) {
@@ -150,7 +153,7 @@ export class Rig {
     const long = (a: string, b: string) => rest.get(a)!.distanceTo(rest.get(b)!);
     this.leg = long("L_Thigh", "L_Calf") + long("L_Calf", "L_Foot");
     this.arm = long("L_UpperArm", "L_Forearm") + long("L_Forearm", "L_Hand");
-    for (const s of ["L_", "R_"]) this.hands[s] = this.hold(s);
+    for (const s of ["L_", "R_"] as const) this.hands[s] = this.hold(s);
   }
 
   /** Hoftenes plass. */
@@ -165,124 +168,141 @@ export class Rig {
   }
 
   solve(m: Moment) {
-    const s = STANCE[m.putt ? "putt" : m.wood ? "wood" : "iron"];
-    const { x, y, bend, hands: near, still, late } = this.stance(s);
-    const down = m.part === "down";
-    const after = m.part === "through";
-    const size = clamp(m.size, 0, 1);
-    let a: number[];
+    const setup = this.stance(m.putt ? "putt" : m.wood ? "wood" : "iron");
+    const { s } = setup;
+    const { back, down, through } = TEMPO;
+    const size = clamp(m.size, 0.1, 1);
+    let read = (keys: readonly (readonly number[])[]) => at(keys, -down - back);
     let swing = 0;
     // Hvor mye av stillingen ved ballen som gjelder nå, og hvor mye av den ved treffet.
     let before = 1;
     let strike = 0;
+    const after = m.part === "through" && !m.putt;
     if (m.putt) {
-      a = at(BACK_KEYS, 0);
       const full = size * 46 * RAD;
       if (m.part === "back") swing = -full * ease(0, 1, m.k);
-      else if (down) swing = -full * Math.cos((m.k * Math.PI) / 2);
-      else if (after) swing = full * 1.15 * (1 - (1 - m.k) ** 2.6);
-    } else if (m.part === "address") a = at(BACK_KEYS, 0);
-    else if (m.part === "back") {
-      a = at(BACK_KEYS, m.k * size);
-      before = 1 - ease(0, 0.55, m.k * size);
-    } else if (down) {
-      // En kort sving snur før toppen, og går samme vei ned som en full.
-      const left = size * (1 - m.k);
-      a = blend(at(BACK_KEYS, left), at(DOWN_KEYS, 1 - left), ease(0, 0.4, m.k));
-      strike = ease(0.35, 0.95, m.k);
-      before = (1 - ease(0, 0.55, left)) * (1 - strike);
-    } else {
-      const k = m.k * (0.4 + 0.6 * size);
-      a = at(THROUGH_KEYS, k);
-      strike = 1 - ease(0, 0.4, k);
-      before = 0;
+      else if (m.part === "down") swing = -full * Math.cos((m.k * Math.PI) / 2);
+      else if (m.part === "through") swing = full * 1.15 * (1 - (1 - m.k) ** 2.6);
+    } else if (m.part === "back") {
+      // En kort sving stopper mykt før toppen.
+      const k = size * (1 - (1 - m.k) ** (1 / Math.sqrt(size)));
+      read = (keys) => at(keys, back * (k - 1) - down);
+      before = 1 - ease(0, 0.5, k);
+    } else if (m.part === "down") {
+      // En kort sving går nesten samme vei ned igjen. I en full henger køllen etter.
+      const left = size * (1 - m.k ** (1 / Math.sqrt(size)));
+      const own = mix(ease(0.2, 1, m.k), 1, ease(0.5, 1, size));
+      read = (keys) => blend(at(keys, back * (left - 1) - down), at(keys, -down * left), own);
+      const near = 1 - ease(0, 0.5, left);
+      [before, strike] = [near * (1 - own), near * own];
+    } else if (after) {
+      // Like fort rett etter treffet som rett før, og så rolig ut.
+      const t = through * size ** 3 * (1 - (1 - m.k) ** (1.6 / size ** 2));
+      read = (keys) => at(keys, t);
+      [before, strike] = [0, 1 - ease(0, 0.3, t)];
     }
-    const straight: [number, number] = m.putt ? [0, 0] : m.part === "back" ? [ease(0.05, 0.4, m.k * size), 0] : down ? [1 - ease(0.8, 1, m.k), 0] : after ? [0, ease(0.02, 0.12, m.k) * (1 - ease(0.2, 0.42, m.k))] : [0, 0];
-    const upright = after && !m.putt ? 1 - 0.8 * ease(0.05, 0.5, m.k) : 1;
+    const b = read(BODY);
+    this.body(s, setup, b, m, swing);
+    const [ground, floor] = this.feet(m, s, setup.x);
+    const angle = (read(CLUB_ANGLE)[1]! + s.ahead * before + s.lean * strike) * RAD + m.waggle;
+    this.aim(s, angle, m.putt ? swing : null, m.waggle * 0.5);
 
-    // Hofter, rygg og hode.
-    const hip = vector(a, 0).premultiply(turn(Z, -(s.hip + bend * 0.5) * RAD * upright));
-    const chest = vector(a, 3).premultiply(turn(Z, (-(s.chest + bend) * upright + m.breath) * RAD));
-    // Høyre skulder er lavest, for den hånden holder lengst nede.
-    chest.premultiply(turn(X, TILT * (m.putt ? 0.5 : Math.max(before, strike))));
-    const head = vector(a, 6);
-    if (m.putt) {
-      // Skuldrene vugger, resten står stille.
-      const up = Y.clone().applyQuaternion(chest);
-      const front = X.clone().applyQuaternion(chest);
-      chest.premultiply(turn(front, swing * 0.35)).premultiply(turn(up, swing * 0.55));
-      head.premultiply(turn(Z, -8 * RAD));
-    }
-    const pelvis = this.root.set(x + a[9]! * this.leg, y + a[10]! * this.leg, a[11]! * this.leg);
-    const [ground, floor] = this.feet(m, s, x);
-    pelvis.y += ground;
-    this.spine(hip, chest, head);
-
-    // Hendene og køllen.
-    const mid = this.middle();
-    const plane = v3(Math.cos(s.lie * RAD), -Math.sin(s.lie * RAD), 0);
-    const normal = v3(Math.sin(s.lie * RAD), Math.cos(s.lie * RAD), 0);
+    // Hendene.
     const c = this.club;
-    const angle = a[15]! * RAD + swing + m.waggle + s.ahead * RAD * Math.max(before, strike);
-    const roll = a[16]! * RAD + m.waggle * 0.5;
-    // Slagplanet: `angle` er 0 ved ballen, øker i baksvingen og er negativ etter treffet.
-    c.along.copy(plane).multiplyScalar(Math.cos(angle)).addScaledVector(Z, Math.sin(angle) * (m.putt ? -1 : 1));
-    if (m.putt) c.along.copy(plane).applyQuaternion(turn(normal, swing - s.ahead * RAD));
-    c.face.copy(plane).multiplyScalar(Math.sin(angle)).addScaledVector(Z, -Math.cos(angle));
-    if (m.putt) c.face.copy(Z).negate().applyQuaternion(turn(normal, swing));
-    else c.face.applyQuaternion(turn(c.along, roll));
-    c.toe.crossVectors(c.along, c.face).normalize();
-    c.grip.set(a[12]!, a[13]!, a[14]!).multiplyScalar(this.reach);
-    if (m.putt) c.grip.copy(near).applyQuaternion(turn(normal, swing));
-    else c.grip.addScaledVector(still, before);
-    c.grip.add(mid);
+    if (m.putt) {
+      const mid = this.middle();
+      c.grip.copy(this.ball(s, s.ahead)).sub(mid).applyQuaternion(turn(v3(Math.sin(s.lie * RAD), Math.cos(s.lie * RAD), 0), swing)).add(mid);
+    } else if (after) c.grip.copy(this.release(read(RELEASE))).addScaledVector(setup.after, strike);
+    else c.grip.copy(this.lead(read(ARM))).addScaledVector(setup.still, before).addScaledVector(setup.late, strike);
     // Ved ballen skal køllehodet være ved ballen, også når føttene står høyere eller lavere.
-    if (!m.putt) c.grip.addScaledVector(late, strike);
-    c.grip.y -= ground * (m.putt ? 1 : Math.max(before, strike));
-    this.arms(straight);
+    this.root.y += ground;
+    for (const p of BONES) if (p !== "Pelvis") this.points.get(p)!.y += ground;
+    c.grip.y += ground * (m.putt ? 0 : 1 - Math.max(before, strike));
+    this.arms();
     c.tip.copy(c.grip).addScaledVector(c.along, s.length);
-    c.turn.copy(between(plane, Z.clone().negate(), c.along, c.face));
-    this.legs(m, s, x, floor);
+    this.legs(s, setup.x, floor, m.putt ? 0 : b[10]!);
   }
 
   private get reach(): number {
     return this.arm + 0.06;
   }
 
-  /** Finner hvor kroppen må stå for at hendene skal nå køllen ved ballen. Når de ikke, bøyes ryggen litt mer. */
-  private stance(s: Stance): Setup {
-    let found = this.stances.get(s);
-    for (let bend = 0; !found; bend += 1) {
-      const o = this.lean(s, bend);
-      if (o.fits || bend > 18) this.stances.set(s, (found = o));
+  /** Hofter, rygg og hode for en rad i BODY. */
+  private body(s: Stance, { x, y, bend }: Pick<Setup, "x" | "y" | "bend">, b: readonly number[], m: { putt: boolean; breath: number }, swing = 0) {
+    const pose = (yaw: number, lean: number, side: number) => turn(X, side * RAD).multiply(turn(Z, -lean * RAD)).multiply(turn(Y, yaw * RAD));
+    const hip = pose(b[1]!, (s.hip + bend * 0.5) * b[3]!, 0);
+    const chest = pose(b[5]!, (s.chest + bend) * b[6]! - m.breath, s.tilt * Math.max(b[6]!, 0) + b[7]!);
+    const head = pose(b[8]!, m.putt ? 72 : 60 * b[9]!, m.putt ? 0 : (s.tilt + b[7]!) * 0.6 * b[9]!);
+    // I en putt vugger skuldrene rundt ryggraden, og resten står stille.
+    chest.multiply(turn(Y, swing * 0.8));
+    // Knærne er bøyd ved ballen, og beina strekkes etter treffet.
+    this.root.set(x, y - bend * 0.0028 * b[3]! + (b[4]! + 0.022 * (1 - b[3]!)) * this.leg, s.behind - b[2]! * s.feet);
+    this.spine(hip, chest, head);
+  }
+
+  /** Køllens retninger. `angle` er 0 ved ballen, øker i baksvingen og er negativ etter treffet. */
+  private aim(s: Stance, angle: number, putt: number | null, roll = 0) {
+    const plane = v3(Math.cos(s.lie * RAD), -Math.sin(s.lie * RAD), 0);
+    const c = this.club;
+    c.along.copy(plane).multiplyScalar(Math.cos(angle)).addScaledVector(Z, Math.sin(angle));
+    c.face.copy(plane).multiplyScalar(Math.sin(angle)).addScaledVector(Z, -Math.cos(angle));
+    if (putt !== null) {
+      const q = turn(v3(Math.sin(s.lie * RAD), Math.cos(s.lie * RAD), 0), putt);
+      c.along.applyQuaternion(q);
+      c.face.applyQuaternion(q);
+    }
+    const deg = angle / RAD;
+    c.face.applyQuaternion(turn(c.along, at(ROLL, deg)[1]! * RAD + roll));
+    c.toe.crossVectors(c.along, c.face).normalize();
+    c.turn.copy(between(plane, Z.clone().negate(), c.along, c.face));
+  }
+
+  /** Midt mellom hendene når køllehodet er ved ballen og hendene er `ahead` grader foran. */
+  private ball(s: Stance, ahead: number): V {
+    const [cos, sin] = [Math.cos(ahead * RAD), Math.sin(ahead * RAD)];
+    return s.head.clone().add(v3(-Math.cos(s.lie * RAD) * cos, Math.sin(s.lie * RAD) * cos, -sin).multiplyScalar(s.length));
+  }
+  /** Midt mellom hendene når venstre arm er strak i vinkelen fra ARM. */
+  private lead([, angle, steep]: readonly number[]): V {
+    const [a, p] = [angle! * RAD, steep! * RAD];
+    const dir = v3(Math.cos(p) * Math.cos(a), -Math.sin(p) * Math.cos(a), Math.sin(a));
+    const { wrist } = this.grab()[0]!;
+    const hand = this.shoulder("L_", this.points.get("L_UpperArm")!.clone().add(dir));
+    return hand.addScaledVector(dir, this.arm * 0.985).sub(wrist);
+  }
+  /** Midt mellom hendene etter treffet, sett fra brystet. */
+  private release([, ahead, up, left]: readonly number[]): V {
+    return v3(ahead, up, -left!).multiplyScalar(this.reach).applyQuaternion(this.turns.get("Spine2")!).add(this.middle());
+  }
+
+  /** Finner hvor kroppen må stå for at hendene skal nå køllen ved ballen. Når armene er for korte, holdes hendene høyere og ryggen bøyes litt mer. */
+  private stance(club: Club): Setup {
+    let found = this.stances.get(club);
+    for (let more = 0; !found; more += 0.5) {
+      const o = this.lean(club, { ...STANCE[club], lie: STANCE[club].lie + more }, more);
+      if (o.fits || more > 12) this.stances.set(club, (found = o));
     }
     return found;
   }
-  private lean(s: Stance, bend: number): Setup & { fits: boolean } {
-    const plane = v3(Math.cos(s.lie * RAD), -Math.sin(s.lie * RAD), 0);
-    const along = plane.clone().multiplyScalar(Math.cos(s.ahead * RAD)).addScaledVector(Z, Math.sin(s.ahead * RAD));
-    const grip = s.head.clone().addScaledVector(along, -s.length);
-    const wrists = this.grab(along, along.clone().cross(Z.clone().negate()).normalize());
-    const pose = (a: readonly number[], x: number, y: number) => {
-      const hip = vector(a, 0).premultiply(turn(Z, -(s.hip + bend * 0.5) * RAD));
-      const chest = vector(a, 3).premultiply(turn(Z, -(s.chest + bend) * RAD)).premultiply(turn(X, TILT * (s === STANCE.putt ? 0.5 : 1)));
-      this.root.set(x + a[9]! * this.leg, y + a[10]! * this.leg, a[11]! * this.leg);
-      this.spine(hip, chest, chest);
-      const far = Math.max(...wrists.map(({ s: side, wrist }) => grip.clone().add(wrist).distanceTo(this.shoulder(side, grip.clone().add(wrist)))));
-      return { mid: this.middle(), far, held: v3(a[12], a[13], a[14]).multiplyScalar(this.reach) };
-    };
+  private lean(club: Club, s: Stance, bend: number): Setup & { fits: boolean } {
+    const m = { putt: club === "putt", breath: 0 };
+    const start = at(BODY, -TEMPO.down - TEMPO.back);
     const wide = s.feet - Math.abs(this.rest.get("L_Thigh")!.z);
-    const y = this.rest.get("L_Foot")!.y + Math.sqrt((this.leg * (0.982 - bend * 0.0008)) ** 2 - wide * wide - 0.03 * 0.03);
-    const first = pose(at(BACK_KEYS, 0), 0, y);
-    const drop = first.mid.y - grip.y;
-    const aside = grip.z - first.mid.z;
-    const hands = v3(s.out, -drop, aside);
-    const x = grip.x - s.out - first.mid.x;
-    const ready = pose(at(BACK_KEYS, 0), x, y);
-    // Hvor mye hendene i opptaket bommer med ved treffet.
-    const hit = s === STANCE.putt ? ready : pose(at(DOWN_KEYS, 1), x, y);
+    const o = { x: 0, y: this.rest.get("L_Foot")!.y + Math.sqrt((this.leg * 0.965) ** 2 - wide * wide - 0.03 * 0.03), bend };
+    const far = (grip: V) => Math.max(...this.grab().map(({ s: side, wrist }) => grip.clone().add(wrist).distanceTo(this.shoulder(side, grip.clone().add(wrist)))));
+    const [near, hit] = [this.ball(s, s.ahead), this.ball(s, s.lean)];
+    this.body(s, o, start, m);
+    this.aim(s, s.ahead * RAD, null);
+    o.x = near.x - s.out - this.middle().x;
+    this.body(s, o, start, m);
+    const ready = far(near);
+    const still = near.clone().sub(this.lead(at(ARM, -TEMPO.down - TEMPO.back)));
+    if (!m.putt) this.body(s, o, at(BODY, 0), m);
+    this.aim(s, s.lean * RAD, null);
+    const late = hit.clone().sub(this.lead(at(ARM, 0)));
+    const after = hit.clone().sub(this.release(at(RELEASE, 0)));
     const max = this.arm * FULL;
-    return { x, y, bend, hands, still: hands.clone().sub(first.held), late: grip.clone().sub(hit.mid).sub(hit.held), fits: ready.far < max && hit.far < max };
+    return { ...o, s, still, late, after, fits: ready < max && far(hit) < max };
   }
 
   private place(bone: string): V {
@@ -315,7 +335,7 @@ export class Rig {
   }
 
   /** Håndens retninger i hvilestillingen, og fingrene lukket rundt grepet. */
-  private hold(s: string): Hand {
+  private hold(s: "L_" | "R_"): Hand {
     const p = (n: string) => this.rest.get(s + n)!;
     const left = s === "L_";
     const finger = p("Finger2").clone().sub(p("Hand")).normalize();
@@ -334,7 +354,7 @@ export class Rig {
       });
     });
     // Tommelen ligger over grepet, med tuppen et stykke nede på skaftet.
-    const shaft = finger.clone().multiplyScalar(Math.cos(HOLD.angle)).addScaledVector(index, Math.sin(HOLD.angle));
+    const shaft = finger.clone().multiplyScalar(Math.cos(GRIP[s][0])).addScaledVector(index, Math.sin(GRIP[s][0]));
     const goal = p("Hand").clone().addScaledVector(finger, HOLD.out).addScaledVector(palm, HOLD.off + 0.024).addScaledVector(shaft, left ? 0.062 : 0.056);
     const joint = p("Finger0").clone();
     for (const [name, bend] of [["Finger0", 0.42], ["Finger01", 0.2], ["Finger02", 0]] as const) {
@@ -376,7 +396,7 @@ export class Rig {
     const collar = this.points.get(`${s}Clavicle`)!;
     const chest = this.turns.get("Spine2")!;
     const rest = this.rest.get(`${s}UpperArm`)!.clone().sub(this.rest.get(`${s}Clavicle`)!).applyQuaternion(chest).normalize();
-    return new THREE.Quaternion().slerp(new THREE.Quaternion().setFromUnitVectors(rest, to.clone().sub(collar).normalize()), 0.22);
+    return new THREE.Quaternion().slerp(new THREE.Quaternion().setFromUnitVectors(rest, to.clone().sub(collar).normalize()), 0.3);
   }
   /** Der skulderen er når hånden er i `to`. */
   private shoulder(s: string, to: V): V {
@@ -385,27 +405,24 @@ export class Rig {
   }
 
   /** Hendene rundt skaftet: vridningen, og veien fra midt i grepet til håndleddet. */
-  private grab(along: V, toe: V) {
-    const finger = along.clone().multiplyScalar(Math.cos(HOLD.angle)).addScaledVector(toe, -Math.sin(HOLD.angle));
-    const index = along.clone().multiplyScalar(Math.sin(HOLD.angle)).addScaledVector(toe, Math.cos(HOLD.angle));
+  private grab() {
+    const { along, face } = this.club;
     return (["L_", "R_"] as const).map((s, i) => {
       const h = this.hands[s]!;
+      const [angle, strong] = GRIP[s];
+      const toe = this.club.toe.clone().multiplyScalar(Math.cos(strong)).addScaledVector(face, -Math.sin(strong));
+      const finger = along.clone().multiplyScalar(Math.cos(angle)).addScaledVector(toe, -Math.sin(angle));
+      const index = along.clone().multiplyScalar(Math.sin(angle)).addScaledVector(toe, Math.cos(angle));
       const hand = between(h.finger, h.index, finger, index);
       const wrist = along.clone().multiplyScalar(i ? HOLD.apart / 2 : -HOLD.apart / 2).addScaledVector(finger, -HOLD.out).addScaledVector(h.palm.clone().applyQuaternion(hand), -HOLD.off);
       return { s, h, hand, wrist };
     });
   }
 
-  private arms(straight: [number, number]) {
+  private arms() {
     const c = this.club;
     const chest = this.turns.get("Spine2")!;
-    const grab = this.grab(c.along, c.toe);
-    // Armen foran er nesten strak til treffet, og den andre like etterpå.
-    grab.forEach(({ s, wrist }, i) => {
-      const far = c.grip.clone().add(wrist).sub(this.shoulder(s, c.grip.clone().add(wrist)));
-      const more = this.arm * 0.955 - far.length();
-      if (more > 0) c.grip.addScaledVector(far.normalize(), more * straight[i]!);
-    });
+    const grab = this.grab();
     // Begge armene må nå fram. Når de ikke gjør det, kommer hendene nærmere.
     for (let n = 0; n < 6; n++) {
       const { s, wrist } = grab[n % 2]!;
@@ -439,22 +456,21 @@ export class Rig {
   }
 
   private feet(m: Moment, s: Stance, x: number): [number, [number, number]] {
-    const at = (z: number) => clamp(m.ground(x + 0.05, z), -0.3, 0.3);
-    const floor: [number, number] = [at(-s.feet), at(s.feet)];
+    const height = (z: number) => clamp(m.ground(x + 0.05, z), -0.3, 0.3);
+    const floor: [number, number] = [height(s.behind - s.feet), height(s.behind + s.feet)];
     return [Math.min(floor[0], floor[1]) * 0.85 + Math.max(floor[0], floor[1]) * 0.15, floor];
   }
 
-  private legs(m: Moment, s: Stance, x: number, floor: [number, number]) {
+  private legs(s: Stance, x: number, floor: [number, number], free: number) {
     const hips = this.turns.get("Pelvis")!;
     const front = X.clone().applyQuaternion(hips);
     front.y = 0;
     front.normalize();
-    const free = m.putt ? 0 : m.part === "down" ? 0.16 * ease(0.55, 1, m.k) : m.part === "through" ? 0.16 + 0.84 * ease(0, 0.55, m.k * (0.4 + 0.6 * m.size)) : 0;
     for (const [i, side] of (["L_", "R_"] as const).entries()) {
       const left = i === 0;
       const r = (n: string) => this.rest.get(side + n)!;
       const flat = turn(Y, (left ? 20 : -10) * RAD);
-      const ankle0 = v3(x + 0.03 + 0.03 * (s.chest / 15), r("Foot").y + floor[i]!, left ? -s.feet : s.feet);
+      const ankle0 = v3(x + 0.07, r("Foot").y + floor[i]!, s.behind + (left ? -s.feet : s.feet));
       const foot = flat.clone();
       const toe = flat.clone();
       const ankle = ankle0.clone();
@@ -465,7 +481,7 @@ export class Rig {
         const yaw = turn(Y, 24 * RAD * free);
         toe.premultiply(yaw);
         const across = Z.clone().applyQuaternion(toe);
-        foot.copy(toe).premultiply(turn(across, -62 * RAD * free));
+        foot.copy(toe).premultiply(turn(across, -72 * RAD * free));
         toe.premultiply(turn(across, -22 * RAD * free ** 2));
         ankle.copy(pivot).sub(r("Toe0").clone().sub(r("Foot")).applyQuaternion(foot));
       }

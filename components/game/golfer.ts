@@ -1,15 +1,13 @@
 import * as THREE from "three";
 import { GOLFER } from "./palette";
 import type { Moment } from "./rig";
+import { TEMPO } from "./swing-data";
 
-const BACK = 0.85;
-const HOLD = 0.08;
-const DOWN = 0.27;
 /** Putten er roligere, men ballen treffes like lenge etter start. */
-const PUTT_BACK = 0.7;
-const THROUGH = 0.75;
+const PUTT_BACK = 0.68;
+const THROUGH = 1.1;
 /** Sekunder fra svingen starter til ballen treffes. */
-export const IMPACT = BACK + HOLD + DOWN;
+export const IMPACT = TEMPO.back + TEMPO.down;
 
 const v3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const UP = v3(0, 1, 0);
@@ -161,15 +159,12 @@ export class Golfer {
     this.moment.waggle *= Math.exp(-dt * 12);
     const full = 2.5 * this.size;
     const t = this.t;
-    const [back, hold] = this.putt ? [PUTT_BACK, 0] : [BACK, HOLD];
+    const back = this.putt ? PUTT_BACK : TEMPO.back;
     if (t < back) {
       this.stage("back", t / back);
       this.pose(-full * smooth(t / back), 0);
-    } else if (t < back + hold) {
-      this.stage("back", 1);
-      this.pose(-full, 0);
     } else if (t < IMPACT) {
-      const k = (t - back - hold) / (IMPACT - back - hold);
+      const k = (t - back) / (IMPACT - back);
       this.stage("down", k);
       this.pose(-full * (1 - k * k), k);
     } else {

@@ -14,14 +14,11 @@ valgt selv. Kildene vises også i spillet.
 
 ## Spillerne (`spiller/`)
 
-Laget med `scripts/spiller/bygg.py`. Svingen (`components/game/swing-data.ts`) er laget med `scripts/spiller/sving.py`.
+Laget med `scripts/spiller/bygg.py`. Svingen ligger i `components/game/swing-data.ts`.
 
 - Kropp, ansikt, hender og klær: [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) (MIT, lisensen står under).
   Bearbeidet av oss: satt sammen av flere figurer, forenklet, klærne gjort om til golfklær i gråtoner.
-- Bevegelsen i svingen: opptak 64_10 fra [CMU Graphics Lab Motion Capture Database](http://mocap.cs.cmu.edu), fritt til bruk.
-  Omgjort til BVH av Bruce Hahne. "The data used in this project was obtained from mocap.cs.cmu.edu. The database was created
-  with funding from NSF EIA-0196217."
-- Skjørtet, bøttehatten, køllene og puttebevegelsen: laget av oss.
+- Skjørtet, bøttehatten, køllene og svingen: laget av oss.
 
 ```
 MIT License
