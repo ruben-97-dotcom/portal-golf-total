@@ -20,6 +20,8 @@ export interface BonusStep {
   status: StepStatus;
   quiz: string | null;
   prize: string;
+  /** Alle premiene for denne er delt ut, og man har ikke fått den selv. */
+  gone: boolean;
 }
 export interface BonusPackage {
   id: string;
@@ -30,7 +32,8 @@ export interface BonusPackage {
   /** Siste dag, «2027-01-31». null = ingen slutt (velkomstbonusen). */
   to: string | null;
   prize: string;
-  partial: { need: number; prize: string } | null;
+  gone: boolean;
+  partial: { need: number; prize: string; gone: boolean } | null;
   steps: readonly BonusStep[];
 }
 export interface BonusPrize {
@@ -51,6 +54,15 @@ export interface BonusPrize {
   /** Koden til ballmaskinen, eller det QR-koden inneholder. Bare når premien kan brukes. */
   code: string | null;
 }
+/** Dager der det man gjør, ikke teller, for eksempel ved banearbeid. */
+export interface BlockedDays {
+  /** «2027-01-31», begge dager med. */
+  from: string;
+  to: string;
+  why: string;
+  /** null = alt. */
+  types: readonly StepType[] | null;
+}
 export interface Bonus {
   /** Klubben har bekreftet medlemskapet. */
   member: boolean;
@@ -59,11 +71,13 @@ export interface Bonus {
   packages: readonly BonusPackage[];
   badges: readonly string[];
   prizes: readonly BonusPrize[];
+  blocked: readonly BlockedDays[];
 }
 
 const KINDS: Record<string, BonusKind> = { start: "start", maaned: "month", sesong: "season" };
 const STATUS: Record<string, StepStatus> = { ikke_startet: "idle", i_gang: "going", venter: "waiting", fullfort: "done" };
 const TYPES: readonly StepType[] = ["baller", "simulator", "golfbil", "protime", "kurs", "kurs_protime", "butikk", "innsjekk", "quiz", "pakker", "runde"];
+const DAY = /^\d{4}-\d\d-\d\d$/;
 const PRIZES = ["baller", "simulator", "protime", "annet"] as const;
 
 type Raw = Record<string, unknown>;
@@ -90,10 +104,15 @@ export function parseBonus(raw: unknown): Bonus | null {
         const type = TYPES.find((t) => t === m.type);
         if (!type) return [];
         const need = Math.max(1, num(m.antall));
-        return [{ id: str(m.id), name: str(m.navn), text: str(m.beskrivelse), type, need, done: Math.min(need, num(m.gjort)), status: STATUS[str(m.status)] ?? "idle", quiz: str(m.quiz) || null, prize: str(m.premie) }];
+        return [{ id: str(m.id), name: str(m.navn), text: str(m.beskrivelse), type, need, done: Math.min(need, num(m.gjort)), status: STATUS[str(m.status)] ?? "idle", quiz: str(m.quiz) || null, prize: str(m.premie), gone: m.premie_tom === true }];
       });
       if (!kind || steps.length === 0) return [];
-      return [{ id: str(p.id), kind, name: str(p.navn), text: str(p.beskrivelse), badge: str(p.merke), to: /^\d{4}-\d\d-\d\d$/.test(str(p.til)) ? str(p.til) : null, prize: str(p.hovedpremie), partial: num(p.delkrav) > 0 && str(p.delpremie) ? { need: num(p.delkrav), prize: str(p.delpremie) } : null, steps }];
+      return [{ id: str(p.id), kind, name: str(p.navn), text: str(p.beskrivelse), badge: str(p.merke), to: DAY.test(str(p.til)) ? str(p.til) : null, prize: str(p.hovedpremie), gone: p.hovedpremie_tom === true, partial: num(p.delkrav) > 0 && str(p.delpremie) ? { need: num(p.delkrav), prize: str(p.delpremie), gone: p.delpremie_tom === true } : null, steps }];
+    }),
+    blocked: rows(r.sperret).flatMap((b): BlockedDays[] => {
+      const [from, to] = [str(b.fra), str(b.til)];
+      const types = Array.isArray(b.typer) ? TYPES.filter((t) => (b.typer as unknown[]).includes(t)) : null;
+      return DAY.test(from) && DAY.test(to) ? [{ from, to, why: str(b.grunn), types }] : [];
     }),
     prizes: rows(r.premier).map((p) => ({
       id: str(p.id),
@@ -127,9 +146,14 @@ export function daysLeft(p: BonusPackage, now: EpochMs): number | null {
 /** Premien man er på vei mot: delpremien først, så hovedpremien, ellers premien på det neste man kan gjøre. */
 export function nextPrize(p: BonusPackage): string {
   const { done } = progress(p);
-  if (p.partial && done < p.partial.need) return p.partial.prize;
-  return p.prize || p.steps.find((s) => s.prize && s.status !== "done")?.prize || p.partial?.prize || p.steps.find((s) => s.prize)?.prize || "";
+  if (p.partial && done < p.partial.need) return p.partial.gone ? "" : p.partial.prize;
+  if (p.gone) return "";
+  return p.prize || p.steps.find((s) => s.prize && !s.gone && s.status !== "done")?.prize || p.partial?.prize || p.steps.find((s) => s.prize && !s.gone)?.prize || "";
 }
+
+/** Sperrede dager som gjelder noe i denne bonusen, mens den varer. */
+export const blockedFor = (p: BonusPackage, b: Bonus): BlockedDays[] =>
+  b.blocked.filter((x) => (!p.to || x.from <= p.to) && p.steps.some((s) => s.status !== "done" && s.type !== "pakker" && (!x.types || x.types.includes(s.type) || (s.type === "kurs_protime" && x.types.some((t) => t === "kurs" || t === "protime")))));
 
 /** Hvor mye som gjenstår til den premien `nextPrize` viser. 0 når alt er gjort. */
 export function stepsLeft(p: BonusPackage): number {

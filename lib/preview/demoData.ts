@@ -390,13 +390,14 @@ export function getDemoBookingExtras(id: string): { name: string; qty: number; s
 export function demoBonus(now: EpochMs): Bonus {
   const day = new Date(now);
   const iso = (y: number, m: number, d: number) => new Date(Date.UTC(y, m, d)).toISOString().slice(0, 10);
-  const step = (id: string, type: StepType, need: number, done: number): BonusStep => ({ id, name: "", text: "", type, need, done, status: done >= need ? "done" : done > 0 ? "going" : "idle", quiz: null, prize: "" });
-  const pack = (kind: BonusKind, to: string | null, prize: string, steps: BonusStep[]): BonusPackage => ({ id: `demo-${kind}`, kind, name: "", text: "", badge: "", to, prize, partial: null, steps });
+  const step = (id: string, type: StepType, need: number, done: number): BonusStep => ({ id, name: "", text: "", type, need, done, status: done >= need ? "done" : done > 0 ? "going" : "idle", quiz: null, prize: "", gone: false });
+  const pack = (kind: BonusKind, to: string | null, prize: string, steps: BonusStep[]): BonusPackage => ({ id: `demo-${kind}`, kind, name: "", text: "", badge: "", to, prize, gone: false, partial: null, steps });
   return {
     member: true,
     joined: true,
     badges: [],
     prizes: [],
+    blocked: [],
     packages: [
       pack("start", null, "Gratis time i simulatoren", [step("s1", "innsjekk", 1, 1), step("s2", "baller", 1, 1), step("s3", "quiz", 1, 0), step("s4", "protime", 1, 0)]),
       pack("month", iso(day.getFullYear(), day.getMonth() + 1, 0), "2 bøtter baller", [step("m1", "baller", 3, 3), step("m2", "innsjekk", 4, 4), step("m3", "simulator", 1, 1), step("m4", "butikk", 1, 0)]),

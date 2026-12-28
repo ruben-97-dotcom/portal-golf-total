@@ -8,7 +8,7 @@ import { GlassCard } from "@/components/ui/GlassCard";
 import { IconBag, IconBalls, IconBulb, IconCalendar, IconCart, IconCheck, IconClock, IconCoach, IconFlag, IconGift, IconGroup, IconPin, IconScreen } from "@/components/ui/icons";
 import { PillButton, PillLink } from "@/components/ui/PillButton";
 import { SectionHeader } from "@/components/ui/SectionHeader";
-import { checkInCode, featured, homeBonuses, isCoupon, kindsIn, progress, stepAction, type Bonus, type BonusKind, type BonusPackage, type BonusPrize, type BonusStep, type StepType } from "@/lib/domain/bonus";
+import { blockedFor, checkInCode, featured, homeBonuses, isCoupon, kindsIn, progress, stepAction, type Bonus, type BonusKind, type BonusPackage, type BonusPrize, type BlockedDays, type BonusStep, type StepType } from "@/lib/domain/bonus";
 import { capitalize, formatLongDate } from "@/lib/format";
 import { useAccount, useBonus, useNow } from "@/lib/hooks/useServices";
 import { useSeenBonus } from "@/lib/hooks/useSeenBonus";
@@ -129,7 +129,7 @@ function Ready({ bonus, onScan }: { bonus: Bonus; onScan: () => void }) {
       )}
       {bonus.packages.length === 0 && <Note>{s.nothing}</Note>}
       {bonus.packages.filter((p) => p.kind === kind).map((p) => (
-        <Package key={p.id} of={p} active={playing} fresh={fresh} onScan={onScan} onQuiz={setQuiz} onMonth={kinds.includes("month") ? () => (setPicked("month"), window.scrollTo({ top: 0 })) : undefined} />
+        <Package key={p.id} of={p} blocked={blockedFor(p, bonus)} active={playing} fresh={fresh} onScan={onScan} onQuiz={setQuiz} onMonth={kinds.includes("month") ? () => (setPicked("month"), window.scrollTo({ top: 0 })) : undefined} />
       ))}
       {(playing || bonus.prizes.length > 0) && <Prizes list={bonus.prizes} />}
       {bonus.badges.length > 0 && (
@@ -194,7 +194,7 @@ function Leave() {
   );
 }
 
-function Package({ of: p, active, fresh, onScan, onQuiz, onMonth }: { of: BonusPackage; active: boolean; fresh: (id: string) => boolean; onScan: () => void; onQuiz: (id: string) => void; onMonth?: () => void }) {
+function Package({ of: p, blocked, active, fresh, onScan, onQuiz, onMonth }: { of: BonusPackage; blocked: readonly BlockedDays[]; active: boolean; fresh: (id: string) => boolean; onScan: () => void; onQuiz: (id: string) => void; onMonth?: () => void }) {
   const t = useT();
   const s = t.live.bonus;
   const now = useNow();
@@ -215,19 +215,36 @@ function Package({ of: p, active, fresh, onScan, onQuiz, onMonth }: { of: BonusP
         {p.steps.map((step) => <Step key={step.id} of={step} active={active} fresh={fresh(step.id)} onScan={onScan} onQuiz={onQuiz} onMonth={onMonth} />)}
       </ul>
       {active && p.steps.some((x) => x.status === "waiting") && <p className="m-0 mt-1 text-[13px] text-muted">{s.waitingWhy}</p>}
+      {blocked.map((b) => <Blocked key={b.from + b.to + b.why} of={b} steps={p.steps} />)}
       {(p.partial || p.prize || p.badge) && (
         <ul className="mt-3 flex flex-col gap-1.5 border-t border-divider pt-3 text-[14px]">
-          {p.partial && <PrizeLine got={done >= p.partial.need}>{fmt(s.partial, { n: p.partial.need, total, prize: p.partial.prize })}</PrizeLine>}
-          {p.prize && <PrizeLine got={all}>{fmt(s.whole, { prize: p.prize })}</PrizeLine>}
+          {p.partial && <PrizeLine got={done >= p.partial.need} gone={p.partial.gone}>{fmt(s.partial, { n: p.partial.need, total, prize: p.partial.gone ? fmt(s.gone, { prize: p.partial.prize }) : p.partial.prize })}</PrizeLine>}
+          {p.prize && <PrizeLine got={all} gone={p.gone}>{fmt(s.whole, { prize: p.gone ? fmt(s.gone, { prize: p.prize }) : p.prize })}</PrizeLine>}
           {p.badge && <PrizeLine got={all}>{fmt(s.badge, { name: p.badge })}</PrizeLine>}
         </ul>
       )}
     </GlassCard>
   );
 }
-const PrizeLine = ({ got, children }: { got: boolean; children: string }) => (
-  <li className="flex items-center gap-2">
-    {got ? <IconCheck size={16} strokeWidth={2.6} className="flex-none text-sg-signal-soft" /> : <IconGift size={16} className="flex-none text-white/80" />}
+/** Dagene klubben har sperret, sagt før man booker noe som ikke teller. */
+function Blocked({ of: b, steps }: { of: BlockedDays; steps: readonly BonusStep[] }) {
+  const s = useT().live.bonus;
+  const day = (d: string) => formatLongDate(Date.parse(`${d}T12:00:00Z`));
+  const names = b.types?.filter((x) => steps.some((st) => st.type === x || (st.type === "kurs_protime" && (x === "kurs" || x === "protime")))).map((x) => s.step[x]) ?? [];
+  const what = names.length ? fmt(s.blocked.some, { what: capitalize(new Intl.ListFormat("nb-NO").format(names).toLowerCase()) }) : s.blocked.all;
+  return (
+    <p className="m-0 mt-2 flex items-start gap-2 rounded-[16px] bg-glass-soft px-3 py-2.5 text-[14px]">
+      <IconCalendar size={17} strokeWidth={2} className="mt-px flex-none" />
+      <span className="flex min-w-0 flex-col">
+        <b className="font-semibold">{b.from === b.to ? day(b.from) : fmt(s.blocked.days, { from: day(b.from), to: day(b.to) })}</b>
+        <span className="text-white/85">{[what, b.why].filter(Boolean).join(". ")}</span>
+      </span>
+    </p>
+  );
+}
+const PrizeLine = ({ got, gone, children }: { got: boolean; gone?: boolean; children: string }) => (
+  <li className={`flex items-center gap-2 ${gone ? "text-muted" : ""}`}>
+    {got && !gone ? <IconCheck size={16} strokeWidth={2.6} className="flex-none text-sg-signal-soft" /> : <IconGift size={16} className="flex-none text-white/80" />}
     <span>{children}</span>
   </li>
 );
@@ -259,7 +276,7 @@ function Step({ of: x, active, fresh, onScan, onQuiz, onMonth }: { of: BonusStep
         {active && x.need > 1 && !done && (
           <span aria-hidden className="mt-0.5 block h-1.5 overflow-hidden rounded-full bg-white/16"><span className="block h-full rounded-full bg-sg-signal" style={{ width: `${(100 * x.done) / x.need}%` }} /></span>
         )}
-        {x.prize && <span className="text-[13px] text-sg-signal-soft">{fmt(s.own, { prize: x.prize })}</span>}
+        {x.prize && <span className={`text-[13px] ${x.gone ? "text-muted" : "text-sg-signal-soft"}`}>{fmt(x.gone ? s.gone : s.own, { prize: x.prize })}</span>}
       </span>
       {action?.go === "link" ? (
         <PillLink href={action.href} size="sm" className="!min-h-11" label={aria}>{label}</PillLink>

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { golfTest } from "@/config/clubs/golfTest";
 import { nb } from "@/lib/i18n/nb";
-import { parseCoupon, checkInCode, checkInLink, daysLeft, featured, finishedIds, homeBonuses, kindsIn, nextPrize, parseBonus, parseCheckIn, parseCheckInScreen, parseQuiz, parseQuizResult, progress, readCheckIn, stepAction, stepsLeft, type BonusStep } from "./bonus";
+import { blockedFor, parseCoupon, checkInCode, checkInLink, daysLeft, featured, finishedIds, homeBonuses, kindsIn, nextPrize, parseBonus, parseCheckIn, parseCheckInScreen, parseQuiz, parseQuizResult, progress, readCheckIn, stepAction, stepsLeft, type BonusStep } from "./bonus";
 
 const maal = (o: object = {}) => ({ id: "m1", navn: "Simulator 2 ganger", beskrivelse: "", type: "simulator", antall: 2, telles: "ganger", quiz: null, premie: null, gjort: 1, status: "i_gang", ...o });
 const pakke = (o: object = {}) => ({ id: "p1", type: "maaned", navn: "Januar", beskrivelse: "", merke: "", fra: "2027-01-01", til: "2027-01-31", delkrav: 1, delpremie: "1 bøtte", hovedpremie: "1 time simulator", maal: [maal(), maal({ id: "m2", type: "innsjekk", status: "fullfort", gjort: 2 })], ...o });
@@ -12,7 +12,7 @@ describe("svaret fra serveren", () => {
   it("er null når klubben ikke har det, og tåler rusk", () => {
     expect(parseBonus({ ok: true, aktiv: false })).toBeNull();
     expect(parseBonus(null)).toBeNull();
-    expect(parseBonus({ aktiv: true })).toEqual({ member: false, joined: false, packages: [], badges: [], prizes: [] });
+    expect(parseBonus({ aktiv: true })).toEqual({ member: false, joined: false, packages: [], badges: [], prizes: [], blocked: [] });
     expect(bonus({ pakker: [null, pakke({ type: "ukjent" }), pakke({ maal: [maal({ type: "romferd" })] })] }).packages).toEqual([]);
   });
   it("viser aldri mer enn det som trengs", () => expect(bonus({ pakker: [pakke({ maal: [maal({ gjort: 9 })] })] }).packages[0]!.steps[0]!.done).toBe(2));
@@ -42,6 +42,21 @@ describe("det som vises", () => {
     const b = bonus({ pakker: [pakke({ id: "s", type: "sesong" }), pakke({ id: "m1", maal: ferdig }), pakke({ id: "m2" }), pakke({ id: "o", type: "start", maal: ferdig })] });
     expect(homeBonuses(b).map((p) => p.id)).toEqual(["o", "m2", "s"]);
   });
+  it("en premie som er delt ut, loves ikke lenger", () => {
+    const p = (o: object) => bonus({ pakker: [pakke(o)] }).packages[0]!;
+    expect(nextPrize(p({ hovedpremie_tom: true }))).toBe("");
+    expect(nextPrize(p({ delkrav: 2, delpremie_tom: true }))).toBe("");
+    const trinn = p({ delkrav: null, delpremie: null, hovedpremie: null, maal: [maal({ premie: "Kaffe", premie_tom: true }), maal({ id: "m2", premie: "Caps" })] });
+    expect([trinn.steps[0]!.gone, nextPrize(trinn)]).toEqual([true, "Caps"]);
+    expect(b.packages[0]!.gone).toBe(false);
+  });
+  it("sperrede dager vises bare når de gjelder noe man har igjen", () => {
+    const s = (o: object) => {
+      const x = bonus({ sperret: [{ fra: "2027-01-04", til: "2027-01-06", grunn: "Banearbeid", typer: null, ...o }] });
+      return blockedFor(x.packages[0]!, x).length;
+    };
+    expect([s({}), s({ typer: ["simulator"] }), s({ typer: ["golfbil"] }), s({ typer: ["innsjekk"] }), s({ fra: "2027-02-01", til: "2027-02-02" }), s({ fra: "tull" })]).toEqual([1, 1, 0, 0, 0, 0]);
+  });
   it("dager igjen regnes i norsk tid", () => {
     const p = b.packages[0]!;
     expect(daysLeft(p, Date.parse("2027-01-31T22:59:00Z"))).toBe(0);
@@ -63,7 +78,7 @@ describe("det som vises", () => {
 });
 
 describe("knappen på aktiviteten", () => {
-  const step = (o: Partial<BonusStep>): BonusStep => ({ id: "m", name: "", text: "", type: "simulator", need: 1, done: 0, status: "idle", quiz: null, prize: "", ...o });
+  const step = (o: Partial<BonusStep>): BonusStep => ({ id: "m", name: "", text: "", type: "simulator", need: 1, done: 0, status: "idle", quiz: null, prize: "", gone: false, ...o });
   it("fører til riktig side", () => {
     const href = (type: BonusStep["type"]) => stepAction(step({ type }), golfTest);
     expect(href("baller")).toEqual({ go: "link", href: "/golf-test/baller" });

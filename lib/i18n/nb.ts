@@ -928,6 +928,9 @@ export const nb = {
       whole: "Når alt er gjort: {prize}",
       partial: "Etter {n} av {total}: {prize}",
       own: "Gir {prize}",
+      gone: "{prize} (alle er delt ut)",
+      /** Dager klubben har sperret, for eksempel ved banearbeid. */
+      blocked: { days: "{from} til {to}", all: "Ingenting teller da", some: "{what} teller ikke" },
       completed: "Fullført. Bra jobba!",
       badge: "Merke: {name}",
       status: { idle: "Ikke startet", going: "I gang", waiting: "Venter på bekreftelse", done: "Fullført" },
