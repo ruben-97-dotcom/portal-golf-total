@@ -8,7 +8,7 @@ import { GlassCard } from "@/components/ui/GlassCard";
 import { IconBag, IconBalls, IconBulb, IconCalendar, IconCart, IconCheck, IconClock, IconCoach, IconFlag, IconGift, IconGroup, IconPin, IconScreen } from "@/components/ui/icons";
 import { PillButton, PillLink } from "@/components/ui/PillButton";
 import { SectionHeader } from "@/components/ui/SectionHeader";
-import { checkInCode, featured, kindsIn, nextPrize, progress, stepAction, type Bonus, type BonusKind, type BonusPackage, type BonusPrize, type BonusStep, type StepType } from "@/lib/domain/bonus";
+import { checkInCode, featured, homeBonuses, kindsIn, progress, stepAction, type Bonus, type BonusKind, type BonusPackage, type BonusPrize, type BonusStep, type StepType } from "@/lib/domain/bonus";
 import { capitalize, formatLongDate } from "@/lib/format";
 import { useAccount, useBonus, useNow } from "@/lib/hooks/useServices";
 import { useSeenBonus } from "@/lib/hooks/useSeenBonus";
@@ -16,14 +16,14 @@ import { fmt, type Dictionary } from "@/lib/i18n";
 import { useT } from "@/lib/i18n/useT";
 import { behindPhone } from "@/lib/phoneFrame";
 import { getServices } from "@/lib/services";
-import { leftText } from "./BonusCard";
+import { leftText, togoText } from "./BonusCard";
 import { CheckInScanner } from "./CheckInScanner";
 import { BonusRing, QrCode } from "./parts";
 import { QuizOverlay } from "./QuizOverlay";
 
 const ICON: Record<StepType, ComponentType<{ size?: number; strokeWidth?: number }>> = { baller: IconBalls, simulator: IconScreen, golfbil: IconCart, protime: IconCoach, kurs: IconGroup, kurs_protime: IconCoach, butikk: IconBag, innsjekk: IconPin, quiz: IconBulb, pakker: IconCalendar, runde: IconFlag };
 
-/** Klubbonus: velkomst, måned og sesong, og premiene man har fått. Alt telles på serveren. */
+/** Startbonus, månedsbonus og sesongbonus, hvor langt man er kommet, og premiene man har fått. Alt telles på serveren. */
 export function BonusPage() {
   const club = useClub();
   const t = useT();
@@ -99,6 +99,11 @@ function Ready({ bonus, onScan }: { bonus: Bonus; onScan: () => void }) {
   const kind = picked && kinds.includes(picked) ? picked : featured(bonus)?.kind;
   const news = bonus.prizes.filter((p) => p.status === "ready" && fresh(p.id));
   const playing = bonus.member && bonus.joined;
+  /** Hvor langt man er kommet i hver bonus, så det synes uten å bla. */
+  const count = (k: BonusKind) => {
+    const p = homeBonuses(bonus).find((x) => x.kind === k);
+    return p ? progress(p) : { done: 0, total: 0 };
+  };
   return (
     <>
       {news.length > 0 && (
@@ -114,7 +119,10 @@ function Ready({ bonus, onScan }: { bonus: Bonus; onScan: () => void }) {
       {kinds.length > 1 && (
         <div role="tablist" aria-label={s.tabs} className="glass grid gap-1 rounded-full p-1" style={{ gridTemplateColumns: `repeat(${kinds.length}, minmax(0, 1fr))` }}>
           {kinds.map((k) => (
-            <button key={k} type="button" role="tab" aria-selected={k === kind} onClick={() => setPicked(k)} className={`min-h-11 rounded-full text-[15px] font-semibold ${k === kind ? "bg-white text-on-white" : ""}`}>{s.tab[k]}</button>
+            <button key={k} type="button" role="tab" aria-selected={k === kind} onClick={() => setPicked(k)} className={`flex min-h-[52px] flex-col items-center justify-center rounded-full text-[15px] leading-tight font-semibold ${k === kind ? "bg-white text-on-white" : ""}`}>
+              {s.tab[k]}
+              <span className="text-[12px] font-medium tabular">{fmt(s.tabCount, count(k))}</span>
+            </button>
           ))}
         </div>
       )}
@@ -191,15 +199,14 @@ function Package({ of: p, active, fresh, onScan, onQuiz, onMonth }: { of: BonusP
   const now = useNow();
   const { done, total } = progress(p);
   const all = done === total;
-  const prize = nextPrize(p);
   return (
     <GlassCard as="article" className="flex flex-col rounded-[26px] p-4">
       <div className="flex items-center gap-4">
         <BonusRing done={done} total={total} size={84} label={fmt(s.ring, { done, total })} of={fmt(s.card.of, { n: total })} />
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <span className="text-[13px] font-semibold text-sg-signal-soft">{s.kind[p.kind]}{now !== undefined && leftText(p, now, t) && <span className="font-normal text-muted"> · {leftText(p, now, t)}</span>}</span>
-          <h2 className="m-0 text-[24px] leading-tight font-bold">{p.name || s.kind[p.kind]}</h2>
-          <span className="text-[14px]">{all ? s.completed : prize && fmt(s.card.prize, { prize })}</span>
+          <span className="text-[13px] font-semibold text-sg-signal-soft">{[p.name && p.name !== s.kind[p.kind] ? p.name : "", now !== undefined ? leftText(p, now, t) : ""].filter(Boolean).join(" · ")}</span>
+          <h2 className="m-0 text-[24px] leading-tight font-bold">{s.kind[p.kind]}</h2>
+          <span className="text-[15px] font-semibold">{togoText(p, t) || s.completed}</span>
         </div>
       </div>
       {p.text && <p className="m-0 mt-3 text-[14px] text-muted">{p.text}</p>}
@@ -247,6 +254,9 @@ function Step({ of: x, active, fresh, onScan, onQuiz, onMonth }: { of: BonusStep
             {x.status === "waiting" && <IconClock size={13} strokeWidth={2.2} />}
             {status}
           </span>
+        )}
+        {active && x.need > 1 && !done && (
+          <span aria-hidden className="mt-0.5 block h-1.5 overflow-hidden rounded-full bg-white/16"><span className="block h-full rounded-full bg-sg-signal" style={{ width: `${(100 * x.done) / x.need}%` }} /></span>
         )}
         {x.prize && <span className="text-[13px] text-sg-signal-soft">{fmt(s.own, { prize: x.prize })}</span>}
       </span>

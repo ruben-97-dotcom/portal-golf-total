@@ -4,7 +4,7 @@ import { ActionLink } from "@/components/ui/ActionLink";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { GlassRow } from "@/components/ui/GlassRow";
 import { IconChevronRight, IconGift } from "@/components/ui/icons";
-import { daysLeft, featured, nextPrize, progress, readyPrizes, type Bonus, type BonusPackage } from "@/lib/domain/bonus";
+import { daysLeft, featured, nextPrize, progress, readyPrizes, stepsLeft, type Bonus, type BonusPackage } from "@/lib/domain/bonus";
 import type { EpochMs } from "@/lib/domain/types";
 import { useAccount, useBonus, useNow } from "@/lib/hooks/useServices";
 import { fmt, type Dictionary } from "@/lib/i18n";
@@ -18,6 +18,15 @@ export function leftText(p: BonusPackage, now: EpochMs, t: Dictionary): string {
   return n === null ? "" : n === 0 ? s.last : n === 1 ? s.one : fmt(s.some, { n });
 }
 
+/** «2 igjen: 2 bøtter baller». Tom når alt er gjort. */
+export function togoText(p: BonusPackage, t: Dictionary): string {
+  const s = t.live.bonus.togo;
+  const n = stepsLeft(p);
+  const prize = nextPrize(p);
+  if (n === 0) return "";
+  return n === 1 ? (prize ? fmt(s.oneTo, { prize }) : s.one) : prize ? fmt(s.someTo, { n, prize }) : fmt(s.some, { n });
+}
+
 /** Linja under navnet: en premie som er klar, ellers den neste man kan få. */
 function cardLine(b: Bonus, p: BonusPackage, t: Dictionary): string {
   const s = t.live.bonus.card;
@@ -25,11 +34,10 @@ function cardLine(b: Bonus, p: BonusPackage, t: Dictionary): string {
   if (!b.joined) return prize ? fmt(s.join, { prize }) : s.joinPlain;
   const ready = readyPrizes(b);
   if (ready.length) return ready.length === 1 ? fmt(s.ready, { prize: ready[0]!.name }) : fmt(s.readyMany, { n: ready.length });
-  const { done, total } = progress(p);
-  return done === total ? s.all : prize ? fmt(s.prize, { prize }) : t.live.bonus.lead;
+  return togoText(p, t) || (prize ? fmt(s.prize, { prize }) : s.all);
 }
 
-/** Kortet på forsiden: ringen «3 av 4», premien og dager igjen. Bare for bekreftede medlemmer i klubber med Klubbonus. */
+/** Kortet på forsiden: ringen «3 av 4», premien og dager igjen. Bare for bekreftede medlemmer i klubber som har bonus. */
 export function useHomeBonus(): Bonus | null {
   const club = useClub();
   const bonus = useBonus(club.syntriq?.slug ?? "");
@@ -67,7 +75,8 @@ function BonusBadge({ joined, done, total }: { joined: boolean; done: number; to
 /** Raden på Meg. Testkundene viser den også før man er logget inn, så man finner den. */
 export function BonusRow() {
   const club = useClub();
-  const s = useT().live.bonus;
+  const t = useT();
+  const s = t.live.bonus;
   const account = useAccount();
   const bonus = useBonus(club.syntriq!.slug);
   const out = account === null && club.test === true;
@@ -78,7 +87,7 @@ export function BonusRow() {
   const ready = b ? readyPrizes(b).length : 0;
   return (
     <GlassCard className="px-3.5">
-      <GlassRow href={`/${club.slug}/bonus`} icon={IconGift} title={s.row} sub={!b ? s.rowOut : !b.joined ? s.rowJoin : ready > 1 ? fmt(s.card.readyMany, { n: ready }) : ready === 1 ? fmt(s.card.ready, { prize: readyPrizes(b)[0]!.name }) : p ? `${p.name || s.kind[p.kind]} · ${fmt(s.count, { done, need: total })}` : s.lead} last />
+      <GlassRow href={`/${club.slug}/bonus`} icon={IconGift} title={s.row} sub={!b ? s.rowOut : !b.joined ? s.rowJoin : ready > 1 ? fmt(s.card.readyMany, { n: ready }) : ready === 1 ? fmt(s.card.ready, { prize: readyPrizes(b)[0]!.name }) : p ? [s.kind[p.kind], togoText(p, t) || fmt(s.count, { done, need: total })].join(" · ") : s.lead} last />
     </GlassCard>
   );
 }

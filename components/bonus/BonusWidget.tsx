@@ -4,7 +4,7 @@ import { useClub } from "@/components/club/ClubContext";
 import { ActionLink } from "@/components/ui/ActionLink";
 import { IconBag, IconBalls, IconCart, IconCheck, IconCoach, IconFlag, IconGift, IconGroup, IconPin, IconScreen, IconStar } from "@/components/ui/icons";
 import { SectionHeader } from "@/components/ui/SectionHeader";
-import { homeBonuses, nextPrize, progress, type Bonus, type BonusPackage, type StepType } from "@/lib/domain/bonus";
+import { homeBonuses, nextPrize, progress, stepsLeft, type Bonus, type BonusPackage, type StepType } from "@/lib/domain/bonus";
 import { useBonus, useNow } from "@/lib/hooks/useServices";
 import { fmt } from "@/lib/i18n";
 import { useT } from "@/lib/i18n/useT";
@@ -18,7 +18,7 @@ const ICON: Record<StepType, typeof IconGift> = {
 };
 
 /**
- * Klubbmålene under Book på forsiden: startbonus, månedsbonus og sesongbonus som kort man blar mellom.
+ * Bonusene under Book på forsiden: startbonus, månedsbonus og sesongbonus som kort man blar mellom. Overskriften er navnet på den man ser.
  * Foreløpig bare hos testkundene. Har klubben ingen bonus ennå, eller er man ikke logget inn, vises et eksempel som er merket.
  */
 export function BonusWidget() {
@@ -39,11 +39,11 @@ export function BonusWidget() {
     if (el && card) el.scrollTo({ left: card.offsetLeft - el.offsetLeft, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   };
   return (
-    <section aria-labelledby="klubbmaal" className="flex flex-col gap-2.5">
+    <section aria-labelledby="bonus" className="flex flex-col gap-2.5">
       <div className="flex items-center justify-between gap-3">
         <span className="flex min-w-0 items-center gap-2">
-          <SectionHeader id="klubbmaal" title={s.widget.title} size={19} />
-          {!real && <span className="flex-none rounded-full bg-white/14 px-2 py-0.5 text-[11px] font-semibold text-white/90">{s.widget.example}</span>}
+          <SectionHeader id="bonus" title={s.kind[(list[at] ?? list[0]!).kind]} size={19} />
+          {!real && <span className="flex-none rounded-full bg-white/14 px-2 py-0.5 text-[11px] font-semibold text-white/90">{s.example}</span>}
         </span>
         {list.length > 1 && (
           <div role="group" aria-label={s.tabs} className="flex flex-none rounded-full bg-white/10 p-[3px]">
@@ -82,18 +82,19 @@ function Goal({ bonus, p, now, href }: { bonus: Bonus; p: BonusPackage; now: num
   const prize = nextPrize(p);
   const all = done === total;
   const steps = p.steps.slice(0, 5);
+  const n = stepsLeft(p);
   return (
     <ActionLink href={href} className="glass flex h-full flex-col gap-3 rounded-[24px] p-3.5 transition active:scale-[0.98]">
       <span className="flex items-center gap-3.5">
         <BonusRing done={done} total={total} size={62} label={fmt(s.ring, { done, total })} of={fmt(s.card.of, { n: total })} />
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span className="flex items-baseline justify-between gap-2">
-            <b className="truncate text-[17px] leading-tight font-semibold">{p.name || (p.kind === "start" ? s.widget.start : s.kind[p.kind])}</b>
+            <b className="truncate text-[17px] leading-tight font-semibold">{all ? s.completed : n === 1 ? s.togo.one : fmt(s.togo.some, { n })}</b>
             <span className="flex-none text-[12px] text-white/80">{leftText(p, now, t)}</span>
           </span>
           <span className="flex items-center gap-1.5 text-[13px] text-white/90">
             <IconGift size={15} className="flex-none text-sg-signal-soft" />
-            <span className="truncate">{all ? s.completed : prize || (bonus.joined ? s.lead : s.card.joinPlain)}</span>
+            <span className="truncate">{prize || (bonus.joined ? s.lead : s.card.joinPlain)}</span>
           </span>
         </span>
       </span>
@@ -106,6 +107,7 @@ function Goal({ bonus, p, now, href }: { bonus: Bonus; p: BonusPackage; now: num
                 <Icon size={17} strokeWidth={step.status === "done" ? 3 : 2} />
               </span>
               <span className="w-full truncate text-center text-[11px] text-white/85">{s.step[step.type]}</span>
+              {step.need > 1 && <span className="-mt-0.5 text-[11px] font-semibold tabular">{fmt(s.count, { done: step.done, need: step.need })}</span>}
             </span>
           );
         })}

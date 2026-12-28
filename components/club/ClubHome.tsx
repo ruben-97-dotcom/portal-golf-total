@@ -14,8 +14,8 @@ import { ReminderPopup } from "./ReminderPopup";
  * Klubbforsiden på én skjerm (390 × 844 scroller ikke): flyfotoet bak alt, toppen (klubb, banestatus, vær,
  * ballflukt og SafeGolf), to bildefliser og Book-karusellen. Bunnmenyen svever over (ClubShell); innholdet slutter
  * over den hevede SafeGolf-knappen. På lave skjermer kan siden scrolle i stedet for å kuttes. Klubber med påminnelse
- * (Haugaland: registrer deg i proshopen) viser den først som en boks man krysser ut (ReminderPopup). Klubbonus har et eget kort over flisene, for medlemmer der klubben har det på. Hos testkundene ligger
- * klubbmålene i stedet under Book, og der scroller siden litt.
+ * (Haugaland: registrer deg i proshopen) viser den først som en boks man krysser ut (ReminderPopup). Bonusene har et eget kort over flisene, for medlemmer der klubben har det på. Hos testkundene ligger
+ * bonusene i stedet under Book, og der scroller siden litt.
  */
 export function ClubHome() {
   const club = useClub();

@@ -1,5 +1,5 @@
 /**
- * Klubbonus: velkomstbonus, månedsbonus og sesongbonus hos klubber som er koblet til portalen. Det skal føles som en bonus for å bruke
+ * Bonusene i klubben (portalen kaller det Klubbonus, medlemmene ser bare navnet på hver bonus): startbonus, månedsbonus og sesongbonus hos klubber som er koblet til portalen. Det skal føles som en bonus for å bruke
  * klubben, aldri som noe man må. Serveren teller og deler ut premiene (supabase/syntriq/clubkey-maal-2026-12-26.sql); her tolkes bare svaret.
  *
  * SafeGolf: ingenting her kjenner posisjoner, og det skal det aldri gjøre (goalsPrivacy.test.ts).
@@ -129,6 +129,12 @@ export function nextPrize(p: BonusPackage): string {
   const { done } = progress(p);
   if (p.partial && done < p.partial.need) return p.partial.prize;
   return p.prize || p.steps.find((s) => s.prize && s.status !== "done")?.prize || p.partial?.prize || p.steps.find((s) => s.prize)?.prize || "";
+}
+
+/** Hvor mye som gjenstår til den premien `nextPrize` viser. 0 når alt er gjort. */
+export function stepsLeft(p: BonusPackage): number {
+  const { done, total } = progress(p);
+  return p.partial && done < p.partial.need ? p.partial.need - done : total - done;
 }
 
 const ORDER: readonly BonusKind[] = ["start", "month", "season"];

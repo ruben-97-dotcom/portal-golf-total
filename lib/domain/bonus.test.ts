@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { golfTest } from "@/config/clubs/golfTest";
 import { nb } from "@/lib/i18n/nb";
-import { checkInCode, checkInLink, daysLeft, featured, finishedIds, homeBonuses, kindsIn, nextPrize, parseBonus, parseCheckIn, parseCheckInScreen, parseQuiz, parseQuizResult, progress, readCheckIn, stepAction, type BonusStep } from "./bonus";
+import { checkInCode, checkInLink, daysLeft, featured, finishedIds, homeBonuses, kindsIn, nextPrize, parseBonus, parseCheckIn, parseCheckInScreen, parseQuiz, parseQuizResult, progress, readCheckIn, stepAction, stepsLeft, type BonusStep } from "./bonus";
 
 const maal = (o: object = {}) => ({ id: "m1", navn: "Simulator 2 ganger", beskrivelse: "", type: "simulator", antall: 2, telles: "ganger", quiz: null, premie: null, gjort: 1, status: "i_gang", ...o });
 const pakke = (o: object = {}) => ({ id: "p1", type: "maaned", navn: "Januar", beskrivelse: "", merke: "", fra: "2027-01-01", til: "2027-01-31", delkrav: 1, delpremie: "1 bøtte", hovedpremie: "1 time simulator", maal: [maal(), maal({ id: "m2", type: "innsjekk", status: "fullfort", gjort: 2 })], ...o });
@@ -31,6 +31,11 @@ describe("det som vises", () => {
     expect(nextPrize(b.packages[0]!)).toBe("1 time simulator");
     expect(nextPrize(bonus({ pakker: [pakke({ delkrav: 2 })] }).packages[0]!)).toBe("1 bøtte");
     expect(nextPrize(bonus({ pakker: [pakke({ delkrav: null, delpremie: null, hovedpremie: null, maal: [maal({ premie: "Caps" })] })] }).packages[0]!)).toBe("Caps");
+  });
+  it("hvor mye som gjenstår, til samme premie som vises", () => {
+    expect(stepsLeft(b.packages[0]!)).toBe(1);
+    expect(stepsLeft(bonus({ pakker: [pakke({ delkrav: 1, maal: [maal(), maal({ id: "m2" }), maal({ id: "m3" })] })] }).packages[0]!)).toBe(1);
+    expect(stepsLeft(bonus({ pakker: [pakke({ maal: [maal({ status: "fullfort", gjort: 2 })] })] }).packages[0]!)).toBe(0);
   });
   it("forsiden: start, måned og sesong i den rekkefølgen, og den som ikke er ferdig først", () => {
     const ferdig = [maal({ status: "fullfort", gjort: 2 })];

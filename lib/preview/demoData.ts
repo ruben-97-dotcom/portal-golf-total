@@ -384,9 +384,9 @@ export function getDemoBookingExtras(id: string): { name: string; qty: number; s
   return demoBookingExtras.get(id) ?? [];
 }
 
-/* ------------------------------------------------------------------------------------- klubbmål */
+/* ------------------------------------------------------------------------------------- bonus */
 
-/** Klubbmålene på forsiden hos testkundene, til klubben har lagt inn sine egne. Merkes med «Eksempel». */
+/** Bonusene på forsiden hos testkundene, til klubben har lagt inn sine egne. Merkes med «Eksempel». */
 export function demoBonus(now: EpochMs): Bonus {
   const day = new Date(now);
   const iso = (y: number, m: number, d: number) => new Date(Date.UTC(y, m, d)).toISOString().slice(0, 10);
