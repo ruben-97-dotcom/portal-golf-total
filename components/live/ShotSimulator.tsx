@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { SKY_ICON, Slider, useDrag } from "@/components/game/parts";
+import { swingClub } from "@/components/game/swing-data";
 import { useCover } from "@/components/game/useCover";
 import { useCourseScene, type World } from "@/components/game/useCourseScene";
 import { useClub } from "@/components/club/ClubContext";
@@ -152,7 +153,7 @@ function Play({ course, scene, id, hole, pin: real, clubs, own, conditions, onCl
     scene.setBall(ball);
     scene.setAim({ path: expected.shot.path, zone: expected.zone });
     scene.setFigure(readSavedFigure());
-    scene.setGolfer({ at: ball, dir: aim.dir, putt: false, wood: /^(D|3W|5W)$/.test(aim.club) });
+    scene.setGolfer({ at: ball, dir: aim.dir, putt: false, club: swingClub(aim.club) });
     const { landing, rest } = expected.shot;
     if (above) scene.setView({ kind: "above", from: ball, to: distance(ball, rest) > distance(ball, pin) ? rest : pin, show: [landing, rest, ...aroundPin(pin)] });
     else scene.setView({ kind: "player", from: ball, dir: aim.dir, putt: false, high: true, show: [landing, rest, pin] });

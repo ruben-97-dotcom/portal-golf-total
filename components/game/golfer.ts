@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { GOLFER } from "./palette";
 import type { Moment } from "./rig";
-import { TEMPO } from "./swing-data";
+import { TEMPO, type SwingClub } from "./swing-data";
 
 /** Putten er roligere, men ballen treffes like lenge etter start. */
 const PUTT_BACK = 0.68;
@@ -68,7 +68,7 @@ export class Golfer {
   /** Høydene under føttene, regnet fra ballen. */
   private feet: [number, number] = [0, 0];
   private hit: (() => void) | null = null;
-  private moment: Moment = { part: "address", k: 0, size: 1, waggle: 0, breath: 0, putt: false, wood: false, ground: () => 0 };
+  private moment: Moment = { part: "address", k: 0, size: 1, waggle: 0, breath: 0, putt: false, club: "short", ground: () => 0 };
   /** Feilen som vises på treningssiden: hvor mye kroppen løfter og flytter seg, i meter. */
   private lift = 0;
   private sway = 0;
@@ -106,10 +106,10 @@ export class Golfer {
   }
 
   /** Stiller opp ved ballen. `ground` gir høyden på bakken i forhold til ballen. */
-  address(o: { putt: boolean; wood: boolean; ground: (x: number, z: number) => number }) {
+  address(o: { putt: boolean; club: SwingClub; ground: (x: number, z: number) => number }) {
     this.putt = o.putt;
-    this.wood = o.wood;
-    Object.assign(this.moment, { putt: o.putt, wood: o.wood, ground: o.ground });
+    this.wood = o.club === "driver" || o.club === "wood";
+    Object.assign(this.moment, { putt: o.putt, club: o.club, ground: o.ground });
     const x = this.stand().hip.x + 0.02;
     this.feet = [clamp(o.ground(x, -0.2), -0.4, 0.4), clamp(o.ground(x, 0.2), -0.4, 0.4)];
     this.shade.position.set(x - 0.05, (this.feet[0] + this.feet[1]) / 2 + 0.03, -0.12);

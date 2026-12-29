@@ -9,6 +9,7 @@ import type { GridLine } from "@/lib/domain/course/green";
 import type { FigureId } from "@/lib/domain/course/figure";
 import { Avatar } from "./avatar";
 import { Golfer } from "./golfer";
+import type { SwingClub } from "./swing-data";
 import { liftFor } from "@/lib/domain/course/frame";
 import { BURST, PAINT, SKY, TEE_PAINT } from "./palette";
 import { BEAD_F, BEAD_V, FALL_F, FALL_V, FAR_F, FAR_V, GRID_F, GRID_V, SKY_F, SKY_V, TERRAIN_F, TERRAIN_V, TREE_F, TREE_V, WATER_F } from "./shaders";
@@ -656,7 +657,7 @@ export class CourseScene {
   }
 
   /** Spilleren stiller opp ved ballen, med målet i retningen `dir`. null tar spilleren bort. */
-  setGolfer(o: { at: Point; dir: number; putt: boolean; wood: boolean } | null) {
+  setGolfer(o: { at: Point; dir: number; putt: boolean; club: SwingClub } | null) {
     const g = this.golfer.group;
     g.visible = this.shadow.visible = Boolean(o);
     if (!o) return;
@@ -665,7 +666,7 @@ export class CourseScene {
     g.rotation.y = -o.dir;
     this.layShadow(o.at);
     const [s, c] = [Math.sin(o.dir), Math.cos(o.dir)];
-    this.golfer.address({ putt: o.putt, wood: o.wood, ground: (x, z) => this.course.heightAt(o.at[0] + x * c - z * s, o.at[1] + x * s + z * c) - y });
+    this.golfer.address({ putt: o.putt, club: o.club, ground: (x, z) => this.course.heightAt(o.at[0] + x * c - z * s, o.at[1] + x * s + z * c) - y });
   }
 
   /** Legger skyggefeltet på bakken rundt ballen, og retter sola mot spilleren. */

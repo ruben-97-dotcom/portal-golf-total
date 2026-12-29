@@ -5,6 +5,7 @@ import type { FigureId } from "@/lib/domain/course/figure";
 import type { Body, Joints } from "./golfer";
 import { CLUB, FIGURE } from "./palette";
 import { BONES, Rig, type Moment } from "./rig";
+import type { SwingClub } from "./swing-data";
 
 const v3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 
@@ -18,8 +19,8 @@ export class Avatar implements Body {
   private rig: Rig | null = null;
   private readonly bones = new Map<string, THREE.Object3D>();
   private readonly clubs = new THREE.Group();
-  private readonly heads: Record<"iron" | "wood" | "putter", THREE.Object3D>;
-  private readonly shafts: Record<"iron" | "wood" | "putter", THREE.Object3D>;
+  private readonly heads: Record<Head, THREE.Object3D>;
+  private readonly shafts: Record<Shaft, THREE.Object3D>;
   private last: Moment | null = null;
   private gone = false;
 
@@ -46,7 +47,7 @@ export class Avatar implements Body {
       o.frustumCulled = false;
       o.castShadow = o.receiveShadow = true;
     });
-    this.rig = new Rig(new Map([...this.bones].map(([n, b]) => [n, b.getWorldPosition(v3(0, 0, 0))])));
+    this.rig = new Rig(new Map([...this.bones].map(([n, b]) => [n, b.getWorldPosition(v3(0, 0, 0))])), id === "woman" ? "woman" : "man");
     this.group.add(scene, this.clubs);
     this.group.visible = true;
     if (this.last) this.move(this.last);
@@ -63,12 +64,13 @@ export class Avatar implements Body {
     for (const [n, b] of this.bones) this.rig.local(n, b.quaternion);
     this.bones.get("Pelvis")!.position.copy(this.rig.root);
     const { tip, turn, along } = this.rig.club;
-    const kind = m.putt ? "putter" : m.wood ? "wood" : "iron";
-    for (const k of ["iron", "wood", "putter"] as const) this.heads[k].visible = this.shafts[k].visible = k === kind;
-    this.heads[kind].position.copy(tip);
-    this.heads[kind].quaternion.copy(turn);
-    this.shafts[kind].position.copy(tip);
-    this.shafts[kind].quaternion.setFromUnitVectors(v3(0, -1, 0), along);
+    const club = m.putt ? "putter" : m.club;
+    for (const [k, o] of Object.entries(this.heads)) o.visible = k === HEAD[club];
+    for (const [k, o] of Object.entries(this.shafts)) o.visible = k === club;
+    this.heads[HEAD[club]].position.copy(tip);
+    this.heads[HEAD[club]].quaternion.copy(turn);
+    this.shafts[club].position.copy(tip);
+    this.shafts[club].quaternion.setFromUnitVectors(v3(0, -1, 0), along);
   }
 
   dispose() {
@@ -93,8 +95,12 @@ function free(root: THREE.Object3D) {
 
 /* --------------------------------------------------------------- køllene */
 
+type Head = "driver" | "wood" | "iron" | "putter";
+type Shaft = SwingClub | "putter";
+const HEAD: Record<Shaft, Head> = { driver: "driver", wood: "wood", long: "iron", short: "iron", wedge: "iron", putter: "putter" };
+
 /** Køllehodene står slik de gjør ved ballen: tåa mot +x, slagflaten mot -z, skaftet i origo. Skaftene peker rett opp. */
-function buildClubs(color: number): [Record<"iron" | "wood" | "putter", THREE.Object3D>, Record<"iron" | "wood" | "putter", THREE.Object3D>] {
+function buildClubs(color: number): [Record<Head, THREE.Object3D>, Record<Shaft, THREE.Object3D>] {
   const mat = (c: number, emissive = 0) => new THREE.MeshLambertMaterial({ color: c, emissive });
   const steel = mat(CLUB.steel, CLUB.shine);
   const dark = mat(CLUB.crown);
@@ -149,8 +155,11 @@ function buildClubs(color: number): [Record<"iron" | "wood" | "putter", THREE.Ob
     const grip = mesh(new THREE.CylinderGeometry(0.0135, 0.0105, 0.27, 12).translate(0, length - 0.13, 0), dark);
     return group(s, neck, grip);
   };
+  const driver = group(wood, face, stripe);
+  const small = driver.clone();
+  small.scale.set(0.8, 0.78, 0.8);
   return [
-    { iron: group(blade), wood: group(wood, face, stripe), putter: group(bar, wing, line) },
-    { iron: shaft(0.94, 0), wood: shaft(1.1, 1), putter: shaft(0.86, 0) },
+    { driver, wood: small, iron: group(blade), putter: group(bar, wing, line) },
+    { driver: shaft(1.12, 1), wood: shaft(1.06, 1), long: shaft(0.97, 0), short: shaft(0.93, 0), wedge: shaft(0.89, 0), putter: shaft(0.86, 0) },
   ];
 }

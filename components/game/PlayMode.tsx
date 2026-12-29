@@ -14,6 +14,7 @@ import type { RoundSettings } from "./GamePage";
 import { HoleMap } from "./HoleMap";
 import { HolePicker, PANEL, RoundButton, ScoreCard, Sheet, SKY_ICON, Slider, ToolButton, useDrag, useToPar } from "./parts";
 import type { CourseScene } from "./scene";
+import { swingClub } from "./swing-data";
 import { useCover } from "./useCover";
 
 interface Aim {
@@ -132,7 +133,7 @@ export function PlayMode({ course, scene, id, hole, settings, clubs, conditions,
     if (busy) return;
     scene.setBall(state.done ? null : ball);
     scene.setAim(state.done || view === "hole" ? null : { path: expected.path, zone: expected.zone, flat: putting });
-    scene.setGolfer(state.done ? null : { at: ball, dir: aim.dir, putt: putting, wood: /^(D|3W|5W)$/.test(aim.club) });
+    scene.setGolfer(state.done ? null : { at: ball, dir: aim.dir, putt: putting, club: aim.club === "putter" ? "short" : swingClub(aim.club) });
     if (view === "hole") scene.setView({ kind: "hole", line: [state.tee, ...hole.line.slice(1)] });
     else if (view === "above") scene.setView({ kind: "above", from: ball, to: !near && expected.shot && distance(ball, expected.shot.rest) > left ? expected.shot.rest : pin, low: near, show: near ? [pin] : [...aroundPin(pin), ...(expected.shot ? [expected.shot.landing, expected.shot.rest] : [])] });
     else scene.setView({ kind: "player", from: ball, dir: aim.dir, putt: putting, show: [pin] });
