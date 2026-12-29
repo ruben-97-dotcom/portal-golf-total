@@ -1,5 +1,5 @@
 /**
- * Betaling i Clubkey med Stripe Connect. Ren logikk over fetch, uten Deno, så den testes i Vitest (core.test.ts).
+ * Betaling i Clubkey-appen og på klubbenes nettsider, med Stripe Connect. Ren logikk over fetch, uten Deno, så den testes i Vitest (core.test.ts).
  *
  * Klubben har sin egen Stripe-konto, og betalingen skjer rett på den (Stripe-Account). Reglene, beløpet og hvem som får
  * betale hva står i databasen (supabase/syntriq/clubkey-betaling-2026-12-22.sql). Stripe er alltid fasit for om noe er
@@ -34,6 +34,8 @@ interface Payment {
   opprettet: number;
   tittel: string;
   klubb: string;
+  /** Merkelappene på betalingen hos Stripe: ordrenummer, salgstype, klubb, kanal og mva. Aldri noe om kunden. */
+  merke?: Record<string, string>;
 }
 type Rejected = { ok: false; error: string };
 
@@ -68,6 +70,7 @@ type Embed = { hemmelighet: string; nokkel: string; konto: string };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const CORS = { "access-control-allow-origin": "*", "access-control-allow-headers": "content-type, apikey", "access-control-allow-methods": "POST, OPTIONS" };
 const json = (status: number, body: object) => new Response(JSON.stringify(body), { status, headers: { ...CORS, "content-type": "application/json", "cache-control": "no-store" } });
+const betalingId = (o: Record<string, unknown>) => text((o.metadata as Record<string, unknown> | undefined)?.betaling_id);
 const text = (v: unknown) => (typeof v === "string" ? v : "");
 const sha256 = async (s: string) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)))].map((b) => b.toString(16).padStart(2, "0")).join("");
 
@@ -102,13 +105,17 @@ async function accountReady(d: Deps, konto: string): Promise<boolean> {
   return a.configuration?.merchant?.capabilities?.card_payments?.status === "active";
 }
 
+/** Merkelapper som skjemafelt. Tomme verdier ville slettet dem hos Stripe, så de hoppes over. */
+const tags = (prefix: string, merke: Record<string, string> = {}) =>
+  Object.fromEntries(Object.entries(merke).flatMap(([k, v]) => (v ? [[`${prefix}[${k}]`, String(v).slice(0, 500)]] : [])));
+
 async function get(d: Deps, id: string): Promise<Payment | null> {
   return (await d.db("clubkey_betaling_hent", { p_id: id })) as Payment | null;
 }
 
 async function refund(d: Deps, p: Payment, ref: string): Promise<"refunderes" | "refundert"> {
   try {
-    await stripe(d, p.konto, "refunds", { payment_intent: ref, ...(p.gebyr_ore > 0 ? { refund_application_fee: "true" } : {}) }, `clubkey-refusjon-${p.betaling_id}`);
+    await stripe(d, p.konto, "refunds", { payment_intent: ref, ...tags("metadata", p.merke), ...(p.gebyr_ore > 0 ? { refund_application_fee: "true" } : {}) }, `clubkey-refusjon-${p.betaling_id}`);
   } catch (e) {
     if (!(e instanceof StripeError && e.code === "charge_already_refunded")) {
       // Blir stående som «refunderes», og prøves på nytt neste gang noen spør om status.
@@ -116,7 +123,8 @@ async function refund(d: Deps, p: Payment, ref: string): Promise<"refunderes" | 
       return "refunderes";
     }
   }
-  await d.db("clubkey_betaling_refundert", { p_konto: p.konto, p_betalingsref: ref });
+  // Uten beløp betaler Stripe tilbake alt som er igjen.
+  await d.db("clubkey_refusjon_fra_stripe", { p_konto: p.konto, p_betalingsref: ref, p_totalt_ore: p.belop_ore, p_gebyr_ore: null });
   return "refundert";
 }
 
@@ -132,10 +140,10 @@ async function refundPackage(d: Deps, p: Payment, ref: string): Promise<Payment[
     const list = await stripe(d, p.konto, `refunds?payment_intent=${encodeURIComponent(ref)}&limit=100`);
     // Vet vi ikke sikkert, betaler vi heller ikke.
     if (!Array.isArray(list.data) || list.has_more === true) throw new Error("ufullstendig liste over refusjoner");
-    const ours = rows(list).filter((r) => (r.metadata as Record<string, unknown> | undefined)?.betaling_id === p.betaling_id);
+    const ours = rows(list).filter((r) => betalingId(r) === p.betaling_id);
     const failed = ours.filter((r) => r.status === "failed" || r.status === "canceled").length;
     if (failed === ours.length) {
-      const form = { payment_intent: ref, amount: String(p.refunder_ore), "metadata[betaling_id]": p.betaling_id, ...(p.gebyr_ore > 0 ? { refund_application_fee: "true" } : {}) };
+      const form = { payment_intent: ref, amount: String(p.refunder_ore), ...tags("metadata", p.merke), "metadata[betaling_id]": p.betaling_id, ...(p.gebyr_ore > 0 ? { refund_application_fee: "true" } : {}) };
       await stripe(d, p.konto, "refunds", form, `clubkey-pakkerefusjon-${p.betaling_id}-${failed}`).catch((e: unknown) => {
         if (!(e instanceof StripeError && e.code === "charge_already_refunded")) throw e;
       });
@@ -151,10 +159,11 @@ async function refundPackage(d: Deps, p: Payment, ref: string): Promise<Payment[
   }
 }
 
-async function retryPackageRefunds(d: Deps): Promise<void> {
+/** Alt som venter på at pengene skal gå tilbake, også det Stripe sa nei til sist (f.eks. for lite på klubbens konto). */
+async function retryRefunds(d: Deps): Promise<void> {
   for (const id of (await d.db("clubkey_pakke_refusjon_venter", { p_live: /^(sk|rk)_live_/.test(d.key) })) as string[]) {
     const p = await get(d, id);
-    if (p?.status === "refunderes" && p.refunder_ore && p.betalingsref) await refundPackage(d, p, p.betalingsref);
+    if (p?.status === "refunderes") await settle(d, p);
   }
 }
 
@@ -166,12 +175,15 @@ async function returnFee(d: Deps, fee: string): Promise<void> {
 
 /** Hva Stripe selv tok for betalingene, til regnskapet. Vårt eget gebyr er ikke med. Feiler én, prøves den igjen senere. */
 async function collectFees(d: Deps): Promise<void> {
-  const missing = (await d.db("clubkey_gebyr_mangler", { p_live: /^(sk|rk)_live_/.test(d.key) })) as { id: string; konto: string; betalingsref: string }[];
+  const missing = (await d.db("clubkey_gebyr_mangler", { p_live: /^(sk|rk)_live_/.test(d.key) })) as { id: string; konto: string; betalingsref: string; merke?: Record<string, string> }[];
   for (const m of missing) {
     try {
       const pi = await stripe(d, m.konto, `payment_intents/${encodeURIComponent(m.betalingsref)}?expand[]=latest_charge.balance_transaction`);
       const bt = (pi.latest_charge as { balance_transaction?: { currency?: string; fee_details?: { type: string; amount: number }[] } | null } | null)?.balance_transaction;
       if (!bt?.fee_details || bt.currency !== "nok") continue;
+      // Månedene i et abonnement lages av Stripe, uten merkelapper. De får sine her. Gebyret føres sist, så en feil prøves igjen.
+      if (m.merke && !(pi.metadata as Record<string, unknown> | undefined)?.ordrenummer)
+        await stripe(d, m.konto, `payment_intents/${encodeURIComponent(m.betalingsref)}`, { ...tags("metadata", m.merke), "metadata[betaling_id]": m.id });
       await d.db("clubkey_stripe_gebyr", { p_id: m.id, p_ore: bt.fee_details.reduce((sum, f) => sum + (f.type === "application_fee" ? 0 : f.amount), 0) });
     } catch (e) {
       console.error("[clubkey-betaling] stripe-gebyr", m.id, (e as Error).message);
@@ -272,6 +284,7 @@ async function subscribe(d: Deps, body: Record<string, unknown>, ip: string): Pr
       client_reference_id: a.abo_id,
       "metadata[abo_id]": a.abo_id,
       "subscription_data[metadata][abo_id]": a.abo_id,
+      ...tags("subscription_data[metadata]", { klubb: a.klubb, kanal: "app", salgstype: "aitrener" }),
       ...(a.gebyr_prosent > 0 ? { "subscription_data[application_fee_percent]": String(a.gebyr_prosent) } : {}),
       "line_items[0][quantity]": "1",
       "line_items[0][price_data][currency]": "nok",
@@ -300,8 +313,30 @@ export function returnUrl(raw: string, origins: string[]): URL | null {
   }
 }
 
-async function start(d: Deps, body: Record<string, unknown>, retry = true): Promise<Response> {
-  const back = returnUrl(text(body.retur), d.origins);
+/** Siden på klubbens nettside der betalingen ble laget. */
+const BACK = "clubkey_betaling";
+const CANCELLED = "clubkey_avbrutt";
+/** Prøvesiden vår, for klubber uten egen nettside. */
+const TRY = "/prove-nettside";
+
+/** Bare domenet klubben er registrert med hos oss (tenants.domain), med eller uten www. Resten av adressen er som kunden hadde den. */
+export function siteUrl(raw: string, domain: string | null, origins: string[]): URL | null {
+  try {
+    const u = new URL(raw);
+    const own = (domain ?? "").trim().toLowerCase().replace(/^https?:\/\//, "").replace(/\/.*$/, "").replace(/^www\./, "");
+    const club = own.includes(".") && u.protocol === "https:" && !u.port && (u.hostname === own || u.hostname === `www.${own}`);
+    if (raw.length > 1500 || u.username || u.password || !(club || (origins.includes(u.origin) && u.pathname === TRY))) return null;
+    u.searchParams.delete(BACK);
+    u.searchParams.delete(CANCELLED);
+    return u;
+  } catch {
+    return null;
+  }
+}
+
+/** `site`: betalingen kommer fra klubbens nettside, og kunden skal tilbake dit. */
+async function start(d: Deps, body: Record<string, unknown>, site: URL | null = null, retry = true): Promise<Response> {
+  const back = site ? new URL(site) : returnUrl(text(body.retur), d.origins);
   if (!back) return json(400, { ok: false, error: "Ugyldig returadresse" });
   const p = (await d.db("clubkey_betaling_start", {
     p_slug: text(body.slug),
@@ -313,15 +348,15 @@ async function start(d: Deps, body: Record<string, unknown>, retry = true): Prom
 
   if (!p.ny) {
     const { status, ...way } = await settle(d, p);
-    if (status === "avbrutt" && retry) return start(d, body, false);
+    if (status === "avbrutt" && retry) return start(d, body, site, false);
     return json(200, { ok: true, status, ...way, betaling_id: p.betaling_id });
   }
-  back.search = "";
-  back.searchParams.set("id", p.betaling_id);
+  if (!site) back.search = "";
+  back.searchParams.set(site ? BACK : "id", p.betaling_id);
   const cancel = new URL(back);
-  cancel.searchParams.set("avbrutt", "1");
+  cancel.searchParams.set(site ? CANCELLED : "avbrutt", "1");
   // Inne i appen (butikken i SafeGolf). Betalingsmåter som må ut av siden, f.eks. Vipps, sender kunden tilbake til samme adresse.
-  const inside = body.innebygd === true && canEmbed(d);
+  const inside = !site && body.innebygd === true && canEmbed(d);
   // Ingen payment_method_types: klubben velger kort, Vipps, Apple Pay osv. i sitt eget Stripe-dashbord.
   const s = await stripe(
     d,
@@ -336,8 +371,11 @@ async function start(d: Deps, body: Record<string, unknown>, retry = true): Prom
       // Stripe krever minst 30 minutter.
       expires_at: String(p.opprettet + 35 * 60),
       client_reference_id: p.betaling_id,
+      ...tags("metadata", p.merke),
       "metadata[betaling_id]": p.betaling_id,
+      ...tags("payment_intent_data[metadata]", p.merke),
       "payment_intent_data[metadata][betaling_id]": p.betaling_id,
+      ...(p.merke?.ordrenummer ? { "payment_intent_data[description]": `Ordre ${p.merke.ordrenummer}: ${p.tittel}`.slice(0, 200) } : {}),
       // Stripe trekker gebyret fra klubbens beløp. Kunden betaler det samme.
       ...(p.gebyr_ore > 0 ? { "payment_intent_data[application_fee_amount]": String(p.gebyr_ore) } : {}),
       "line_items[0][quantity]": "1",
@@ -367,26 +405,53 @@ export async function validSignature(payload: string, header: string, secret: st
   return false;
 }
 
+/** Penger tilbake, hele eller en del, av oss eller av klubben selv i Stripe. Databasen fører bare det som er nytt. */
+async function refunded(d: Deps, konto: string, charge: Record<string, unknown>): Promise<void> {
+  const fee = text(charge.application_fee);
+  const post = (gebyr: number | null) => d.db("clubkey_refusjon_fra_stripe", { p_konto: konto, p_betalingsref: charge.payment_intent, p_totalt_ore: Number(charge.amount_refunded) || 0, p_gebyr_ore: gebyr });
+  let result = await post(null);
+  if (!result && UUID.test(betalingId(charge))) {
+    // Betalt tilbake før vi rakk å føre betalingen.
+    const p = await get(d, betalingId(charge));
+    if (p?.status !== "venter" || p.konto !== konto) return;
+    await settle(d, p);
+    result = await post(null);
+  }
+  // null: ikke vår betaling. Klubben kan ha annet salg på kontoen sin. Feiler gebyret, sender Stripe meldingen på nytt.
+  if (!result || !fee) return;
+  if (result === "hele") await returnFee(d, fee);
+  else await post(await feeReturned(d, fee));
+}
+
+/** Kunden har klaget til banken. Klagen leses på nytt fra Stripe, for meldingene kan komme i feil rekkefølge. */
+async function dispute(d: Deps, konto: string, id: string): Promise<void> {
+  const k = await stripe(d, konto, `disputes/${encodeURIComponent(id)}`);
+  if (k.currency !== "nok" || !text(k.payment_intent)) return;
+  const due = Number((k.evidence_details as { due_by?: number | null } | undefined)?.due_by) || 0;
+  const cost = Array.isArray(k.balance_transactions) ? (k.balance_transactions as { fee?: number }[]).reduce((sum, t) => sum + (Number(t.fee) || 0), 0) : 0;
+  const result = await d.db("clubkey_klage_fort", {
+    p_konto: konto, p_id: id, p_betalingsref: k.payment_intent, p_belop_ore: k.amount, p_grunn: text(k.reason), p_status: text(k.status),
+    p_frist: due > 0 ? iso(due) : null, p_opprettet: iso(k.created), p_gebyr_ore: Math.max(cost, 0),
+  });
+  if (result !== "tapt") return;
+  // Hele salget er tapt. Da skal klubben heller ikke betale gebyret vårt.
+  const fee = text((await stripe(d, konto, `charges/${encodeURIComponent(text(k.charge))}`)).application_fee);
+  if (fee) await returnFee(d, fee);
+}
+
 async function webhook(d: Deps, req: Request): Promise<Response> {
   const payload = await req.text();
   if (!(await validSignature(payload, req.headers.get("stripe-signature") ?? "", d.webhookSecret, d.now()))) return json(400, { ok: false });
   const event = JSON.parse(payload) as { type?: string; account?: string; data?: { object?: Record<string, unknown> } };
   const o = event.data?.object ?? {};
   if (event.type?.startsWith("checkout.session.")) {
-    const id = text((o.metadata as Record<string, unknown> | undefined)?.betaling_id);
+    const id = betalingId(o);
     const p = UUID.test(id) ? await get(d, id) : null;
     if (p) await settle(d, p);
-  } else if (event.type === "charge.refunded" && event.account && o.payment_intent) {
-    const fee = text(o.application_fee);
-    // En pakke kan betales tilbake delvis, av oss eller av klubben selv i Stripe. Databasen fører bare det som er nytt.
-    const sum = { p_konto: event.account, p_betalingsref: o.payment_intent, p_totalt_ore: Number(o.amount_refunded) || 0 };
-    const pack = sum.p_totalt_ore > 0 && UUID.test(text((o.metadata as Record<string, unknown> | undefined)?.betaling_id)) && (await d.db("clubkey_pakke_refundert", { ...sum, p_gebyr_ore: null })) === true;
-    if (pack && fee && o.refunded !== true) await d.db("clubkey_pakke_refundert", { ...sum, p_gebyr_ore: await feeReturned(d, fee) });
-    if (o.refunded !== true) return json(200, { ok: true });
-    if (!pack) await d.db("clubkey_betaling_refundert", { p_konto: event.account, p_betalingsref: o.payment_intent });
-    // Bare gebyr på våre egne betalinger. Feiler det, svarer vi med feil, og Stripe sender meldingen på nytt.
-    const ours = UUID.test(text((o.metadata as Record<string, unknown> | undefined)?.betaling_id)) || (fee !== "" && (await d.db("clubkey_ai_er_maaned", { p_konto: event.account, p_betalingsref: o.payment_intent })) === true);
-    if (fee && ours) await returnFee(d, fee);
+  } else if (event.type === "charge.refunded" && event.account && text(o.payment_intent)) {
+    await refunded(d, event.account, o);
+  } else if (event.type?.startsWith("charge.dispute.") && event.account && /^\w+$/.test(text(o.id))) {
+    await dispute(d, event.account, text(o.id));
   } else if (event.type === "account.updated" && /^acct_\w+$/.test(event.account ?? "")) {
     await d.db("clubkey_stripe_klar", { p_konto: event.account, p_klar: await accountReady(d, event.account!) });
   } else if (event.type === "account.application.deauthorized" && event.account) {
@@ -407,7 +472,7 @@ export async function handle(req: Request, d: Deps): Promise<Response> {
 
     if (body.action === "gebyrer") {
       // Pengene til medlemmene først. Feiler det, skal gebyrene hentes likevel.
-      await retryPackageRefunds(d).catch((e: unknown) => console.error("[clubkey-betaling] pakkerefusjoner", (e as Error).message));
+      await retryRefunds(d).catch((e: unknown) => console.error("[clubkey-betaling] refusjoner", (e as Error).message));
       await collectFees(d);
       return json(200, { ok: true });
     }
@@ -428,6 +493,16 @@ export async function handle(req: Request, d: Deps): Promise<Response> {
       if (!o.ok) return json(400, { ok: false, error: o.error });
       const res = await start(d, { ...body, bestilling: o.id, nokkel: o.nokkel });
       return json(res.status, { ...((await res.json()) as object), id: o.id, nokkel: o.nokkel });
+    }
+    if (body.action === "nettside") {
+      // Klubbens nettside sender bare hvilken påmelding det gjelder. Klubb, pris og hvor kunden kan sendes tilbake, kommer fra databasen.
+      const kurs = UUID.test(text(body.kurs));
+      if (!kurs && !UUID.test(text(body.paamelding))) return json(400, { ok: false, error: "Fant ikke påmeldingen" });
+      const o = (await d.db("clubkey_nettside_bestill", { p_slug: text(body.slug), p_type: kurs ? "kurs" : "paamelding", p_ref: kurs ? body.kurs : body.paamelding, p_ip: ipOf(req) })) as { ok: true; id: string; nokkel: string; domene: string | null } | Rejected;
+      if (!o.ok) return json(400, { ok: false, error: o.error });
+      const site = siteUrl(text(body.retur), o.domene, d.origins);
+      if (!site) return json(400, { ok: false, error: "Betalingen må startes fra klubbens egen nettside" });
+      return await start(d, { slug: body.slug, bestilling: o.id, nokkel: o.nokkel }, site);
     }
     if (body.action === "ai-abo") return await subscribe(d, body, ipOf(req));
     if (body.action === "ai-sjekk" || body.action === "ai-si-opp") {
@@ -492,7 +567,7 @@ export async function handle(req: Request, d: Deps): Promise<Response> {
     if (body.action === "status") {
       const p = UUID.test(text(body.betaling)) ? await get(d, text(body.betaling)) : null;
       if (!p) return json(404, { ok: false, error: "Fant ikke betalingen" });
-      return json(200, { ok: true, status: (await settle(d, p)).status, bestilling_id: p.bestilling_id });
+      return json(200, { ok: true, status: (await settle(d, p)).status, bestilling_id: p.bestilling_id, ordrenr: p.merke?.ordrenummer });
     }
     if (body.action === "avbestill") {
       if (!UUID.test(text(body.bestilling))) return json(400, { ok: false, error: "Fant ikke bookingen" });

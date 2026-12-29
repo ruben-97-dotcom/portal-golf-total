@@ -2,7 +2,7 @@ import { createHmac } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { handle, returnUrl, validSignature, type Deps } from "./core";
+import { handle, returnUrl, siteUrl, validSignature, type Deps } from "./core";
 
 const ID = "11111111-1111-4111-8111-111111111111";
 const BOOKING = "22222222-2222-4222-8222-222222222222";
@@ -19,7 +19,7 @@ beforeEach(() => {
   vi.spyOn(console, "error").mockImplementation(() => {});
   calls = [];
   rpc = [];
-  db = { clubkey_betaling_start: { ok: true, ny: true, ...payment, okt: null }, clubkey_betaling_hent: payment, clubkey_betaling_betalt: "betalt" };
+  db = { clubkey_betaling_start: { ok: true, ny: true, ...payment, okt: null }, clubkey_betaling_hent: payment, clubkey_betaling_betalt: "betalt", clubkey_refusjon_fra_stripe: "hele" };
   stripe = { "checkout/sessions": { body: { id: "cs_1", url: "https://checkout.stripe.com/x" } }, "checkout/sessions/cs_1": { body: { status: "open", payment_status: "unpaid", url: "https://checkout.stripe.com/x" } }, refunds: { body: { id: "re_1" } } };
   deps = {
     key: "sk_test_1",
@@ -104,7 +104,7 @@ describe("status og refusjon", () => {
     stripe.refunds = { status: 500, body: {} };
     const cancel = () => post({ action: "avbestill", slug: "golf-test", bestilling: BOOKING, nokkel: "n" });
     expect((await cancel()).body).toEqual({ ok: true, status: "refunderes" });
-    expect(rpc.some((c) => c.fn === "clubkey_betaling_refundert")).toBe(false);
+    expect(rpc.some((c) => c.fn === "clubkey_refusjon_fra_stripe")).toBe(false);
     stripe.refunds = { status: 400, body: { error: { code: "charge_already_refunded" } } };
     expect((await status()).body.status).toBe("refundert");
   });
@@ -136,9 +136,9 @@ describe("webhook", () => {
   });
 
   it("fører refusjoner klubben gjør selv, bundet til kontoen", async () => {
-    const e = { type: "charge.refunded", account: "acct_A", data: { object: { refunded: true, payment_intent: "pi_1" } } };
+    const e = { type: "charge.refunded", account: "acct_A", data: { object: { refunded: true, amount_refunded: 25000, payment_intent: "pi_1" } } };
     await post(e, "/webhook", { "stripe-signature": sign(JSON.stringify(e)) });
-    expect(rpc).toEqual([{ fn: "clubkey_betaling_refundert", args: { p_konto: "acct_A", p_betalingsref: "pi_1" } }]);
+    expect(rpc).toEqual([{ fn: "clubkey_refusjon_fra_stripe", args: { p_konto: "acct_A", p_betalingsref: "pi_1", p_totalt_ore: 25000, p_gebyr_ore: null } }]);
   });
 });
 
@@ -326,6 +326,7 @@ describe("gebyret til Syntriq", () => {
     await send(refunded({ metadata: { betaling_id: ID } }));
     expect(calls).toHaveLength(1);
     calls = [];
+    db.clubkey_refusjon_fra_stripe = null;
     await send(refunded({}));
     expect(calls).toEqual([]);
   });
@@ -470,7 +471,7 @@ describe("det ubrukte i en pakke", () => {
     expect((await status()).body.status).toBe("refundert");
     expect(Object.fromEntries(new URLSearchParams(posted()[0]!.init.body as string))).toEqual({ payment_intent: "pi_1", amount: "40000", "metadata[betaling_id]": ID, refund_application_fee: "true" });
     expect(rpc).toContainEqual({ fn: "clubkey_pakke_refundert", args: { p_konto: "acct_A", p_betalingsref: "pi_1", p_totalt_ore: 40000, p_gebyr_ore: 400 } });
-    expect(rpc.some((c) => c.fn === "clubkey_betaling_refundert")).toBe(false);
+    expect(rpc.some((c) => c.fn === "clubkey_refusjon_fra_stripe")).toBe(false);
   });
   it("er den alt gjort, betales den aldri en gang til, uansett hvor lenge siden det er", async () => {
     stripe[LIST] = { body: { data: [{ status: "succeeded", metadata: { betaling_id: ID } }], has_more: false } };
@@ -504,18 +505,127 @@ describe("det ubrukte i en pakke", () => {
     expect(posted()).toHaveLength(1);
     expect(rpc).toContainEqual({ fn: "clubkey_pakke_refusjon_venter", args: { p_live: false } });
   });
-  it("delvis refusjon gjort i Stripe føres på pakken, men aldri på noe annet", async () => {
+  it("delvis refusjon gjort i Stripe føres, med det klubben har fått igjen av gebyret", async () => {
+    db.clubkey_refusjon_fra_stripe = "del";
     await send(total(10000));
-    expect(rpc.map((c) => [c.fn, c.args.p_totalt_ore, c.args.p_gebyr_ore])).toEqual([["clubkey_pakke_refundert", 10000, null], ["clubkey_pakke_refundert", 10000, 400]]);
-    [db.clubkey_pakke_refundert, rpc, calls] = [false, [], []];
-    await send(total(10000));
-    expect(rpc.map((c) => c.fn)).toEqual(["clubkey_pakke_refundert"]);
-    expect(calls).toEqual([]);
+    expect(rpc.map((c) => [c.fn, c.args.p_totalt_ore, c.args.p_gebyr_ore])).toEqual([["clubkey_refusjon_fra_stripe", 10000, null], ["clubkey_refusjon_fra_stripe", 10000, 400]]);
+    expect(posted()).toEqual([]);
   });
   it("hele pakken tilbake i Stripe: også hele gebyret", async () => {
     stripe[`${FEE}/refunds`] = { body: {} };
     await send(total(99000, true));
-    expect(rpc.map((c) => c.fn)).toEqual(["clubkey_pakke_refundert"]);
+    expect(rpc.map((c) => c.fn)).toEqual(["clubkey_refusjon_fra_stripe"]);
     expect(posted().map((c) => c.url.split("/v1/")[1])).toEqual([`${FEE}/refunds`]);
+  });
+  it("betalt tilbake før betalingen var ført: betalingen føres først", async () => {
+    db.clubkey_betaling_hent = payment;
+    stripe["checkout/sessions/cs_1"] = { body: paid };
+    db.clubkey_refusjon_fra_stripe = null;
+    await send(total(25000, true));
+    expect(rpc.map((c) => c.fn)).toEqual(["clubkey_refusjon_fra_stripe", "clubkey_betaling_hent", "clubkey_betaling_betalt", "clubkey_refusjon_fra_stripe"]);
+  });
+});
+
+describe("betaling fra klubbens nettside", () => {
+  const HER = "https://www.golfklubben.no/turneringer?uke=20#pamelding";
+  const buy = { action: "nettside", slug: "golf-test", paamelding: BOOKING, retur: HER };
+  const merke = { ordrenummer: "1002", klubb: "Golf Test", klubb_id: "golf-test", kanal: "nettside", salgstype: "turnering", mva: "25 %: 50,00 kr", mva_ore: "5000" };
+  const form = () => Object.fromEntries(new URLSearchParams(calls[0]!.init.body as string));
+  beforeEach(() => {
+    db.clubkey_nettside_bestill = { ok: true, id: BOOKING, nokkel: "hemmelig", domene: "golfklubben.no" };
+    db.clubkey_betaling_start = { ok: true, ny: true, ...payment, okt: null, merke };
+  });
+
+  it("betales på klubbens konto med prisen fra databasen, og kunden kommer tilbake til siden de var på", async () => {
+    const r = await post({ ...buy, belop_ore: 1, konto: "acct_ond" }, "", { "x-forwarded-for": "1.2.3.4" });
+    expect(r.body).toEqual({ ok: true, status: "venter", url: "https://checkout.stripe.com/x", betaling_id: ID });
+    expect(rpc[0]).toEqual({ fn: "clubkey_nettside_bestill", args: { p_slug: "golf-test", p_type: "paamelding", p_ref: BOOKING, p_ip: "1.2.3.4" } });
+    expect((calls[0]!.init.headers as Record<string, string>)["stripe-account"]).toBe("acct_A");
+    expect(form()).toMatchObject({ "line_items[0][price_data][unit_amount]": "25000", success_url: `https://www.golfklubben.no/turneringer?uke=20&clubkey_betaling=${ID}#pamelding`, cancel_url: `https://www.golfklubben.no/turneringer?uke=20&clubkey_betaling=${ID}&clubkey_avbrutt=1#pamelding` });
+  });
+  it("nøkkelen til bestillingen går aldri til nettsiden", async () => expect(JSON.stringify(await post(buy))).not.toContain("hemmelig"));
+  it("kurs", async () => {
+    await post({ ...buy, paamelding: undefined, kurs: BOOKING });
+    expect(rpc[0]!.args).toMatchObject({ p_type: "kurs", p_ref: BOOKING });
+  });
+  it("et nytt forsøk legger ikke gamle svar oppå hverandre i adressen", async () => {
+    await post({ ...buy, retur: `https://golfklubben.no/?clubkey_betaling=${BOOKING}&clubkey_avbrutt=1` });
+    expect(form().success_url).toBe(`https://golfklubben.no/?clubkey_betaling=${ID}`);
+  });
+  it.each(["https://ond.no/", "http://golfklubben.no/", "https://golfklubben.no.ond.no/", "https://ondgolfklubben.no/", "https://golfklubben.no@ond.no/", "https://a:b@golfklubben.no/", "https://golfklubben.no:8443/", "https://www.clubkey.no/golf-test/meg", "javascript:alert(1)", ""])("sender aldri kunden til %s", async (retur) => {
+    expect((await post({ ...buy, retur })).status).toBe(400);
+    expect(calls).toEqual([]);
+  });
+  it("klubber uten domene kan bare bruke prøvesiden vår", () => {
+    expect(siteUrl("https://www.clubkey.no/prove-nettside?klubb=golf-test", null, deps.origins)?.href).toBe("https://www.clubkey.no/prove-nettside?klubb=golf-test");
+    for (const bad of ["https://golfklubben.no/", "https://www.clubkey.no/annet", "https:///"]) expect(siteUrl(bad, null, deps.origins)).toBeNull();
+    expect(siteUrl("https://www.klubb.no/x", "https://WWW.Klubb.no/", [])?.href).toBe("https://www.klubb.no/x");
+  });
+  it("sier databasen nei, spørres Stripe aldri", async () => {
+    db.clubkey_nettside_bestill = { ok: false, error: "Du står på venteliste" };
+    expect(await post(buy)).toEqual({ status: 400, body: { ok: false, error: "Du står på venteliste" } });
+    expect((await post({ ...buy, paamelding: "x" })).status).toBe(400);
+    expect(calls).toEqual([]);
+  });
+  it("ordrenummer, salgstype, klubb og mva følger med på både økten, betalingen og refusjonen", async () => {
+    await post(buy);
+    for (const [k, v] of Object.entries({ ...merke, betaling_id: ID })) {
+      expect(form()[`metadata[${k}]`]).toBe(v);
+      expect(form()[`payment_intent_data[metadata][${k}]`]).toBe(v);
+    }
+    expect(form()["payment_intent_data[description]"]).toBe("Ordre 1002: Simulator 1");
+    db.clubkey_betaling_hent = { ...payment, status: "refunderes", betalingsref: "pi_1", merke };
+    calls = [];
+    expect((await post({ action: "status", betaling: ID })).body).toMatchObject({ status: "refundert", ordrenr: "1002" });
+    expect(form()).toMatchObject({ payment_intent: "pi_1", "metadata[ordrenummer]": "1002" });
+  });
+  it("månedene i et abonnement får merkelappene i ettertid, og prøves igjen når det feiler", async () => {
+    const url = "payment_intents/pi_1?expand[]=latest_charge.balance_transaction";
+    const bt = { latest_charge: { balance_transaction: { currency: "nok", fee_details: [{ type: "stripe_fee", amount: 9 }] } } };
+    db.clubkey_pakke_refusjon_venter = [];
+    db.clubkey_gebyr_mangler = [{ id: ID, konto: "acct_A", betalingsref: "pi_1", merke }];
+    stripe[url] = { body: { ...bt, metadata: {} } };
+    stripe["payment_intents/pi_1"] = { status: 500, body: {} };
+    await post({ action: "gebyrer" });
+    expect(rpc.some((c) => c.fn === "clubkey_stripe_gebyr")).toBe(false);
+    [stripe["payment_intents/pi_1"], calls] = [{ body: {} }, []];
+    await post({ action: "gebyrer" });
+    expect(Object.fromEntries(new URLSearchParams(calls[1]!.init.body as string))).toMatchObject({ "metadata[ordrenummer]": "1002", "metadata[betaling_id]": ID });
+    expect(rpc.at(-1)!.fn).toBe("clubkey_stripe_gebyr");
+    [stripe[url], calls] = [{ body: { ...bt, metadata: { ordrenummer: "1002" } } }, []];
+    await post({ action: "gebyrer" });
+    expect(calls).toHaveLength(1);
+  });
+});
+
+describe("kortklager", () => {
+  const klage = { id: "dp_1", currency: "nok", amount: 25000, payment_intent: "pi_1", charge: "ch_1", reason: "fraudulent", status: "needs_response", created: 1_800_000_000, evidence_details: { due_by: 1_800_604_800 }, balance_transactions: [{ fee: 15000 }] };
+  const send = (type: string, account: string | undefined = "acct_A") => {
+    const e = { type, account, data: { object: { ...klage, status: "won", amount: 1 } } };
+    return post(e, "/webhook", { "stripe-signature": `t=1800000000,v1=${createHmac("sha256", "whsec").update(`1800000000.${JSON.stringify(e)}`).digest("hex")}` });
+  };
+  beforeEach(() => void (stripe["disputes/dp_1"] = { body: klage }));
+
+  it("leses på nytt fra klubbens konto og føres med frist og gebyr", async () => {
+    db.clubkey_klage_fort = "ok";
+    expect((await send("charge.dispute.created")).status).toBe(200);
+    expect((calls[0]!.init.headers as Record<string, string>)["stripe-account"]).toBe("acct_A");
+    expect(rpc).toEqual([{ fn: "clubkey_klage_fort", args: { p_konto: "acct_A", p_id: "dp_1", p_betalingsref: "pi_1", p_belop_ore: 25000, p_grunn: "fraudulent", p_status: "needs_response", p_frist: "2027-01-22T08:00:00.000Z", p_opprettet: "2027-01-15T08:00:00.000Z", p_gebyr_ore: 15000 } }]);
+    expect(calls).toHaveLength(1);
+  });
+  it("tapt: klubben får igjen gebyret vårt", async () => {
+    db.clubkey_klage_fort = "tapt";
+    Object.assign(stripe, { "charges/ch_1": { body: { application_fee: "fee_1" } }, "application_fees/fee_1": { body: { amount: 500, amount_refunded: 0 } }, "application_fees/fee_1/refunds": { body: {} } });
+    await send("charge.dispute.closed");
+    expect(calls.at(-1)!.url).toContain("application_fees/fee_1/refunds");
+  });
+  it("feiler Stripe, svarer vi med feil, så meldingen kommer igjen", async () => {
+    stripe["disputes/dp_1"] = { status: 500, body: {} };
+    expect((await send("charge.dispute.closed")).status).toBe(502);
+  });
+  it("andre valutaer føres ikke", async () => {
+    stripe["disputes/dp_1"] = { body: { ...klage, currency: "eur" } };
+    await send("charge.dispute.created");
+    expect(rpc).toEqual([]);
   });
 });

@@ -98,6 +98,12 @@ supabase/functions/clubkey-betaling/    Betaling med Stripe Connect (Edge Functi
   portal-syntriq, kjørt 24.12.2026). Den ekte klubben (`haugaland-golf` i portalen, `/haugaland` her) er i bruk og røres ALDRI. SafeGolf-appen vises fra
   app.safegolf.no/haugaland-test (`safegolfApp`).
 - **Betaling (Stripe Connect):** hver klubb har sin egen Stripe-konto (`stripe_tilkoblinger`), og betalingen skjer rett på den.
+  Den samme koblingen brukes på klubbens nettside (`public/betaling.js`, handlingen `nettside` i `core.ts`; `db/golf-felles-betaling-*.sql` i portal-syntriq,
+  på arbeidsgrenen fra 29.12.2026, ikke lagt ut). Pris og klubb kommer fra databasen, og kunden sendes bare tilbake til `tenants.domain`
+  eller prøvesiden `/prove-nettside`. Hvert salg har `kanal` (app/nettside) og ordrenummer per klubb. Merkelappene hos Stripe lages av
+  `clubkey_betaling_merke` og skal aldri ha noe om kunden. Delvise refusjoner og tapte kortklager gjort hos Stripe føres av webhooken
+  (`charge.refunded` og `charge.dispute.*`, må være valgt på Connect-webhooken). Klubben betaler tilbake fra portalen: databasen setter
+  `refunderes`, og `status` gjør refusjonen. Utleggingen går i rekkefølge: database, `clubkey-betaling`, appen, portalen.
   Man booker først og kan så betale i appen (`PayButton` → Stripe → `/[klubb]/betaling?id=`); ellers betales det til klubben.
   I SafeGolf vises betalingen inne i appen (`StripeSheet`, Stripes eget skjema) når `STRIPE_CONNECT_PUBLIC_KEY` (`pk_…`, samme modus som
   den hemmelige nøkkelen) er satt; ellers, i mobilappen og på PC åpnes Stripe som før. Vipps må alltid åpnes, og `lib/shopReturn.ts` fører kunden
@@ -305,7 +311,7 @@ Etter Stripe-oppsettet, avtalt med eieren (som ser over rapportene før noen klu
 - **Økonomi i kundeportalen – lagt ut 22.12.2026** (portal-syntriq): menygruppen «Økonomi» med
   «Oversikt og rapporter» (`page-golf-okonomi.jsx`) og Betaling, bak `golf_clubkey`. Tallene kommer fra den låste salgsboken
   `golf_salg` (`db/golf-okonomi-2026-12-22.sql`), der hvert salg har kilde (app, nettside, terminal, ført av klubben).
-  Kjente grenser: delrefusjoner gjort i Stripe føres ikke, beløpene er før betalingsgebyr, og bookinger i
+  Kjente grenser: beløpene er før betalingsgebyr, og bookinger i
   handlekurven på nettsiden har ikke beløp. Mva velges per klubb og type salg (`golf_mva`), og satsen låses på hvert salg. SQL-en er
   kjørt i portalen, med eksempelsalg for Golf Test. Eieren ser over rapporten.
 - **Årshjul i kundeportalen – lagt ut 22.12.2026** (`page-golf-arshjul.jsx`): under Internt, bak `golf_arshjul`

@@ -287,7 +287,7 @@ export function Receipt({ booking: b, now, notice }: { booking: PortalBooking; n
   const when = bookingWhen(b, now, t.common);
   const cup = b.type === "turnering";
   const queued = b.status === "venteliste";
-  const payInApp = usePaymentMode() === "app" && !!b.priceNok && !cup;
+  const payInApp = usePaymentMode() === "app" && !!b.priceNok && !(cup && queued);
   const [paid, setPaid] = useState(b.credit);
   const row = (label: string, value: string) => (
     <div className="flex justify-between gap-3">
@@ -318,7 +318,7 @@ export function Receipt({ booking: b, now, notice }: { booking: PortalBooking; n
           <span className="text-[12px] text-muted">{s.testPay}</span>
         ) : payInApp ? (
           <>
-            <span className="text-[13px] text-muted">{s.pay.choose}</span>
+            <span className="text-[13px] text-muted">{cup ? s.turnering.payNow : s.pay.choose}</span>
             <PayButton start={(back) => getServices().portal.pay(club.syntriq!.slug, b.id, back)} label={s.pay.now} />
           </>
         ) : cup ? (

@@ -37,6 +37,16 @@ Samme turneringer, plasser og venteliste som i appen. Lim inn der de skal stå:
 ```html
 <script src="https://www.clubkey.no/turneringer.js" data-klubb="haugaland-test" data-farge="#1f5a3d" defer></script>
 ```
+Har klubben koblet til Stripe, får kunden «Betal nå» etter påmeldingen. Andre påmeldinger på nettsiden (kurs, simulator, arrangement) tar betalt slik:
+```html
+<script src="https://www.clubkey.no/betaling.js" data-klubb="golf-test" defer></script>
+```
+```js
+const svar = await ClubkeyBetaling.betal({ paamelding: id }); // eller { kurs: id }. Går det ikke: svar.error
+```
+`id` er svaret fra `public_golf_paamelding` eller `public_golf_kurs_paamelding` (samme som `public_course_signup`, men med `id`). Pris, klubb og
+Stripe-konto kommer fra databasen, og kunden kan bare sendes tilbake til domenet klubben er registrert med. Pengene går til klubbens egen
+Stripe-konto, som i appen. `/prove-nettside?klubb=golf-test` er en prøveside som ligner på en klubbs nettside.
 Har nettsiden en streng sikkerhetsregel (CSP), må den slippe til `www.clubkey.no` (script) og Supabase-adressen (connect).
 
 ## Sider

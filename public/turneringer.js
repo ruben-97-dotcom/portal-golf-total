@@ -5,6 +5,7 @@
  *
  * Turneringene kommer der skriptet står, eller i elementet med id-en i data-element. data-farge er fargen på knappene.
  * Samme plasser og venteliste som i Clubkey-appen. Nettsiden vet ikke hvem som er medlem, så medlemsprisen fås bare i appen.
+ * Har klubben koblet til Stripe, kan påmeldingen betales med en gang (betaling.js, som hentes herfra når den trengs).
  * Svaret fra databasen settes alltid inn som tekst, aldri som HTML.
  */
 (() => {
@@ -22,6 +23,17 @@
     if (!r.ok) throw new Error(String(r.status));
     return r.json();
   };
+  /** Betalingen ligger i sitt eget skript, så andre sider hos klubben kan bruke den samme. */
+  const payment = () => window.ClubkeyBetaling ? Promise.resolve(window.ClubkeyBetaling) : new Promise((ok, no) => {
+    const s = document.createElement("script");
+    Object.assign(s.dataset, { klubb: slug, farge: color, ...(me.dataset.betaling ? { betaling: me.dataset.betaling } : {}) });
+    s.addEventListener("load", () => (window.ClubkeyBetaling ? ok(window.ClubkeyBetaling) : no(new Error("betaling"))));
+    s.addEventListener("error", no);
+    s.src = new URL("betaling.js", me.src).href;
+    document.head.append(s);
+  });
+  // Kunden er tilbake fra betalingen.
+  if (new URLSearchParams(location.search).has("clubkey_betaling")) payment().catch(() => {});
   const el = (tag, props = {}, ...kids) => {
     const e = document.createElement(tag);
     for (const [k, v] of Object.entries(props)) k in e ? (e[k] = v) : e.setAttribute(k, v);
@@ -57,7 +69,7 @@ form button{margin-top:0;justify-self:start}.err{color:#a3271c;font-weight:600;m
     const f = el("form", { noValidate: true },
       field("navn", "Navn", { wide: true, auto: "name" }), field("telefon", "Mobil", { type: "tel", auto: "tel", max: 40 }), field("epost", "E-post", { type: "email", auto: "email", max: 200 }),
       field("hcp", "Handicap", { max: 5 }, "For eksempel 24,5. Plusshandicap skrives +1,2."), field("medlemsnr", "Medlemsnummer", { max: 24 }), field("hjemmeklubb", "Golfklubben du er medlem i", { wide: true, max: 80 }, "Klubben sjekker i GolfBox at du er medlem i en klubb og har Veien til Golf."),
-      el("p", { className: "dim w", textContent: `${queue ? "Du betaler bare hvis du får plass." : t.pris_ore ? `Du betaler ${kr(t.pris_ore)} til klubben.` : "Det er gratis."} Klubben får opplysningene for å arrangere turneringen. Kontaktopplysninger, handicap og medlemsnummer slettes 90 dager etter.` }), err, send);
+      el("p", { className: "dim w", textContent: `${queue ? "Du betaler bare hvis du får plass." : t.pris_ore ? `Du betaler ${kr(t.pris_ore)} til klubben${t.kort ? ", nå eller senere" : ""}.` : "Det er gratis."} Klubben får opplysningene for å arrangere turneringen. Kontaktopplysninger, handicap og medlemsnummer slettes 90 dager etter.` }), err, send);
     f.addEventListener("submit", async (e) => {
       e.preventDefault();
       const v = Object.fromEntries([...new FormData(f)].map(([k, x]) => [k, String(x).trim()]));
@@ -66,7 +78,7 @@ form button{margin-top:0;justify-self:start}.err{color:#a3271c;font-weight:600;m
       send.disabled = true;
       try {
         const r = await rpc("public_golf_turnering_meld_paa", { p_slug: slug, p_turnering: t.id, p: { ...v, kilde: "web", pris_ore: t.pris_ore } });
-        if (r && r.ok) return done(r.status, v.epost);
+        if (r && r.ok) return done(r, v.epost);
         fail((r && r.error) || "Noe gikk galt. Prøv igjen.");
       } catch {
         // Vi vet ikke om påmeldingen kom frem, så vi prøver aldri på nytt av oss selv.
@@ -75,6 +87,27 @@ form button{margin-top:0;justify-self:start}.err{color:#a3271c;font-weight:600;m
       send.disabled = false;
     });
     return f;
+  };
+
+  const receipt = (t, r, epost) => {
+    const queue = r.status === "venteliste";
+    const done = el("p", { className: "ok", textContent: queue ? "Du står på venteliste. Klubben sier fra hvis du får plass." : `Du er påmeldt med ${epost}. Ta kontakt med klubben hvis du må melde deg av.` });
+    if (queue || !t.kort || !r.belop_ore || !r.paamelding) return done;
+    const label = `Betal ${kr(r.belop_ore)} nå`, err = el("p", { className: "err", role: "alert", hidden: true }), pay = el("button", { type: "button", textContent: label });
+    const ready = () => { pay.disabled = false; pay.textContent = label; };
+    pay.addEventListener("click", async () => {
+      err.hidden = true;
+      pay.disabled = true;
+      pay.textContent = "Åpner betalingen …";
+      const x = await payment().then((p) => p.betal({ paamelding: r.paamelding })).catch(() => ({ ok: false, error: "Vi fikk ikke åpnet betalingen. Prøv igjen om litt." }));
+      if (x.ok) return;
+      err.textContent = x.error;
+      err.hidden = false;
+      ready();
+    });
+    // Tilbake-knappen i nettleseren kan vise siden slik den var.
+    addEventListener("pageshow", (e) => e.persisted && ready());
+    return el("div", {}, done, pay, el("p", { className: "dim", textContent: "Du kan også betale til klubben senere." }), err);
   };
 
   const card = (t) => {
@@ -89,7 +122,7 @@ form button{margin-top:0;justify-self:start}.err{color:#a3271c;font-weight:600;m
     if (t.bare_medlemmer) return li.append(el("p", { className: "dim" }, "Turneringen er for klubbens medlemmer. Meld deg på i ", link, ".")), li;
     const open = el("button", { type: "button", textContent: s === "queue" ? "Venteliste" : "Meld deg på" });
     open.addEventListener("click", () => {
-      const f = form(t, (status, epost) => f.replaceWith(el("p", { className: "ok", textContent: status === "venteliste" ? "Du står på venteliste. Klubben sier fra hvis du får plass." : `Du er påmeldt med ${epost}. Ta kontakt med klubben hvis du må melde deg av.` })));
+      const f = form(t, (r, epost) => f.replaceWith(receipt(t, r, epost)));
       open.replaceWith(f);
       f.elements.navn.focus();
     });

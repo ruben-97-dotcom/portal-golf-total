@@ -14,7 +14,7 @@ import { useAccount, useNow } from "@/lib/hooks/useServices";
 import { fmt } from "@/lib/i18n";
 import { useT } from "@/lib/i18n/useT";
 import { getServices } from "@/lib/services";
-import { ContactFields, LivePage, LoadGate, Note, OrderBar, Receipt, useLoad, useOrder } from "./parts";
+import { ContactFields, LivePage, LoadGate, Note, OrderBar, Receipt, useLoad, useOrder, usePaymentMode } from "./parts";
 
 /** Meld deg på en turnering. Klubben ser påmeldingen i portalen med en gang, og tar betalt selv. */
 export function TournamentSignupPage() {
@@ -41,6 +41,7 @@ function Signup({ of: x, now, reload }: { of: Tournament; now: EpochMs; reload: 
   const t = useT();
   const s = t.live.turnering;
   const f = t.front.tournaments;
+  const payMode = usePaymentMode();
   const account = useAccount();
   const member = isConfirmedMember(account, x.portalSlug);
   const [golfer, setGolfer] = useState<GolferInfo>({ hcp: "", homeClub: "", memberNo: "" });
@@ -128,7 +129,7 @@ function Signup({ of: x, now, reload }: { of: Tournament; now: EpochMs; reload: 
           <ContactFields value={order.contact} onChange={order.setContact} title={s.contact} note={s.contactNote} />
           <OrderBar
             summary={nok(price)}
-            sub={state === "waitlist" ? s.payIfSpot : price ? t.live.payAtClub : x.name}
+            sub={state === "waitlist" ? s.payIfSpot : price ? (payMode === "app" ? t.live.pay.after : t.live.payAtClub) : x.name}
             label={state === "waitlist" ? s.joinWaitlist : s.join}
             disabled={account === undefined}
             busy={order.busy}

@@ -1692,6 +1692,7 @@ export const nb = {
       joinWaitlist: "Venteliste",
       payIfSpot: "Du betaler bare hvis du får plass",
       payAtClub: "Betales til klubben. Du kan melde deg av under Bookinger til påmeldingen stenger.",
+      payNow: "Betal nå i appen, eller til klubben når du kommer. Har du betalt, må du kontakte klubben for å melde deg av.",
       cancelRule: "Du kan melde deg av under Bookinger til påmeldingen stenger.",
       queued: "På venteliste",
       queuedText: "Klubben sier fra hvis du får plass.",
