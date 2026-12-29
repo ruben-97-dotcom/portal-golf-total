@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Rpc } from "./syntriqClient";
+import { PortalUnavailable, type Rpc } from "./syntriqClient";
 import { SyntriqPortalService } from "./syntriqPortal";
 
 const REPLY: Record<string, unknown> = {
@@ -101,5 +101,41 @@ describe("butikken i SafeGolf", () => {
     const { portal, rpc } = setup({});
     await portal.orderShop("k", order, who);
     expect(rpc[0]!.args.p_sted).toBe("safegolf");
+  });
+});
+
+describe("turneringer", () => {
+  const club = { slug: "k", name: "Klubben", address: { city: "By" }, location: { lat: 59, lng: 5 }, syntriq: { slug: "k-portal" } };
+  const row = { id: "t1", slug: "k-portal", navn: "Cup", starter: "2027-06-01T07:00:00Z", slutter: "2027-06-01T13:00:00Z", hull: 18, aapner: "2027-04-01T10:00:00Z", stenger: "2027-05-30T16:00:00Z", plasser: 72, venteliste: true, pris_ore: 45000, medlemspris_ore: 25000, maks_hcp: 36, bare_medlemmer: false, form: "Stableford", beskrivelse: null, paameldt: 3, paa_vent: 0 };
+  const setup = (key?: string) => {
+    const sent: { fn: string; args: Record<string, unknown> }[] = [];
+    const store = new Map<string, string>();
+    const rpc: Rpc = async (fn, args) => (sent.push({ fn, args: args as Record<string, unknown> }), fn === "public_golf_turneringer" ? [row] : { ok: true, id: "b1", nokkel: "n", type: "turnering", tittel: "Cup", starter: row.starter, slutter: row.slutter, belop_ore: 45000, status: "venteliste" });
+    const portal = new SyntriqPortalService(rpc, { now: () => 0 }, { get: (k) => store.get(k) ?? null, set: (k, v) => void store.set(k, v) });
+    portal.clubs = () => [club] as never;
+    portal.memberKey = () => key;
+    return { portal, sent };
+  };
+  const who = { name: "Test Person", phone: "40000000", email: "a@b.no" };
+  const golfer = { hcp: " 24,5 ", homeClub: " Sola GK ", memberNo: "22-1" };
+
+  it("den som ikke er medlem, sender klubb og medlemsnummer, og kan havne på venteliste", async () => {
+    const { portal, sent } = setup();
+    const [t] = await portal.tournaments();
+    expect(sent[0]).toEqual({ fn: "public_golf_turneringer", args: { p_slugs: ["k-portal"] } });
+    expect(await portal.joinTournament(t!, 450, golfer, who)).toMatchObject({ id: "b1", type: "turnering", status: "venteliste", priceNok: 450 });
+    expect(sent[1]).toEqual({ fn: "public_golf_turnering_meld_paa", args: { p_slug: "k-portal", p_turnering: "t1", p: { kilde: "app", navn: who.name, telefon: who.phone, epost: who.email, pris_ore: 45000, hcp: "24,5", hjemmeklubb: "Sola GK", medlemsnr: "22-1" } } });
+    expect(portal.receipts("k-portal")).toEqual([{ id: "b1", nokkel: "n" }]);
+  });
+  it("et bekreftet medlem sender økten i stedet", async () => {
+    const { portal, sent } = setup("okt1");
+    const [t] = await portal.tournaments();
+    await portal.joinTournament(t!, 250, golfer, who);
+    expect(sent[1]!.args.p).toEqual({ kilde: "app", navn: who.name, telefon: who.phone, epost: who.email, pris_ore: 25000, hcp: "24,5", okt: "okt1" });
+  });
+  it("en portal uten påmelding er det samme som ingen turneringer", async () => {
+    const make = (m: string) => new SyntriqPortalService(async () => { throw new PortalUnavailable(m); }, { now: () => 0 }, { get: () => null, set: () => {} });
+    expect(await make("public_golf_turneringer: 404").tournaments()).toEqual([]);
+    await expect(make("public_golf_turneringer").tournaments()).rejects.toThrow();
   });
 });

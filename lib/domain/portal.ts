@@ -62,8 +62,8 @@ export interface BallProduct {
   priceNok: number;
 }
 
-export type PortalBookingType = "tid" | "golfbil" | "kurs" | "baller" | "butikk" | "pakke";
-export type PortalBookingStatus = "bekreftet" | "avbestilt" | "brukt";
+export type PortalBookingType = "tid" | "golfbil" | "kurs" | "baller" | "butikk" | "pakke" | "turnering";
+export type PortalBookingStatus = "bekreftet" | "venteliste" | "avbestilt" | "brukt";
 export interface PortalBooking {
   id: string;
   type: PortalBookingType;
@@ -72,7 +72,7 @@ export interface PortalBooking {
   endsAt: EpochMs | null;
   priceNok: number | null;
   status: PortalBookingStatus;
-  /** Koden til ballmaskinen. */
+  /** Koden til ballmaskinen, eller til turneringen i SafeGolf (fra tre timer før start). */
   code: string | null;
   payment: PaymentStatus | null;
   /** Klubben tar betalt i appen, og bookingen er ikke gjort opp. Databasen avgjør. */
@@ -233,7 +233,7 @@ export function parseBalls(raw: unknown): BallProduct[] {
   return list(obj(raw).produkter).map((p) => ({ id: str(p.id), title: str(p.navn), balls: num(p.antall_baller) ?? 0, priceNok: (num(p.pris_ore) ?? 0) / 100 }));
 }
 
-const TYPES: readonly string[] = ["tid", "golfbil", "kurs", "baller", "butikk", "pakke"];
+const TYPES: readonly string[] = ["tid", "golfbil", "kurs", "baller", "butikk", "pakke", "turnering"];
 
 const PAYMENTS: readonly string[] = ["venter", "betalt", "avbrutt", "refunderes", "refundert"];
 export function parsePayment(raw: unknown): PaymentStatus | null {
@@ -270,7 +270,7 @@ export function parseBooking(raw: unknown): PortalBooking {
     startsAt: time(b.starter),
     endsAt: time(b.slutter),
     priceNok: ore === null ? null : ore / 100,
-    status: b.status === "avbestilt" || b.status === "brukt" ? b.status : "bekreftet",
+    status: b.status === "avbestilt" || b.status === "brukt" || b.status === "venteliste" ? b.status : "bekreftet",
     code: str(b.kode) || null,
     payment: parsePayment(b.betaling),
     canPay: b.kan_betales === true,
@@ -300,8 +300,9 @@ export function splitBookings(list: readonly PortalBooking[], now: EpochMs): { u
   };
 }
 
-/** Simulator, protime og golfbil kan avbestilles i appen til de starter, betalte til 24 timer før. Kurs og baller ordnes med klubben. */
+/** Turneringer kan man melde seg av til påmeldingen stenger (databasen avgjør), men ikke når klubben har fått betalt. Simulator, protime og golfbil kan avbestilles i appen til de starter, betalte til 24 timer før. Kurs og baller ordnes med klubben. */
 export function canCancel(b: PortalBooking, now: EpochMs): boolean {
+  if (b.type === "turnering") return (b.status === "bekreftet" || b.status === "venteliste") && b.payment !== "betalt" && b.startsAt !== null && b.startsAt > now;
   if (b.status !== "bekreftet" || (b.type !== "tid" && b.type !== "golfbil") || b.startsAt === null) return false;
   return b.startsAt > now + (b.payment === "betalt" ? REFUND_HOURS * 3_600_000 : 0);
 }

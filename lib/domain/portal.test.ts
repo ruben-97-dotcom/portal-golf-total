@@ -68,6 +68,9 @@ it("avbestilling: bare tider og golfbil som ikke har startet", () => {
   expect(canCancel(b, before)).toBe(true);
   expect(canCancel(b, before + 3_600_000)).toBe(false);
   expect(canCancel({ ...b, status: "avbestilt" }, before)).toBe(false);
+  // Turneringer: også fra venteliste, men ikke når klubben har fått betalt.
+  const cup = parseBooking({ id: "2", type: "turnering", tittel: "Cup", starter: "2027-06-01T06:30:00Z", status: "venteliste" });
+  expect([cup.type, cup.status, canCancel(cup, before), canCancel({ ...cup, status: "bekreftet", payment: "betalt" }, before), canCancel({ ...cup, status: "avbestilt" }, before)]).toEqual(["turnering", "venteliste", true, false, false]);
   expect(canCancel({ ...b, type: "kurs" }, before)).toBe(false);
 });
 

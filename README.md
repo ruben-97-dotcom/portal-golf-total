@@ -32,11 +32,20 @@ tallene er ekte. Se `.env.example`.
   telefonrammen med panelet, på mobil appen i full skjerm. Ruteren går i minnet (`standalone/`), som i golfbilskjermen.
 - Demoen viser klubbenes ekte logoer: ikke legg den ut offentlig før klubbene har godkjent det.
 
+### Turneringer på klubbens nettside
+Samme turneringer, plasser og venteliste som i appen. Lim inn der de skal stå:
+```html
+<script src="https://www.clubkey.no/turneringer.js" data-klubb="haugaland-test" data-farge="#1f5a3d" defer></script>
+```
+Har nettsiden en streng sikkerhetsregel (CSP), må den slippe til `www.clubkey.no` (script) og Supabase-adressen (connect).
+
 ## Sider
 | Rute | Hva |
 | --- | --- |
 | `/` | Klubbvelger: nærmeste klubb med posisjon, eller søk. Husker valgt klubb (`/?velg=1` for å bytte) |
 | `/[klubb]` | Klubbforside på én skjerm: flyfoto, banestatus, været fra Yr, «Driveren i dag», SafeGolf-boksen, Rangeballer, Simulator og Book-karusellen |
+| `/turneringer` | Turneringene klubbene har åpnet påmelding for i portalen. `?vis=<id>` er lenken klubben deler, og går rett til påmeldingen |
+| `/[klubb]/turnering?id=` | En turnering med påmelding (pris for medlemmer og for andre, venteliste). Vises og meldes av under Meg → Bookinger |
 | `/[klubb]/book` | Book: pakkekortet, enkelttimer med pris, startid i GolfBox |
 | `/[klubb]/book/simulator` (+ `/bekreftet`) | Simulator: dag, simulator, varighet, ledige tider og booking. Forhåndsvisning med demodata (motoren kommer i fase 2) |
 | `/[klubb]/baller` | Rangeballer: saldo, bøtter, rangekort. Forhåndsvisning med demodata (fase 4) |

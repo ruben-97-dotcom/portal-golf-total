@@ -18,7 +18,7 @@ import { upcomingTournaments } from "@/lib/domain/tournaments";
 import { useNow } from "@/lib/hooks/useServices";
 import { fmt } from "@/lib/i18n";
 import { useT } from "@/lib/i18n/useT";
-import { demoClubTournaments } from "@/lib/preview/tournaments";
+import { useTournaments } from "@/lib/hooks/useTournaments";
 
 /** Inngangen til banespillet, for klubber som har banen i 3D. */
 function GameCard() {
@@ -40,16 +40,15 @@ function GameCard() {
 }
 
 /**
- * Info-fanen: banestatus, klubbens kommende turneringer og om klubben. Turneringene er eksempler til klubbene kan legge
- * dem inn i portalen, og vises bare hos testkundene.
+ * Info-fanen: banestatus, klubbens kommende turneringer (dem klubben har åpnet påmelding for i portalen) og om klubben.
  */
 export function InfoPage() {
   const club = useClub();
   const t = useT();
   const s = t.info;
   const now = useNow();
-  const [open, setOpen] = useState<string | null>(null);
-  const hits = now === undefined ? [] : upcomingTournaments(demoClubTournaments(club, now), now);
+  const [list] = useTournaments();
+  const hits = now === undefined || !list ? [] : upcomingTournaments(list.filter((x) => x.clubSlug === club.slug), now);
   const f = club.facts;
   const facts = [
     { label: s.holes, value: String(f.holes) },
@@ -66,17 +65,12 @@ export function InfoPage() {
         {club.course3d && <GameCard />}
 
         <SectionHeader title={s.tournaments} className="mt-3" />
-        {now === undefined ? (
+        {now === undefined || (club.syntriq && list === undefined) ? (
           <div className="glass h-20 animate-pulse rounded-[22px]" aria-busy />
         ) : hits.length === 0 ? (
-          <GlassCard className="p-4 text-[14px] text-muted">{s.noTournaments}</GlassCard>
+          <GlassCard className="p-4 text-[14px] text-muted">{list === null && club.syntriq ? t.live.offline : s.noTournaments}</GlassCard>
         ) : (
-          <>
-            <p className="m-0 px-1 text-[13px] text-muted">{s.example}</p>
-            {hits.map((h) => (
-              <TournamentCard key={h.tournament.id} hit={h} now={now} open={open === h.tournament.id} toggle={() => setOpen(open === h.tournament.id ? null : h.tournament.id)} />
-            ))}
-          </>
+          hits.map((h) => <TournamentCard key={h.tournament.id} hit={h} now={now} />)
         )}
         <Link href="/turneringer" className="inline-flex min-h-11 items-center gap-1.5 self-start px-1 text-[14px] font-semibold text-sg-signal-soft">
           {s.otherClubs}

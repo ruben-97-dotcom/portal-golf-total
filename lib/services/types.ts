@@ -5,6 +5,7 @@
  * Mønster: data UI-et viser hele tiden (banestatus, innlogging, meldinger) har en synkron `snapshot`
  * og `subscribe`, så de kan leses med useSyncExternalStore. Handlinger er asynkrone (nettverk).
  */
+import type { GolferInfo, Tournament } from "@/lib/domain/tournaments";
 import type { AiTrainerInfo, Analysis, AnalysisBody } from "@/lib/domain/aiTrainer";
 import type { Exercise, Training } from "@/lib/domain/training";
 import type { PortalShop, ShopPlace, ShopOrder } from "@/lib/domain/shop";
@@ -122,6 +123,10 @@ export interface PortalService {
   bookTime(portalSlug: string, resource: TimeResource, date: string, startMin: number, contact: Contact): Promise<PortalBooking>;
   bookCart(portalSlug: string, date: string, start: string, holes: number, contact: Contact): Promise<PortalBooking>;
   bookCourse(portalSlug: string, courseId: string, contact: Contact): Promise<PortalBooking>;
+  /** Turneringene som kommer hos klubbene i appen, med påmelding. Tom når ingen har lagt ut noe. */
+  tournaments(): Promise<Tournament[]>;
+  /** Meld på. `priceNok` er prisen spilleren så; er den endret, avvises påmeldingen. Er det fullt, havner man på venteliste. */
+  joinTournament(tournament: Tournament, priceNok: number, golfer: GolferInfo, contact: Contact): Promise<PortalBooking>;
   /** Testkjøp (bare testkunden, til Stripe er koblet til). Svaret har koden til ballmaskinen. */
   buyBalls(portalSlug: string, productId: string): Promise<PortalBooking>;
   /** Bookingene gjort på denne telefonen, med status fra portalen. null når klubben har slått av Clubkey. */

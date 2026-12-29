@@ -57,6 +57,7 @@ function createServices(): Services {
     wallet.expire();
     void account.sync();
   };
+  portal.clubs = () => clubs.list();
   portal.memberKey = (slug) => account.memberKey(slug);
   // Egen klient: SafeGolf deler aldri noe med den som bestiller og kan sende med en økt.
   const safegolf = new SyntriqSafeGolfService(createRpc(env.syntriqUrl, env.syntriqKey), clock, devicePosition);

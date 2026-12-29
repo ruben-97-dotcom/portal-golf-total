@@ -8,6 +8,8 @@ import { BookingRejected, parsePayment, parsePaymentMode, isoDate, osloTime, par
 import type { ShopPackage } from "@/lib/domain/packages";
 import { NO_TRAINING, parseTraining, type Exercise, type Training } from "@/lib/domain/training";
 import { CLOSED_SHOP, duringRound, parseShop, type ShopOrder, type ShopPlace } from "@/lib/domain/shop";
+import { parseTournaments, type GolferInfo, type Tournament } from "@/lib/domain/tournaments";
+import type { ClubConfig } from "@/lib/domain/types";
 import type { Clock, PaymentStart, PortalService } from "../types";
 import { PortalUnavailable, type PayApi, type Rpc } from "./syntriqClient";
 
@@ -43,6 +45,8 @@ export class SyntriqPortalService implements PortalService {
   onBooked: () => void = () => {};
   /** Økten til et bekreftet medlem i klubben, ellers undefined. Sendes bare med kjøp i butikken, for medlemsprisen og pakkene. */
   memberKey: (slug: string) => string | undefined = () => undefined;
+  /** Klubbene i appen, så turneringene får navn, sted og riktig side. */
+  clubs: () => readonly ClubConfig[] = () => [];
   private listeners = new Set<() => void>();
   subscribe(cb: () => void) {
     this.listeners.add(cb);
@@ -137,6 +141,21 @@ export class SyntriqPortalService implements PortalService {
   }
   bookCourse(slug: string, courseId: string, c: Contact) {
     return this.order(slug, "public_clubkey_book_kurs", { p_kurs_id: courseId, p_navn: c.name, p_telefon: c.phone, p_epost: c.email }, c);
+  }
+  async tournaments() {
+    const clubs = this.clubs().filter((c) => c.syntriq);
+    try {
+      return parseTournaments(await this.rpc("public_golf_turneringer", { p_slugs: clubs.map((c) => c.syntriq!.slug) }), clubs);
+    } catch (e) {
+      // Portalen har ikke påmelding ennå. Det er det samme som ingen turneringer.
+      if (e instanceof PortalUnavailable && e.message.endsWith(": 404")) return [];
+      throw e;
+    }
+  }
+  joinTournament(t: Tournament, priceNok: number, g: GolferInfo, c: Contact) {
+    const okt = this.memberKey(t.portalSlug);
+    const golfer = { hcp: g.hcp.trim(), ...(okt ? { okt } : { hjemmeklubb: g.homeClub.trim(), medlemsnr: g.memberNo.trim() }) };
+    return this.order(t.portalSlug, "public_golf_turnering_meld_paa", { p_turnering: t.id, p: { kilde: "app", navn: c.name, telefon: c.phone, epost: c.email, pris_ore: Math.round(priceNok * 100), ...golfer } }, c);
   }
   buyBalls(slug: string, productId: string) {
     return this.order(slug, "public_clubkey_testkjop_baller", { p_produkt_id: productId });

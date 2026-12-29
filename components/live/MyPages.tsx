@@ -113,7 +113,7 @@ function BookingCard({ booking: b, now, onChange }: { booking: PortalBooking; no
   }
 
   return (
-    <GlassCard as="article" className={`flex flex-col gap-2.5 p-4 ${b.status === "bekreftet" ? "" : "opacity-70"}`}>
+    <GlassCard as="article" className={`flex flex-col gap-2.5 p-4 ${b.status === "bekreftet" || b.status === "venteliste" ? "" : "opacity-70"}`}>
       <div className="flex items-start justify-between gap-3">
         <span className="flex min-w-0 flex-col gap-0.5">
           <b className="text-[17px] font-semibold">{b.order?.lines.length ? fmt(s.butikk.orderNr, { n: b.order.nr }) : b.title}</b>
@@ -132,7 +132,7 @@ function BookingCard({ booking: b, now, onChange }: { booking: PortalBooking; no
       {b.canPay && <PayButton start={(back) => getServices().portal.pay(club.syntriq!.slug, b.id, back)} label={s.pay.now} />}
       {b.code && b.status === "bekreftet" && (
         <span className="flex items-baseline justify-between text-[13px] text-muted">
-          {s.code}
+          {b.type === "turnering" ? s.turnering.code : s.code}
           <b className="text-[22px] font-bold tracking-[0.1em] text-white tabular">{b.code}</b>
         </span>
       )}
@@ -140,15 +140,15 @@ function BookingCard({ booking: b, now, onChange }: { booking: PortalBooking; no
       {canCancel(b, now) ? (
         asking ? (
           <div className="flex gap-2">
-            <PillButton disabled={busy} onClick={cancel}>{busy ? s.sending : b.credit ? s.lommebok.pay.cancel : b.payment === "betalt" ? s.pay.cancelRefund : s.cancelSure}</PillButton>
+            <PillButton disabled={busy} onClick={cancel}>{busy ? s.sending : b.type === "turnering" ? s.turnering.withdrawSure : b.credit ? s.lommebok.pay.cancel : b.payment === "betalt" ? s.pay.cancelRefund : s.cancelSure}</PillButton>
             <PillButton variant="glass" disabled={busy} onClick={() => setAsking(false)}>{s.cancelKeep}</PillButton>
           </div>
         ) : (
-          <PillButton variant="glass" className="self-start" onClick={() => setAsking(true)}>{s.cancel}</PillButton>
+          <PillButton variant="glass" className="self-start" onClick={() => setAsking(true)}>{b.type === "turnering" ? s.turnering.withdraw : s.cancel}</PillButton>
         )
       ) : (
         b.status === "bekreftet" &&
-        (b.type === "kurs" || b.type === "butikk" || (b.type === "pakke" && !b.canPay) ? (
+        (b.type === "kurs" || b.type === "butikk" || (b.type === "turnering" && b.startsAt !== null && b.startsAt > now) || (b.type === "pakke" && !b.canPay) ? (
           <span className="text-[12px] text-muted">{s.askClub}</span>
         ) : (
           b.type !== "baller" && b.payment === "betalt" && b.startsAt !== null && b.startsAt > now && <span className="text-[12px] text-muted">{b.credit ? s.lommebok.pay.tooLate : s.pay.tooLate}</span>

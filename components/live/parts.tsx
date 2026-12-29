@@ -14,7 +14,7 @@ import { StickyActionBar } from "@/components/ui/StickyActionBar";
 import { BookingRejected, canCancel, contactProblem, type Contact, type PortalBooking, type PaymentMode } from "@/lib/domain/portal";
 import type { EpochMs } from "@/lib/domain/types";
 import type { ShopOrderInfo } from "@/lib/domain/shop";
-import { formatDate, formatKr, formatTime } from "@/lib/format";
+import { formatDate, formatPrice, formatTime } from "@/lib/format";
 import { useStatusBar } from "@/lib/hooks/useStatusBar";
 import { fmt } from "@/lib/i18n";
 import { useT } from "@/lib/i18n/useT";
@@ -285,7 +285,9 @@ export function Receipt({ booking: b, now, notice }: { booking: PortalBooking; n
   const t = useT();
   const s = t.live;
   const when = bookingWhen(b, now, t.common);
-  const payInApp = usePaymentMode() === "app" && !!b.priceNok;
+  const cup = b.type === "turnering";
+  const queued = b.status === "venteliste";
+  const payInApp = usePaymentMode() === "app" && !!b.priceNok && !cup;
   const [paid, setPaid] = useState(b.credit);
   const row = (label: string, value: string) => (
     <div className="flex justify-between gap-3">
@@ -294,7 +296,7 @@ export function Receipt({ booking: b, now, notice }: { booking: PortalBooking; n
     </div>
   );
   return (
-    <LivePage title={b.type === "kurs" ? s.doneCourse : b.type === "baller" ? s.doneBalls : s.done} lead={s.doneText} back={`/${club.slug}`}>
+    <LivePage title={queued ? s.turnering.queued : cup || b.type === "kurs" ? s.doneCourse : b.type === "baller" ? s.doneBalls : s.done} lead={queued ? s.turnering.queuedText : cup ? s.turnering.doneText : s.doneText} back={`/${club.slug}`}>
       <span className="grid h-[72px] w-[72px] place-items-center self-center rounded-full bg-sg-signal text-sg-green-deep shadow-sg-check">
         <IconCheck size={34} strokeWidth={2.8} />
       </span>
@@ -307,7 +309,7 @@ export function Receipt({ booking: b, now, notice }: { booking: PortalBooking; n
       <GlassCard className="flex flex-col gap-2.5 p-4 text-[14px]">
         {row(s.what, b.title)}
         {when && row(s.when, when)}
-        {paid ? <b className="font-semibold">{s.lommebok.pay.paid}</b> : b.priceNok !== null && row(s.price, formatKr(b.priceNok))}
+        {paid ? <b className="font-semibold">{s.lommebok.pay.paid}</b> : b.priceNok !== null && row(s.price, cup && !b.priceNok ? s.turnering.free : formatPrice(b.priceNok))}
         {notice && !paid && <p role="alert" className="m-0">{notice}</p>}
         {!paid && <WalletPayButton booking={b} now={now} onPaid={() => setPaid(true)} />}
         {paid ? (
@@ -319,6 +321,8 @@ export function Receipt({ booking: b, now, notice }: { booking: PortalBooking; n
             <span className="text-[13px] text-muted">{s.pay.choose}</span>
             <PayButton start={(back) => getServices().portal.pay(club.syntriq!.slug, b.id, back)} label={s.pay.now} />
           </>
+        ) : cup ? (
+          <span className="text-[12px] text-muted">{queued ? s.turnering.payIfSpot : b.priceNok ? s.turnering.payAtClub : s.turnering.cancelRule}</span>
         ) : (
           <span className="text-[12px] text-muted">{s.payAtClub}</span>
         )}

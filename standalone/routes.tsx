@@ -24,6 +24,7 @@ import { VtgPage } from "@/components/club/VtgPage";
 import { LiveBallsPage, LiveBookIndex, LiveCartPage, LiveCoursePage, LiveTimePage } from "@/components/live/BookingPages";
 import { LiveBookingsPage, LiveMePage } from "@/components/live/MyPages";
 import { InfoPage } from "@/components/live/InfoPage";
+import { TournamentSignupPage } from "@/components/live/TournamentSignupPage";
 import { LoginPage } from "@/components/live/LoginPage";
 import { CourseMapPage, FrontCourseMapPage } from "@/components/live/CourseMapPage";
 import { TrackmanPage } from "@/components/live/TrackmanPage";
@@ -91,6 +92,7 @@ function resolveLive(section?: string, sub?: string): ReactNode {
   }
   if (section === "baller") return <LiveBallsPage />;
   if (section === "kurs") return <LiveCoursePage />;
+  if (section === "turnering") return <TournamentSignupPage />;
   if (section === "meg") return sub === "bookinger" ? <LiveBookingsPage /> : sub === "trackman" ? <TrackmanPage /> : sub === "baner" ? <CourseMapPage /> : <LiveMePage />;
   // Banespillet (/info/spill) trenger filene i public/bane3d og er ikke med i demofilen.
   if (section === "info") return <InfoPage />;

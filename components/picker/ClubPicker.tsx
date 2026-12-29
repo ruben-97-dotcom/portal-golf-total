@@ -10,8 +10,8 @@ import { upcomingTournaments } from "@/lib/domain/tournaments";
 import { locate, usePosition } from "@/lib/hooks/usePosition";
 import { useNow, useSelectedClub } from "@/lib/hooks/useServices";
 import { fmt } from "@/lib/i18n";
+import { useTournaments } from "@/lib/hooks/useTournaments";
 import { useT } from "@/lib/i18n/useT";
-import { demoTournaments } from "@/lib/preview/tournaments";
 import { getServices } from "@/lib/services";
 import { HomeShell } from "./HomeShell";
 import { TournamentTeaser } from "./TournamentsPage";
@@ -38,6 +38,7 @@ export function ClubPicker() {
     if (!choosing && remembered && services.clubs.get(remembered)) router.replace(`/${remembered}`);
   }, [choosing, remembered, router, services.clubs]);
 
+  const [tournaments] = useTournaments();
   const hits = useMemo(() => byDistance(searchClubs([...clubs], query), position), [clubs, query, position]);
 
   async function findNearest() {
@@ -54,7 +55,7 @@ export function ClubPicker() {
     return <div className="min-h-dvh bg-bg" aria-busy />;
   }
 
-  const next = now === undefined ? [] : upcomingTournaments(demoTournaments(now), now, { position }).slice(0, 5);
+  const next = now === undefined || !tournaments ? [] : upcomingTournaments(tournaments, now, { position }).slice(0, 5);
   return (
     <HomeShell title={t.picker.title} lead={t.picker.intro}>
       <div className="flex gap-2">
