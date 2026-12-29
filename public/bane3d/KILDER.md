@@ -18,7 +18,9 @@ Laget med `scripts/spiller/bygg.py`. Svingen ligger i `components/game/swing-dat
 
 - Kropp, ansikt, hender og klær: [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) (MIT, lisensen står under).
   Bearbeidet av oss: satt sammen av flere figurer, forenklet, klærne gjort om til golfklær i gråtoner.
-- Skjørtet, bøttehatten, køllene og svingen: laget av oss.
+- Skjørtet, bøttehatten og køllene: laget av oss.
+- Svingen: laget av oss, med håndbanen og kroppens bevegelse lest av fra opptak av en ekte golfsving. The data used in this project was obtained from
+  [mocap.cs.cmu.edu](http://mocap.cs.cmu.edu). The database was created with funding from NSF EIA-0196217.
 
 ```
 MIT License

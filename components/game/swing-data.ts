@@ -1,7 +1,7 @@
 import type { ClubId } from "@/lib/domain/course/shot";
 
 /**
- * Svingen til en tourspiller, satt ut fra stillingene P1–P10 som proer lærer bort. Sekunder regnet fra treffet, så tempoet er 3:1.
+ * Svingen til en tourspiller, satt ut fra stillingene P1–P10 som proer lærer bort og opptak av en ekte sving (se KILDER.md). Sekunder regnet fra treffet, så tempoet er 3:1.
  * Hva som er annerledes for hver kølle, står i STYLE nederst. Vinkler i grader. Kroppen: minus er vridd bort fra målet, pluss er mot målet.
  */
 export const TEMPO = { back: 0.8, down: 0.26, through: 0.7 } as const;
@@ -11,38 +11,41 @@ export const TEMPO = { back: 0.8, down: 0.26, through: 0.7 } as const;
  * bryst: vridning rundt ryggraden, bøy igjen, lent bort fra målet; hode: vridning, bøy; hælen bak: 0 nede, 1 på tå.
  */
 export const BODY: readonly (readonly number[])[] = [
-  [-1.06, 0, 0, 1, 0, 5, 1, 0, 0, 1, 0],
-  [-0.66, -13, -0.1, 1, 0, -36, 1, 0, -4, 1, 0],
-  [-0.5, -30, -0.13, 1, 0, -66, 1, 0, -9, 1, 0],
-  [-0.34, -42, -0.08, 0.97, 0, -86, 1, 0, -13, 1, 0],
-  [-0.26, -43, 0, 0.97, -0.005, -92, 1, 0, -14, 1, 0],
-  [-0.17, -26, 0.17, 1, -0.02, -80, 1.02, 3, -14, 1, 0],
-  [-0.1, -2, 0.32, 0.98, -0.018, -52, 1.02, 7, -13, 1, 0.05],
-  [-0.045, 20, 0.4, 0.88, -0.014, -14, 1.02, 9, -12, 1, 0.14],
-  [0, 38, 0.46, 0.76, -0.008, 20, 1, 10, -10, 1, 0.24],
-  [0.05, 54, 0.55, 0.62, 0.004, 48, 0.9, 14, -4, 1, 0.38],
-  [0.13, 72, 0.68, 0.42, 0.014, 80, 0.6, 15, 26, 0.8, 0.62],
-  [0.26, 88, 0.78, 0.2, 0.014, 104, 0.24, 8, 62, 0.4, 0.86],
-  [0.45, 96, 0.82, 0.08, 0.012, 114, 0.04, 3, 82, 0.12, 1],
-  [0.7, 98, 0.84, 0.05, 0.01, 116, 0, 2, 86, 0.06, 1],
+  [-1.06, 0, 0, 1, 0, 3, 1, 0, 0, 1, 0],
+  [-0.84, -9, -0.08, 1, 0, -20, 1, 0, -2, 1, 0],
+  [-0.68, -20, -0.15, 1, 0, -44, 1, 0, -5, 1, 0],
+  [-0.52, -34, -0.18, 1, -0.004, -70, 1, 0, -9, 1, 0],
+  [-0.38, -43, -0.15, 1, -0.01, -88, 1, 0, -12, 1, 0],
+  [-0.26, -46, -0.06, 1, -0.018, -96, 1, 0, -13, 1, 0],
+  [-0.18, -32, 0.13, 1, -0.024, -84, 1.03, 2, -13, 1, 0],
+  [-0.11, -8, 0.29, 0.98, -0.028, -58, 1.04, 5, -12, 1, 0.02],
+  [-0.05, 18, 0.38, 0.9, -0.022, -18, 1.03, 8, -11, 1, 0.09],
+  [0, 38, 0.44, 0.8, -0.008, 17, 1, 11, -9, 1, 0.18],
+  [0.05, 53, 0.51, 0.68, 0.002, 46, 0.94, 15, -4, 1, 0.3],
+  [0.12, 70, 0.62, 0.48, 0.008, 76, 0.78, 18, 14, 0.9, 0.5],
+  [0.22, 86, 0.76, 0.24, 0.01, 101, 0.45, 15, 48, 0.55, 0.78],
+  [0.36, 96, 0.86, 0.08, 0.008, 116, 0.16, 8, 76, 0.2, 0.96],
+  [0.52, 99, 0.9, 0.02, 0.006, 121, 0.05, 4, 85, 0.08, 1],
+  [0.7, 99, 0.9, 0.01, 0.005, 120, 0.04, 3, 86, 0.06, 1],
 ];
 /** Tid, og køllens vinkel: 0 ved ballen, 90 vannrett bak, 180 rett opp, 270 vannrett over skulderen. Minus etter treffet. */
 export const CLUB_ANGLE: readonly (readonly number[])[] = [
-  [-1.06, 0], [-0.86, 26], [-0.66, 90], [-0.5, 170], [-0.36, 230], [-0.26, 255], [-0.17, 252], [-0.1, 178], [-0.045, 80], [0, 0],
-  [0.05, -78], [0.13, -160], [0.26, -232], [0.45, -278], [0.7, -288],
+  [-1.06, 0], [-0.86, 26], [-0.66, 90], [-0.5, 170], [-0.36, 234], [-0.26, 262], [-0.17, 256], [-0.1, 178], [-0.045, 80], [0, 0],
+  [0.05, -80], [0.13, -172], [0.26, -232], [0.45, -284], [0.7, -300],
 ];
-/** Tid, og venstre arm fram til treffet: vinkelen (0 = rett ned, 90 = vannrett) og hvor bratt planet dens er. */
-export const ARM: readonly (readonly number[])[] = [
-  [-1.06, 14, 72], [-0.66, 50, 66], [-0.5, 94, 60], [-0.36, 140, 55], [-0.26, 158, 54], [-0.17, 130, 49], [-0.1, 88, 61], [-0.045, 33, 70], [0, 12, 72],
-];
-/** Tid, og hendene etter treffet, sett fra brystet i armlengder: fram, opp og mot venstre. */
-export const RELEASE: readonly (readonly number[])[] = [
-  [0, 0.5, -0.8, 0.05], [0.05, 0.84, -0.78, 0.06], [0.13, 1.12, -0.42, 0.01], [0.26, 1.02, 0.32, 0.12], [0.45, 0.3, 0.58, 0.46], [0.7, 0.22, 0.55, 0.46],
+/**
+ * Tid, og hendene sett fra midt mellom skuldrene, i armlengder: mot ballen, opp og bort fra målet. Sett bakfra går hendene nesten i en
+ * rett linje, tett på kroppen, fra ballen til over høyre skulder og ned igjen. Banen er lest av fra opptak av en ekte sving (se KILDER.md).
+ */
+export const HANDS: readonly (readonly number[])[] = [
+  [-1.06, 0.14, -0.92, -0.05], [-0.88, 0.17, -0.88, 0.16], [-0.72, 0.12, -0.72, 0.47], [-0.55, -0.02, -0.28, 0.78], [-0.42, -0.19, 0.2, 0.7], [-0.26, -0.33, 0.585, 0.35],
+  [-0.195, -0.28, 0.42, 0.56], [-0.13, -0.15, 0.1, 0.78], [-0.08, 0.03, -0.36, 0.74], [-0.04, 0.15, -0.74, 0.38], [0, 0.16, -0.9, -0.12],
+  [0.05, 0.12, -0.78, -0.53], [0.1, 0.01, -0.45, -0.86], [0.16, -0.12, -0.02, -0.9], [0.25, -0.32, 0.5, -0.62], [0.38, -0.41, 0.7, -0.3], [0.52, -0.42, 0.68, -0.2], [0.7, -0.42, 0.63, -0.19],
 ];
 /** Tid, hvor langt håndbaken på venstre hånd er bøyd bakover (minus er innover), og den største vinkelen mellom underarmen og skaftet. */
 export const WRIST: readonly (readonly number[])[] = [
-  [-1.06, 12, 90], [-0.66, 8, 90], [-0.36, 2, 90], [-0.26, 0, 91], [-0.17, 0, 84], [-0.1, -8, 74], [-0.045, -4, 45], [0, -4, 34],
-  [0.05, 6, 24], [0.13, 18, 60], [0.26, 20, 70], [0.45, 30, 85], [0.7, 28, 85],
+  [-1.06, 12, 90], [-0.66, 8, 90], [-0.36, 2, 93], [-0.26, 0, 96], [-0.17, 0, 84], [-0.1, -8, 74], [-0.045, -4, 45], [0, -4, 34],
+  [0.05, 6, 26], [0.13, 18, 66], [0.26, 20, 70], [0.45, 30, 85], [0.7, 28, 85],
 ];
 /** Køllens vinkel, og hvor mye underarmene har rullet, så slagflaten er rett ved ballen og venstre håndledd er flatt på toppen. */
 export const ROLL: readonly (readonly number[])[] = [
@@ -55,15 +58,13 @@ const SWINGS: Record<ClubId, SwingClub> = { D: "driver", "3W": "wood", "5W": "wo
 export const swingClub = (id: ClubId): SwingClub => SWINGS[id];
 
 /**
- * Hva som skiller svingene. Stillingene over er for et kort jern med alle tallene lik 1.
+ * Hva som skiller svingene. Stillingene over er for en full driver.
  * Driveren svinges flatt og langt og treffer ballen på vei opp. En wedge svinges bratt og kort, med vekten på venstre fot, og treffer på vei ned.
  */
 export interface Style {
-  /** Hvor mye hoftene og skuldrene vris, og hvor langt armene og køllen går på toppen. */
-  hips: number;
-  chest: number;
-  arms: number;
-  club: number;
+  /** Hvor langt baksvingen går, og hvor langt avslutningen går. */
+  full: number;
+  finish: number;
   /** Hvor mange grader brattere (pluss) eller flatere (minus) armene svinger. */
   steep: number;
   /** Vekten på venstre fot ved ballen, og hvor langt hoftene glir mot målet. */
@@ -73,27 +74,26 @@ export interface Style {
   behind: number;
   /** Grader køllen treffer mer oppover (pluss) eller nedover (minus) enn av seg selv. */
   attack: number;
-  /** Hvor langt avslutningen går. */
-  finish: number;
-  /** Hvor åpne hoftene er i treffet. */
+  /** Hvor mye hoftene vris bak, og hvor åpne de er i treffet. */
+  hips: number;
   open: number;
 }
 const STYLE: Record<SwingClub, Style> = {
-  driver: { hips: 1.12, chest: 1.06, arms: 1.05, club: 1.07, steep: -7, press: 0.28, slide: 1.05, behind: 1.25, attack: 2, finish: 1, open: 1 },
-  wood: { hips: 1.06, chest: 1.04, arms: 1.02, club: 1.03, steep: -4, press: 0.28, slide: 1.08, behind: 1.15, attack: -1, finish: 1, open: 1 },
-  long: { hips: 1, chest: 1, arms: 1, club: 1, steep: -1, press: 0.22, slide: 1, behind: 1, attack: 0, finish: 1, open: 1 },
-  short: { hips: 0.93, chest: 0.96, arms: 0.95, club: 0.95, steep: 2, press: 0.28, slide: 0.95, behind: 0.8, attack: 0, finish: 0.85, open: 1 },
-  wedge: { hips: 0.74, chest: 0.85, arms: 0.72, club: 0.8, steep: 6, press: 0.42, slide: 0.75, behind: 0.3, attack: 0, finish: 0.36, open: 1 },
+  driver: { full: 1, finish: 1, steep: -3, press: 0.02, slide: 1, behind: 1.25, attack: 2, hips: 1, open: 1 },
+  wood: { full: 0.96, finish: 1, steep: -1, press: 0.06, slide: 1, behind: 1.1, attack: -0.4, hips: 1, open: 1 },
+  long: { full: 0.93, finish: 1, steep: 1, press: 0.1, slide: 1, behind: 1, attack: -0.6, hips: 1, open: 1 },
+  short: { full: 0.9, finish: 0.85, steep: 3, press: 0.16, slide: 0.95, behind: 0.8, attack: -0.6, hips: 0.96, open: 1 },
+  wedge: { full: 0.74, finish: 0.36, steep: 5, press: 0.3, slide: 0.75, behind: 0.35, attack: 0, hips: 0.85, open: 1 },
 };
 
 /** To måter å svinge på, som to av de beste i verden. */
 export type Player = "man" | "woman";
 /** Det som er særpreget, ganget med (eller lagt til, for `steep`) stilen til køllen. */
 const PLAYER: Record<Player, Style> = {
-  // Full skuldervridning, flat og stille på toppen, og hoftene langt åpne med hendene foran i treffet.
-  man: { hips: 1, chest: 1.015, arms: 1, club: 1, steep: -2, press: 1, slide: 0.95, behind: 1, attack: 1, finish: 1, open: 1.12 },
-  // Hendene høyt og dypt på toppen, hoftene tydelig mot målet først i nedsvingen, og en lang og høy avslutning.
-  woman: { hips: 1.06, chest: 1, arms: 1.05, club: 0.98, steep: 4, press: 1, slide: 1.2, behind: 1.05, attack: 1, finish: 1.15, open: 1 },
+  // Stille og nøytral på toppen, og hoftene langt åpne med hendene foran i treffet.
+  man: { full: 1, finish: 1, steep: 0, press: 1, slide: 1, behind: 1, attack: 1, hips: 1, open: 1.08 },
+  // Hendene litt høyere, hoftene mer mot målet først i nedsvingen, og en lang avslutning.
+  woman: { full: 1, finish: 1.1, steep: 3, press: 1, slide: 1.06, behind: 1.05, attack: 1, hips: 1.05, open: 1 },
 };
 export function styleOf(club: SwingClub, player: Player): Style {
   const [a, b] = [STYLE[club], PLAYER[player]];
