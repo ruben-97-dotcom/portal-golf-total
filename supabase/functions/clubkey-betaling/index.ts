@@ -22,6 +22,7 @@ Deno.serve((req: Request) =>
     ],
     fetch,
     now: () => Date.now(),
+    wait: (ms) => new Promise((r) => setTimeout(r, ms)),
     db: async (fn, args) => {
       const res = await fetch(`${url}/rest/v1/rpc/${fn}`, {
         method: "POST",

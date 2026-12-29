@@ -14,11 +14,15 @@ let stripe: Record<string, { status?: number; body: object }>;
 let calls: { url: string; init: RequestInit }[];
 let rpc: { fn: string; args: Record<string, unknown> }[];
 let deps: Deps;
+let waits: number[];
+let queue: Record<string, unknown[]>;
 
 beforeEach(() => {
   vi.spyOn(console, "error").mockImplementation(() => {});
   calls = [];
   rpc = [];
+  waits = [];
+  queue = {};
   db = { clubkey_betaling_start: { ok: true, ny: true, ...payment, okt: null }, clubkey_betaling_hent: payment, clubkey_betaling_betalt: "betalt", clubkey_refusjon_fra_stripe: "hele" };
   stripe = { "checkout/sessions": { body: { id: "cs_1", url: "https://checkout.stripe.com/x" } }, "checkout/sessions/cs_1": { body: { status: "open", payment_status: "unpaid", url: "https://checkout.stripe.com/x" } }, refunds: { body: { id: "re_1" } } };
   deps = {
@@ -26,7 +30,9 @@ beforeEach(() => {
     webhookSecret: "whsec",
     origins: ["https://www.clubkey.no"],
     now: () => 1_800_000_000_000,
-    db: async (fn, args) => (rpc.push({ fn, args: args as Record<string, unknown> }), db[fn] ?? null),
+    wait: async (ms) => waits.push(ms),
+    // Svarene i `queue` brukes først, i rekkefølge.
+    db: async (fn, args) => (rpc.push({ fn, args: args as Record<string, unknown> }), queue[fn]?.shift() ?? db[fn] ?? null),
     fetch: (async (url: string, init: RequestInit) => {
       calls.push({ url, init });
       const r = stripe[url.replace("https://api.stripe.com/v1/", "").replace("https://api.stripe.com/", "")]!;
@@ -65,6 +71,22 @@ describe("start", () => {
     expect(await start()).toEqual({ status: 400, body: { ok: false, error: "Fant ikke bookingen" } });
     expect(calls).toEqual([]);
     for (const bad of ["https://evil.no/golf-test/betaling", "https://www.clubkey.no.evil.no/a/betaling", "https://www.clubkey.no/golf-test/meg", "tull"]) expect(returnUrl(bad, deps.origins)).toBeNull();
+  });
+
+  it("to trykk samtidig: den siste venter på den første og får samme betaling", async () => {
+    const busy = { ok: false, error: "Prøv igjen om et lite minutt" };
+    queue.clubkey_betaling_start = [busy, busy];
+    db.clubkey_betaling_start = { ok: true, ny: false, ...payment };
+    expect((await start()).body).toMatchObject({ ok: true, url: "https://checkout.stripe.com/x", betaling_id: ID });
+    expect(waits).toEqual([1000, 1000]);
+    expect(calls.map((c) => c.init.method)).toEqual(["GET"]);
+  });
+
+  it("gir opp etter noen sekunder når den første aldri får svar", async () => {
+    db.clubkey_betaling_start = { ok: false, error: "Prøv igjen om et lite minutt" };
+    expect(await start()).toEqual({ status: 400, body: { ok: false, error: "Prøv igjen om et lite minutt" } });
+    expect(waits).toHaveLength(6);
+    expect(calls).toEqual([]);
   });
 
   it("viser aldri feilen fra Stripe rått", async () => {
@@ -547,6 +569,24 @@ describe("betaling fra klubbens nettside", () => {
   it("kurs", async () => {
     await post({ ...buy, paamelding: undefined, kurs: BOOKING });
     expect(rpc[0]!.args).toMatchObject({ p_type: "kurs", p_ref: BOOKING });
+  });
+  it("to faner samtidig: byttes nøkkelen imens, hentes en ny", async () => {
+    queue.clubkey_nettside_bestill = [{ ok: true, id: BOOKING, nokkel: "gammel", domene: "golfklubben.no" }];
+    queue.clubkey_betaling_start = [{ ok: false, error: "Fant ikke bookingen" }];
+    db.clubkey_betaling_start = { ok: true, ny: false, ...payment, merke };
+    expect((await post(buy)).body).toMatchObject({ ok: true, url: "https://checkout.stripe.com/x", betaling_id: ID });
+    expect(rpc.filter((x) => x.fn === "clubkey_betaling_start").map((x) => x.args.p_nokkel)).toEqual(["gammel", "hemmelig"]);
+    expect(calls.map((c) => c.init.method)).toEqual(["GET"]);
+  });
+  it("prøver høyst seks ganger, og ikke på nytt når svaret er et ordentlig nei", async () => {
+    const tries = () => rpc.filter((x) => x.fn === "clubkey_nettside_bestill").length;
+    db.clubkey_betaling_start = { ok: false, error: "Fant ikke bookingen" };
+    expect(await post(buy)).toEqual({ status: 400, body: { ok: false, error: "Fant ikke bookingen" } });
+    expect(tries()).toBe(6);
+    rpc = [];
+    db.clubkey_betaling_start = { ok: false, error: "Bookingen er avbestilt" };
+    expect((await post(buy)).body.error).toBe("Bookingen er avbestilt");
+    expect(tries()).toBe(1);
   });
   it("et nytt forsøk legger ikke gamle svar oppå hverandre i adressen", async () => {
     await post({ ...buy, retur: `https://golfklubben.no/?clubkey_betaling=${BOOKING}&clubkey_avbrutt=1` });

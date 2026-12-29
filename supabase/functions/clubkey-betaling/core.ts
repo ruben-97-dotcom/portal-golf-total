@@ -16,6 +16,7 @@ export interface Deps {
   /** Adressene Stripe får sende brukeren tilbake til. */
   origins: string[];
   now: () => number;
+  wait: (ms: number) => Promise<unknown>;
 }
 
 interface Payment {
@@ -334,16 +335,27 @@ export function siteUrl(raw: string, domain: string | null, origins: string[]): 
   }
 }
 
+/** Svarene fra clubkey_betaling_start når den samme betalingen startes to steder samtidig. Testes mot databasen i portal-syntriq (golf-felles-betaling.test.sql). */
+const BUSY = "Prøv igjen om et lite minutt"; // Den andre venter på Stripe.
+const GONE = "Fant ikke bookingen"; // Den andre har fått en nyere nøkkel (bare nettsiden).
+
 /** `site`: betalingen kommer fra klubbens nettside, og kunden skal tilbake dit. */
 async function start(d: Deps, body: Record<string, unknown>, site: URL | null = null, retry = true): Promise<Response> {
   const back = site ? new URL(site) : returnUrl(text(body.retur), d.origins);
   if (!back) return json(400, { ok: false, error: "Ugyldig returadresse" });
-  const p = (await d.db("clubkey_betaling_start", {
-    p_slug: text(body.slug),
-    p_bestilling: body.bestilling,
-    p_nokkel: text(body.nokkel),
-    p_live: /^(sk|rk)_live_/.test(d.key),
-  })) as (Payment & { ok: true; ny: boolean }) | Rejected;
+  const claim = async () =>
+    (await d.db("clubkey_betaling_start", {
+      p_slug: text(body.slug),
+      p_bestilling: body.bestilling,
+      p_nokkel: text(body.nokkel),
+      p_live: /^(sk|rk)_live_/.test(d.key),
+    })) as (Payment & { ok: true; ny: boolean }) | Rejected;
+  let p = await claim();
+  // To trykk eller to faner: vent på den første, så begge kommer til samme betaling. Databasen lager aldri to.
+  for (let i = 0; i < 6 && !p.ok && p.error === BUSY; i++) {
+    await d.wait(1000);
+    p = await claim();
+  }
   if (!p.ok) return json(400, { ok: false, error: p.error });
 
   if (!p.ny) {
@@ -498,11 +510,19 @@ export async function handle(req: Request, d: Deps): Promise<Response> {
       // Klubbens nettside sender bare hvilken påmelding det gjelder. Klubb, pris og hvor kunden kan sendes tilbake, kommer fra databasen.
       const kurs = UUID.test(text(body.kurs));
       if (!kurs && !UUID.test(text(body.paamelding))) return json(400, { ok: false, error: "Fant ikke påmeldingen" });
-      const o = (await d.db("clubkey_nettside_bestill", { p_slug: text(body.slug), p_type: kurs ? "kurs" : "paamelding", p_ref: kurs ? body.kurs : body.paamelding, p_ip: ipOf(req) })) as { ok: true; id: string; nokkel: string; domene: string | null } | Rejected;
-      if (!o.ok) return json(400, { ok: false, error: o.error });
-      const site = siteUrl(text(body.retur), o.domene, d.origins);
-      if (!site) return json(400, { ok: false, error: "Betalingen må startes fra klubbens egen nettside" });
-      return await start(d, { slug: body.slug, bestilling: o.id, nokkel: o.nokkel }, site);
+      for (let left = 6; ; left--) {
+        const o = (await d.db("clubkey_nettside_bestill", { p_slug: text(body.slug), p_type: kurs ? "kurs" : "paamelding", p_ref: kurs ? body.kurs : body.paamelding, p_ip: ipOf(req) })) as { ok: true; id: string; nokkel: string; domene: string | null } | Rejected;
+        if (!o.ok) return json(400, { ok: false, error: o.error });
+        const site = siteUrl(text(body.retur), o.domene, d.origins);
+        if (!site) return json(400, { ok: false, error: "Betalingen må startes fra klubbens egen nettside" });
+        const res = await start(d, { slug: body.slug, bestilling: o.id, nokkel: o.nokkel }, site);
+        // Bestillingen finnes, vi fikk den nettopp. Da har et annet kall byttet nøkkelen imens, og vi henter en ny.
+        if (left > 1 && res.status === 400 && ((await res.clone().json()) as Rejected).error === GONE) {
+          await d.wait(100 + Math.random() * 700);
+          continue;
+        }
+        return res;
+      }
     }
     if (body.action === "ai-abo") return await subscribe(d, body, ipOf(req));
     if (body.action === "ai-sjekk" || body.action === "ai-si-opp") {
