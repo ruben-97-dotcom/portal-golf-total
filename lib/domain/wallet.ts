@@ -12,6 +12,8 @@ export interface WalletItem {
   name: string;
   /** Fått som bonus, ikke kjøpt. */
   free: boolean;
+  /** Kjøpet det hører til. null for bonus. */
+  packId: string | null;
   left: number;
   total: number;
   /** Midnatt etter den siste dagen for det som er kjøpt. */
@@ -38,11 +40,27 @@ export interface WalletUse {
   title: string;
   at: EpochMs;
 }
+/** Penger man har bedt om tilbake for en pakke. `sent`: på vei fra Stripe. */
+export interface WalletRefund {
+  packId: string;
+  name: string;
+  amountNok: number;
+  state: "asked" | "sent" | "paid" | "declined";
+  message: string;
+}
+/** Det man får tilbake hvis man ber om det nå. `instant`: angret i tide, og klubben trenger ikke svare. */
+export interface RefundQuote {
+  amountNok: number;
+  priceNok: number;
+  parts: { kind: WalletKind; left: number; total: number }[];
+  instant: boolean;
+}
 export interface Wallet {
   /** Klubben har en ballmaskin som er koblet til. */
   machine: boolean;
   items: WalletItem[];
   codes: BucketCode[];
+  refunds: WalletRefund[];
   used: WalletUse[];
 }
 /** Dekker det man har, hele timen? */
@@ -66,6 +84,13 @@ export function parseBucketCode(raw: unknown): BucketCode | null {
   return str(k.kode) && !Number.isNaN(expiresAt) ? { code: str(k.kode), productId: str(k.produkt_id), bucketName: str(k.botte), balls: num(k.baller), expiresAt } : null;
 }
 
+const REFUND: Record<string, WalletRefund["state"]> = { bedt: "asked", sendt: "sent", betalt: "paid", avslatt: "declined" };
+export function parseRefundQuote(raw: unknown): RefundQuote | null {
+  const r = obj(raw);
+  const parts = list(r.innhold).flatMap((x) => (KIND[str(x.type)] ? [{ kind: KIND[str(x.type)]!, left: num(x.rest), total: num(x.antall) }] : []));
+  return r.ok === true && num(r.belop_ore) > 0 ? { amountNok: num(r.belop_ore) / 100, priceNok: num(r.pris_ore) / 100, parts, instant: r.straks === true } : null;
+}
+
 /** null når klubben ikke har lommebok. */
 export function parseWallet(raw: unknown): Wallet | null {
   const r = obj(raw);
@@ -76,10 +101,14 @@ export function parseWallet(raw: unknown): Wallet | null {
       const [kind, expiresAt] = [KIND[str(p.type)], Date.parse(str(p.utloper))];
       if (!kind || Number.isNaN(expiresAt) || num(p.rest) <= 0) return [];
       return [{
-        id: `${str(p.kilde)}-${str(p.id)}-${kind}`, kind, name: str(p.navn), free: p.kilde === "bonus", left: num(p.rest), total: num(p.antall), expiresAt,
+        id: `${str(p.kilde)}-${str(p.id)}-${kind}`, kind, name: str(p.navn), free: p.kilde === "bonus", packId: p.kilde === "pakke" ? str(p.id) : null, left: num(p.rest), total: num(p.antall), expiresAt,
         productId: str(p.produkt_id) || null, bucketName: str(p.botte), balls: num(p.baller),
         weekdays: Array.isArray(p.ukedager) && p.ukedager.length ? p.ukedager.filter((d): d is number => typeof d === "number") : null, from: clock(p.fra), until: clock(p.til),
       }];
+    }),
+    refunds: list(r.refusjoner).flatMap((x) => {
+      const state = REFUND[str(x.status)];
+      return state ? [{ packId: str(x.kjop), name: str(x.navn), amountNok: num(x.belop_ore) / 100, state, message: str(x.melding) }] : [];
     }),
     codes: list(r.koder).flatMap((k) => parseBucketCode(k) ?? []),
     used: list(r.brukt).flatMap((u) => {
@@ -119,4 +148,16 @@ export function bucketsOf(w: Wallet): Buckets[] {
     by.set(id, { ...b, left: b.left + i.left, items: [...b.items, i] });
   }
   return [...by.values()];
+}
+
+export interface Pack {
+  id: string;
+  name: string;
+  expiresAt: EpochMs;
+}
+/** Pakkene man har kjøpt og ikke brukt opp. En pakke kan ligge i lommeboka på tre steder. */
+export function packsOf(w: Wallet): Pack[] {
+  const by = new Map<string, Pack>();
+  for (const i of w.items) if (i.packId) by.set(i.packId, { id: i.packId, name: i.name, expiresAt: i.expiresAt });
+  return [...by.values()].sort((a, b) => a.expiresAt - b.expiresAt);
 }

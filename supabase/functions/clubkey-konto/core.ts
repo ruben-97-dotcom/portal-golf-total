@@ -88,6 +88,11 @@ export function walletCall(b: Record<string, unknown>): { fn: string; args: obje
   const produkt = id(b.produkt);
   if (b.action === "tilgode_botte") return { fn: "clubkey_tilgode_botte", args: produkt ? { p_produkt: produkt } : null };
   if (b.action === "tilgode_betal") return { fn: "clubkey_tilgode_betal", args: bestilling && nokkel ? { p_bestilling: bestilling, p_nokkel: nokkel } : null };
+  if (b.action === "pakke_refusjon") {
+    const [kjop, belop] = [id(b.kjop), Number.isInteger(b.belop_ore) && (b.belop_ore as number) > 0 ? b.belop_ore : null];
+    const valid = kjop && (b.gjor === "se" || b.gjor === "trekk" || (b.gjor === "be" && belop));
+    return { fn: "clubkey_pakke_refusjon", args: valid ? { p_kjop: kjop, p_gjor: b.gjor, p_belop_ore: b.gjor === "be" ? belop : null } : null };
+  }
   if (b.action !== "tilgode_tid") return null;
   const [post, starter, slutter] = [id(b.post), time(b.starter), time(b.slutter)];
   const p = "bestilling" in b ? (bestilling && nokkel ? { bestilling, nokkel } : null) : post && starter && slutter ? { post, starter, slutter } : null;

@@ -8,8 +8,9 @@ function setup(reply: (action: string, data?: object) => unknown = () => WALLET)
   const subs = new Set<() => void>();
   const wallet = vi.fn(async (_slug: string, action: string, data?: object) => reply(action, data));
   const account: WalletAccount = { subscribe: (cb) => (subs.add(cb), () => subs.delete(cb)), sessionId: () => okt, wallet };
-  const s = new SyntriqWalletService(account, { keyOf: (_, id) => `nokkel-${id}` }, { now: () => now });
-  return { s, wallet, login: (o?: string) => ((okt = o), subs.forEach((c) => c())), wait: (ms: number) => (now += ms) };
+  const paymentStatus = vi.fn(async (_id: string) => ({}));
+  const s = new SyntriqWalletService(account, { keyOf: (_, id) => `nokkel-${id}`, paymentStatus }, { now: () => now });
+  return { s, wallet, paymentStatus, login: (o?: string) => ((okt = o), subs.forEach((c) => c())), wait: (ms: number) => (now += ms) };
 }
 const sim: TimeResource = { id: "sim", title: "Simulator 1", kind: "simulator", priceNok: 250, openMin: 0, closeMin: 1440, slotMin: 60, busy: [] };
 
@@ -71,4 +72,25 @@ it("koden til bøtta, og lommeboka oppdateres med en gang", async () => {
   const { s, wallet } = setup((a) => (a === "tilgode_botte" ? { ok: true, kode: "123456", produkt_id: "p", botte: "Liten", baller: 50, utloper: "2027-01-02T00:00:00Z" } : WALLET));
   expect((await s.bucket("k", "p")).code).toBe("123456");
   expect(wallet.mock.calls.map((c) => c[1])).toEqual(["tilgode_botte", "lommebok"]);
+});
+
+it("penger tilbake: beløpet man så sendes med, og Stripe spørres bare når klubben ikke må svare", async () => {
+  let straks = false;
+  const { s, wallet, paymentStatus } = setup((a, d) => (a !== "pakke_refusjon" ? WALLET : (d as { gjor: string }).gjor === "se" ? { ok: true, belop_ore: 79200, pris_ore: 99000, innhold: [], straks } : { ok: true, betaling: straks ? "b1" : null }));
+  expect(await s.refundQuote("k", "1")).toMatchObject({ amountNok: 792, priceNok: 990, instant: false });
+  await s.askRefund("k", "1", 792);
+  expect(wallet).toHaveBeenCalledWith("k", "pakke_refusjon", { kjop: "1", gjor: "be", belop_ore: 79200 });
+  expect(paymentStatus).not.toHaveBeenCalled();
+  straks = true;
+  paymentStatus.mockRejectedValueOnce(new Error());
+  await s.askRefund("k", "1", 792);
+  expect(paymentStatus).toHaveBeenCalledWith("b1");
+  expect(wallet.mock.lastCall?.[1]).toBe("lommebok");
+});
+it("et nei er aldri et ja, og lommeboka hentes på nytt", async () => {
+  const { s, wallet } = setup((a) => (a === "pakke_refusjon" ? null : WALLET));
+  await expect(s.refundQuote("k", "1")).rejects.toThrow();
+  await expect(s.askRefund("k", "1", 1)).rejects.toThrow();
+  await expect(s.withdrawRefund("k", "1")).rejects.toThrow();
+  expect(wallet.mock.lastCall?.[1]).toBe("lommebok");
 });

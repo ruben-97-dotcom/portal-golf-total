@@ -14,7 +14,7 @@ import type { AuthSession, ClubConfig, ClubMessage, CourseConditions, EpochMs, L
 import type { SafeGolfOverview } from "@/lib/domain/anonymousPosition";
 import type { SafeGolfSettings } from "@/lib/domain/safegolfBridge";
 import type { PackageShop, ShopPackage } from "@/lib/domain/packages";
-import type { BucketCode, Wallet, WalletFit } from "@/lib/domain/wallet";
+import type { BucketCode, RefundQuote, Wallet, WalletFit } from "@/lib/domain/wallet";
 import type { BallProduct, CartOption, Contact, PortalBooking, PortalCourse, TimeKind, TimeResource, PaymentMode, PaymentStatus } from "@/lib/domain/portal";
 import type { Account, AccountProvider } from "@/lib/domain/account";
 import type { Weather } from "@/lib/domain/weather";
@@ -258,6 +258,12 @@ export interface WalletService {
   pay(portalSlug: string, bookingId: string): Promise<void>;
   /** Koden til neste bøtte. Har man alt en ubrukt kode, får man den samme. */
   bucket(portalSlug: string, productId: string): Promise<BucketCode>;
+  /** Hva man får tilbake for det som er igjen av en pakke. */
+  refundQuote(portalSlug: string, packId: string): Promise<RefundQuote>;
+  /** Ber om pengene. Beløpet er det man så, og har det endret seg, sier serveren nei. */
+  askRefund(portalSlug: string, packId: string, amountNok: number): Promise<void>;
+  /** Beholder pakken likevel. Går bare til klubben har svart. */
+  withdrawRefund(portalSlug: string, packId: string): Promise<void>;
 }
 
 /** Skjermen i klubbhuset med QR-koden for innsjekk (/innsjekk). Kobles til med en engangskode fra portalen, ingen innlogging. */

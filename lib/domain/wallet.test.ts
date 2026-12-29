@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { bucketsOf, endsSoon, firstExpiry, itemsOf, parseBucketCode, parseFit, parseWallet, sum } from "./wallet";
+import { bucketsOf, endsSoon, firstExpiry, itemsOf, packsOf, parseBucketCode, parseFit, parseRefundQuote, parseWallet, sum } from "./wallet";
 
 const at = "2027-02-01T23:00:00+00:00";
 const raw = {
@@ -33,4 +33,15 @@ it("bøttene samles per størrelse, og det første som går ut, er lett å finne
 it("av, rare svar og koden", () => {
   expect([parseWallet({ paa: false }), parseWallet(null), parseBucketCode({ ok: true }), parseBucketCode({ kode: "1", utloper: "x" })]).toEqual([null, null, null, null]);
   expect([parseFit({ nok: true, har: 60, trengs: 60 }), parseFit(null)]).toEqual([{ enough: true, have: 60, need: 60 }, { enough: false, have: 0, need: 0 }]);
+});
+
+it("en pakke står én gang, og bonus er ikke en pakke", () => {
+  expect(packsOf(parseWallet(raw)!)).toEqual([{ id: "2", name: "Vinterpakke", expiresAt: Date.parse(at) }]);
+});
+it("tolker penger tilbake, og svaret uten beløp er ikke noe svar", () => {
+  const w = parseWallet({ ...raw, refusjoner: [{ kjop: "2", navn: "Vinterpakke", belop_ore: 79200, status: "avslatt", melding: "Ring oss" }, { kjop: "3", status: "ukjent" }] })!;
+  expect(w.refunds).toEqual([{ packId: "2", name: "Vinterpakke", amountNok: 792, state: "declined", message: "Ring oss" }]);
+  expect(parseWallet(raw)!.refunds).toEqual([]);
+  expect(parseRefundQuote({ ok: true, belop_ore: 0 })).toBeNull();
+  expect(parseRefundQuote({ ok: true, belop_ore: 79200, pris_ore: 99000, straks: true, innhold: [{ type: "baller", antall: 10, rest: 8 }, { type: "x" }] })).toEqual({ amountNok: 792, priceNok: 990, instant: true, parts: [{ kind: "balls", left: 8, total: 10 }] });
 });

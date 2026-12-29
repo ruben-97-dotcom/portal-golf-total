@@ -14,6 +14,7 @@ import { fmt } from "@/lib/i18n";
 import { useT } from "@/lib/i18n/useT";
 import { getServices } from "@/lib/services";
 import { Lots } from "./Lots";
+import { BoughtPacks, Refunds } from "./PackRefunds";
 import { WalletBuckets } from "./WalletBuckets";
 import { bucketsText } from "./WalletCard";
 
@@ -52,9 +53,10 @@ function Filled({ wallet: w }: { wallet: Wallet }) {
   const t = useT();
   const s = t.live.lommebok;
   const [balls, simulator, lesson] = [itemsOf(w, "balls"), itemsOf(w, "simulator"), itemsOf(w, "lesson")];
-  const empty = w.items.length === 0 && w.codes.length === 0;
+  const empty = w.items.length === 0 && w.codes.length === 0 && !w.refunds.some((r) => r.state === "asked");
   return (
     <>
+      <Refunds refunds={w.refunds} />
       {empty ? (
         <GlassCard className="flex flex-col items-start gap-1 p-4">
           <b className="text-[17px] font-semibold">{s.empty.title}</b>
@@ -80,6 +82,7 @@ function Filled({ wallet: w }: { wallet: Wallet }) {
       <Time kind="simulator" items={simulator} />
       <Time kind="lesson" items={lesson} />
       {w.items.some((i) => i.free) && w.items.some((i) => !i.free) && <p className="m-0 px-1 text-[13px] text-muted">{s.freeFirst}</p>}
+      <BoughtPacks wallet={w} />
       {w.used.length > 0 && (
         <>
           <SectionHeader title={s.used} className="mt-2" />

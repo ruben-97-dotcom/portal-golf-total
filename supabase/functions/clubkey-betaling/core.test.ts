@@ -330,13 +330,14 @@ describe("gebyret til Syntriq", () => {
 describe("gebyret til Stripe", () => {
   const url = (ref: string) => `payment_intents/${ref}?expand[]=latest_charge.balance_transaction`;
   const pi = (bt: object | null) => ({ body: { latest_charge: { balance_transaction: bt } } });
+  beforeEach(() => void (db.clubkey_pakke_refusjon_venter = []));
 
   it("hentes fra klubbens konto, uten vårt eget gebyr", async () => {
     db.clubkey_gebyr_mangler = [{ id: ID, konto: "acct_A", betalingsref: "pi_1" }];
     stripe[url("pi_1")] = pi({ currency: "nok", fee: 1230, fee_details: [{ type: "stripe_fee", amount: 730 }, { type: "application_fee", amount: 500 }] });
     expect((await post({ action: "gebyrer" })).body).toEqual({ ok: true });
     expect((calls[0]!.init.headers as Record<string, string>)["stripe-account"]).toBe("acct_A");
-    expect(rpc).toEqual([{ fn: "clubkey_gebyr_mangler", args: { p_live: false } }, { fn: "clubkey_stripe_gebyr", args: { p_id: ID, p_ore: 730 } }]);
+    expect(rpc.slice(1)).toEqual([{ fn: "clubkey_gebyr_mangler", args: { p_live: false } }, { fn: "clubkey_stripe_gebyr", args: { p_id: ID, p_ore: 730 } }]);
   });
 
   it("er det ikke klart, i en annen valuta eller feiler, føres ingenting, og de andre går sin gang", async () => {
@@ -346,7 +347,7 @@ describe("gebyret til Stripe", () => {
     stripe[url("pi_3")] = { status: 404, body: { error: { message: "nei" } } };
     stripe[url("pi_4")] = pi({ currency: "nok", fee_details: [{ type: "stripe_fee", amount: 9 }] });
     await post({ action: "gebyrer" });
-    expect(rpc.slice(1).map((r) => r.args)).toEqual([{ p_id: "pi_4", p_ore: 9 }]);
+    expect(rpc.slice(2).map((r) => r.args)).toEqual([{ p_id: "pi_4", p_ore: 9 }]);
   });
 });
 
@@ -432,5 +433,85 @@ describe("AI-treneren", () => {
     expect((await post({ action: "abonnementer" })).body).toEqual({ ok: true });
     expect(last("clubkey_ai_abo_sjekk")).toEqual({ p_live: false });
     expect(last("clubkey_ai_abo_betalt")).toMatchObject({ p_id: ABO });
+  });
+});
+
+describe("det ubrukte i en pakke", () => {
+  const FEE = "application_fees/fee_1";
+  const LIST = "refunds?payment_intent=pi_1&limit=100";
+  const waiting = { ...payment, belop_ore: 99000, gebyr_ore: 990, status: "refunderes", betalingsref: "pi_1", refunder_ore: 40000 };
+  const total = (amount_refunded: number, refunded = false) => ({ type: "charge.refunded", account: "acct_A", data: { object: { refunded, amount_refunded, payment_intent: "pi_1", application_fee: "fee_1", metadata: { betaling_id: ID } } } });
+  const posted = () => calls.filter((c) => c.init.method === "POST");
+  const send = (event: object) => {
+    const [t, payload] = [1_800_000_000, JSON.stringify(event)];
+    const sig = createHmac("sha256", "whsec").update(`${t}.${payload}`).digest("hex");
+    return handle(new Request("https://x.no/clubkey-betaling/webhook", { method: "POST", body: payload, headers: { "stripe-signature": `t=${t},v1=${sig}` } }), deps);
+  };
+  const status = () => post({ action: "status", betaling: ID });
+  beforeEach(() => {
+    db.clubkey_betaling_hent = waiting;
+    db.clubkey_pakke_refundert = true;
+    stripe[LIST] = { body: { data: [], has_more: false } };
+    stripe["payment_intents/pi_1?expand[]=latest_charge"] = { body: { latest_charge: { amount_refunded: 40000, application_fee: "fee_1" } } };
+    stripe[FEE] = { body: { amount: 990, amount_refunded: 400 } };
+  });
+
+  it("betaler tilbake beløpet fra databasen, merket med betalingen, og fører det Stripe sier", async () => {
+    const real = deps.db;
+    deps.db = async (fn, args) => {
+      const r = await real(fn, args);
+      if (fn === "clubkey_pakke_refundert") db.clubkey_betaling_hent = { ...waiting, status: "refundert" };
+      return r;
+    };
+    expect((await status()).body.status).toBe("refundert");
+    expect(Object.fromEntries(new URLSearchParams(posted()[0]!.init.body as string))).toEqual({ payment_intent: "pi_1", amount: "40000", "metadata[betaling_id]": ID, refund_application_fee: "true" });
+    expect(rpc).toContainEqual({ fn: "clubkey_pakke_refundert", args: { p_konto: "acct_A", p_betalingsref: "pi_1", p_totalt_ore: 40000, p_gebyr_ore: 400 } });
+    expect(rpc.some((c) => c.fn === "clubkey_betaling_refundert")).toBe(false);
+  });
+  it("er den alt gjort, betales den aldri en gang til, uansett hvor lenge siden det er", async () => {
+    stripe[LIST] = { body: { data: [{ status: "succeeded", metadata: { betaling_id: ID } }], has_more: false } };
+    await status();
+    expect(posted()).toEqual([]);
+    expect(rpc).toContainEqual(expect.objectContaining({ fn: "clubkey_pakke_refundert" }));
+  });
+  it("en refusjon klubben gjorde selv, stopper ikke vår, og en som feilet hos banken, prøves på nytt med ny nøkkel", async () => {
+    stripe[LIST] = { body: { data: [{ status: "succeeded", metadata: {} }, { status: "failed", metadata: { betaling_id: ID } }], has_more: false } };
+    await status();
+    expect(posted()).toHaveLength(1);
+    expect((posted()[0]!.init.headers as Record<string, string>)["idempotency-key"]).toBe(`clubkey-pakkerefusjon-${ID}-1`);
+  });
+  it("vet vi ikke hva som er gjort, betaler vi ikke", async () => {
+    for (const bad of [{ body: {} }, { body: { data: [], has_more: true } }, { status: 500, body: {} }]) {
+      stripe[LIST] = bad;
+      expect((await status()).body.status).toBe("refunderes");
+    }
+    expect(posted()).toEqual([]);
+    expect(rpc.some((c) => c.fn === "clubkey_pakke_refundert")).toBe(false);
+  });
+  it("har klubben ikke nok på kontoen, venter den, og jobben prøver igjen", async () => {
+    stripe.refunds = { status: 400, body: { error: { code: "balance_insufficient" } } };
+    expect((await status()).body.status).toBe("refunderes");
+    expect(rpc.some((c) => c.fn === "clubkey_pakke_refundert")).toBe(false);
+    stripe.refunds = { body: { id: "re_1" } };
+    db.clubkey_pakke_refusjon_venter = [ID];
+    db.clubkey_gebyr_mangler = [];
+    calls = [];
+    await post({ action: "gebyrer" });
+    expect(posted()).toHaveLength(1);
+    expect(rpc).toContainEqual({ fn: "clubkey_pakke_refusjon_venter", args: { p_live: false } });
+  });
+  it("delvis refusjon gjort i Stripe føres på pakken, men aldri på noe annet", async () => {
+    await send(total(10000));
+    expect(rpc.map((c) => [c.fn, c.args.p_totalt_ore, c.args.p_gebyr_ore])).toEqual([["clubkey_pakke_refundert", 10000, null], ["clubkey_pakke_refundert", 10000, 400]]);
+    [db.clubkey_pakke_refundert, rpc, calls] = [false, [], []];
+    await send(total(10000));
+    expect(rpc.map((c) => c.fn)).toEqual(["clubkey_pakke_refundert"]);
+    expect(calls).toEqual([]);
+  });
+  it("hele pakken tilbake i Stripe: også hele gebyret", async () => {
+    stripe[`${FEE}/refunds`] = { body: {} };
+    await send(total(99000, true));
+    expect(rpc.map((c) => c.fn)).toEqual(["clubkey_pakke_refundert"]);
+    expect(posted().map((c) => c.url.split("/v1/")[1])).toEqual([`${FEE}/refunds`]);
   });
 });

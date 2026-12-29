@@ -175,6 +175,8 @@ describe("lommeboka", () => {
     ["tilgode_botte", { produkt: ID }, "clubkey_tilgode_botte", { p_produkt: ID }],
     ["tilgode_betal", { bestilling: ID, nokkel }, "clubkey_tilgode_betal", { p_bestilling: ID, p_nokkel: nokkel }],
     ["tilgode_tid", tid, "clubkey_tilgode_tid", { p: tid }],
+    ["pakke_refusjon", { kjop: ID, gjor: "se", belop_ore: 5 }, "clubkey_pakke_refusjon", { p_kjop: ID, p_gjor: "se", p_belop_ore: null }],
+    ["pakke_refusjon", { kjop: ID, gjor: "be", belop_ore: 79200 }, "clubkey_pakke_refusjon", { p_kjop: ID, p_gjor: "be", p_belop_ore: 79200 }],
     ["tilgode_tid", { bestilling: ID, nokkel }, "clubkey_tilgode_tid", { p: { bestilling: ID, nokkel } }],
   ])("%s: personen finnes fra økten, og bare kjente felter slipper gjennom", async (action, data, fn, args) => {
     reply[fn] = { ok: true, paa: true };
@@ -188,7 +190,7 @@ describe("lommeboka", () => {
     expect([r.status, await r.json()]).toEqual([409, { ok: false, error: "Du har ikke nok tilgode til denne timen" }]);
     expect((await post({ action: "lommebok", okt: "x", klubb: "golf-test" })).status).toBe(401);
   });
-  it.each([{ action: "lommebok", klubb: "../x" }, { action: "tilgode_botte", produkt: "x" }, { action: "tilgode_betal", bestilling: ID }, { action: "tilgode_betal", bestilling: ID, nokkel: "x y" }, { action: "tilgode_tid", ...tid, starter: "i morgen" }, { action: "tilgode_tid", ...tid, bestilling: ID }])("avviser %o", async (b) => {
+  it.each([{ action: "lommebok", klubb: "../x" }, { action: "tilgode_botte", produkt: "x" }, { action: "tilgode_betal", bestilling: ID }, { action: "tilgode_betal", bestilling: ID, nokkel: "x y" }, { action: "tilgode_tid", ...tid, starter: "i morgen" }, { action: "tilgode_tid", ...tid, bestilling: ID }, { action: "pakke_refusjon", kjop: "x", gjor: "se" }, { action: "pakke_refusjon", kjop: ID, gjor: "godkjenn" }, { action: "pakke_refusjon", kjop: ID, gjor: "be" }, { action: "pakke_refusjon", kjop: ID, gjor: "be", belop_ore: -1 }])("avviser %o", async (b) => {
     expect((await post({ okt: "t", klubb: "golf-test", ...b })).status).toBe(400);
     expect(calls).toEqual([]);
   });

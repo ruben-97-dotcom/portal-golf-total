@@ -2,7 +2,7 @@
  * Lommeboka mot portalen, gjennom kontoen (clubkey-konto): personen finnes alltid fra økten, og serveren avgjør alt som trekkes.
  * Ingenting lagres på telefonen.
  */
-import { parseBucketCode, parseFit, parseWallet, type BucketCode, type WalletFit } from "@/lib/domain/wallet";
+import { parseBucketCode, parseFit, parseRefundQuote, parseWallet, type BucketCode, type RefundQuote, type WalletFit } from "@/lib/domain/wallet";
 import { osloTime, type TimeResource } from "@/lib/domain/portal";
 import type { Clock, WalletService, WalletState } from "../types";
 import { PortalUnavailable } from "./syntriqClient";
@@ -12,11 +12,13 @@ export interface WalletAccount {
   subscribe(cb: () => void): () => void;
   sessionId(): string | undefined;
   /** null når man ikke er logget inn. */
-  wallet(slug: string, action: "lommebok" | "tilgode_tid" | "tilgode_betal" | "tilgode_botte", data?: object): Promise<unknown>;
+  wallet(slug: string, action: "lommebok" | "tilgode_tid" | "tilgode_betal" | "tilgode_botte" | "pakke_refusjon", data?: object): Promise<unknown>;
 }
 export interface WalletBookings {
   /** Nøkkelen til en booking gjort på telefonen, tom når den ikke er her. */
   keyOf(slug: string, bookingId: string): string;
+  /** Får serveren til å gjøre ferdig en betaling eller refusjon hos Stripe. */
+  paymentStatus(paymentId: string): Promise<unknown>;
 }
 
 const OFF: WalletState = { state: "off" };
@@ -101,5 +103,32 @@ export class SyntriqWalletService implements WalletService {
     if (!code) throw new PortalUnavailable("tilgode");
     await this.load(slug, true);
     return code;
+  }
+
+  async refundQuote(slug: string, packId: string): Promise<RefundQuote> {
+    const quote = parseRefundQuote(await this.account.wallet(slug, "pakke_refusjon", { kjop: packId, gjor: "se" }));
+    if (!quote) throw new PortalUnavailable("refusjon");
+    return quote;
+  }
+  async askRefund(slug: string, packId: string, amountNok: number): Promise<void> {
+    const r = (await this.changeRefund(slug, { kjop: packId, gjor: "be", belop_ore: Math.round(amountNok * 100) })) as { betaling?: unknown };
+    // Går den uten at klubben må svare, sendes den nå. Svikter det, tar serveren den selv innen et kvarter.
+    if (typeof r.betaling === "string") await this.bookings.paymentStatus(r.betaling).catch(() => {});
+    await this.load(slug, true);
+  }
+  async withdrawRefund(slug: string, packId: string): Promise<void> {
+    await this.changeRefund(slug, { kjop: packId, gjor: "trekk" });
+    await this.load(slug, true);
+  }
+  private async changeRefund(slug: string, data: object): Promise<object> {
+    try {
+      const r = (await this.account.wallet(slug, "pakke_refusjon", data)) as { ok?: boolean } | null;
+      if (r?.ok !== true) throw new PortalUnavailable("refusjon");
+      return r;
+    } catch (e) {
+      // Et nei betyr gjerne at klubben har svart, eller at noe er brukt.
+      void this.load(slug, true);
+      throw e;
+    }
   }
 }
