@@ -5,7 +5,7 @@ import { TEMPO, type SwingClub } from "./swing-data";
 
 /** Putten er roligere, men ballen treffes like lenge etter start. */
 const PUTT_BACK = 0.68;
-const THROUGH = 1.1;
+const THROUGH = 0.95;
 /** Sekunder fra svingen starter til ballen treffes. */
 export const IMPACT = TEMPO.back + TEMPO.down;
 

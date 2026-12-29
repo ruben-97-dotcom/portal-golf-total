@@ -1016,9 +1016,11 @@ export class CourseScene {
       if (f.putt) {
         const back = move(move(p, f.dir, -3.6), f.dir + Math.PI / 2, PUTT_SIDE);
         place(back, 1.6, p, 0);
-      } else if (f.t < Math.min(1.2, Math.max(0.75, land * 0.6))) {
-        // Bak spilleren: ser hele svingen og ballen stige.
-        look.lerp(b, 1 - Math.exp(-dt * 5));
+      } else if (f.t < Math.min(1.7, Math.max(0.75, land * 0.6))) {
+        // Bak spilleren: ser hele svingen, også avslutningen, og ballen stige. Blikket løftes ikke så høyt at spilleren forsvinner.
+        const { x, y, z } = this.camera.position;
+        const high = y + distance([x, z], p) * 0.17;
+        look.lerp(b.y > high ? new THREE.Vector3(b.x, high, b.z) : b, 1 - Math.exp(-dt * 5));
         ease = 5;
       } else if (f.t < land - 1.5 || land < 1.4) {
         // Etter ballen, litt over og bak.

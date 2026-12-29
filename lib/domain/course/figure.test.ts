@@ -137,7 +137,8 @@ describe("spilleren i banespillet", () => {
       at("down", 1);
       const lean = rig.club.tip.z - rig.club.grip.z;
       at("through", 1);
-      return { wide: feet[0], behind: feet[1], away, ...top, attack, lean, end: rig.club.grip.y };
+      const [l2, r2] = [rig.points.get("L_UpperArm")!, rig.points.get("R_UpperArm")!];
+      return { wide: feet[0], behind: feet[1], away, ...top, attack, lean, end: Math.abs(Math.atan2(l2.x - r2.x, r2.z - l2.z)) };
     };
     const all = SWINGS.map(look);
     // Fra driver til wedge: smalere, nærmere, ballen lenger bak, mindre vridning, kortere sving og mer ned på ballen.

@@ -217,6 +217,7 @@ export class Rig {
     let strike = 0;
     // Venstre arm er strak til et stykke etter treffet, og så folder den seg.
     let straight = 1;
+    this.folded = 0;
     if (m.putt) {
       const full = size * 46 * RAD;
       if (m.part === "back") swing = -full * ease(0, 1, m.k);
@@ -242,10 +243,12 @@ export class Rig {
     } else if (m.part === "through") {
       // Like fort rett etter treffet som rett før, og så rolig ut.
       const whole = clamp(m.size, 0.1, 1);
-      const far = whole ** 3 * style.finish;
-      const t = through * far * (1 - (1 - m.k) ** (1.6 / (whole ** 2 * style.finish)));
+      // Alt fra en rolig trekvart sving går helt til avslutningen.
+      const far = ease(0.3, 0.8, whole) * style.finish;
+      const t = through * far * (1 - (1 - m.k) ** ((1.36 * whole) / far));
       read = (keys) => pose(keys, t);
       straight = 1 - ease(0.1, 0.26, t);
+      this.folded = ease(0.16, 0.42, t);
       [before, strike] = [0, 1 - ease(0, 0.3, t)];
     }
     const b = read(BODY);
@@ -330,9 +333,13 @@ export class Rig {
     const along = (a * a - b * b + d * d) / (2 * d);
     return line.multiplyScalar(d - along).addScaledVector(side, -Math.sqrt(Math.max(a * a - along * along, 0))).normalize();
   }
-  /** Albuene peker ned og litt ut. */
+  /** Hvor langt armene har foldet seg etter treffet. */
+  folded = 0;
+  /** Albuene peker ned og litt ut. I avslutningen peker de fram, og høyre arm ligger foran haken. */
   private elbow(s: string, chest: Q): V {
-    return v3(-0.35, -0.55, s === "L_" ? -0.3 : 0.3).applyQuaternion(chest).add(v3(0, -0.6, 0));
+    const f = this.folded;
+    const left = s === "L_";
+    return v3(mix(-0.35, 1, f), mix(-0.55, left ? 0.1 : -0.2, f), left ? mix(-0.3, -0.5, f) : 0.3).applyQuaternion(chest).add(v3(0, mix(-0.6, left ? -0.15 : -0.45, f), 0));
   }
 
   /**

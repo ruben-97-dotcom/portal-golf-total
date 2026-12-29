@@ -70,6 +70,8 @@ export class Avatar implements Body {
     this.heads[HEAD[club]].position.copy(tip);
     this.heads[HEAD[club]].quaternion.copy(turn);
     this.shafts[club].position.copy(tip);
+    // Bak nakken ville skyggen av skaftet sett ut som en sprekk nedover ryggen.
+    for (const o of this.shafts[club].children) o.castShadow = this.rig.folded < 0.9;
     this.shafts[club].quaternion.setFromUnitVectors(v3(0, -1, 0), along);
   }
 
