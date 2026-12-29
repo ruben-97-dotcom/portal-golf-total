@@ -66,9 +66,10 @@ it("pakker: økten følger bare med når medlemskapet er bekreftet, og nøkkelen
   const portal = new SyntriqPortalService(async () => null, clock, store, async (b) => (sent.push(b as Record<string, unknown>), { ok: true, id: "b1", nokkel: "n1", betaling_id: "p1", status: "venter", url: "https://checkout.stripe.com/x" }), () => "https://x.no");
   portal.memberKey = (slug) => (slug === "k" ? "okt" : undefined);
   const pack = { id: "p", priceNok: 990, version: "v1" };
-  expect(await portal.payPackage("k", pack, "/k/betaling")).toEqual({ id: "p1", url: "https://checkout.stripe.com/x", embedded: null });
-  expect(sent[0]).toEqual({ action: "pakke", slug: "k", pakke: "p", belop_ore: 99000, versjon: "v1", okt: "okt", retur: "https://x.no/k/betaling" });
+  expect(await portal.payPackage("k", pack, true, "/k/betaling")).toEqual({ id: "p1", url: "https://checkout.stripe.com/x", embedded: null });
+  expect(sent[0]).toEqual({ action: "pakke", slug: "k", pakke: "p", belop_ore: 99000, versjon: "v1", straks: true, okt: "okt", retur: "https://x.no/k/betaling" });
   expect(portal.receipts("k")).toEqual([{ id: "b1", nokkel: "n1" }]);
-  await portal.payPackage("l", pack, "/l/betaling");
+  await portal.payPackage("l", pack, false, "/l/betaling");
   expect(sent[1]!.okt).toBeUndefined();
+  expect(sent[1]!.straks).toBe(false);
 });

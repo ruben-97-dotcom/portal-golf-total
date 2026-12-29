@@ -10,6 +10,9 @@ const longDate = new Intl.DateTimeFormat("nb-NO", { day: "numeric", month: "long
 /** «2. mars 2027». */
 export const formatLongDate = (t: EpochMs): string => longDate.format(new Date(t));
 
+/** «2027-01-12» → «12. januar 2027». */
+export const formatIsoDay = (day: string): string => formatLongDate(Date.parse(`${day}T12:00:00Z`));
+
 export function formatTime(t: EpochMs): string {
   return time.format(new Date(t));
 }

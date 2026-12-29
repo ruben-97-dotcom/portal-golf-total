@@ -43,7 +43,7 @@ export function LiveShopPage() {
       <LoadGate of={loaded} retry={reload}>
         {({ shop, packages }) => (
           <>
-            <Packages shop={packages} onChange={reload} />
+            <Packages shop={packages} />
             {shop.open ? <OpenShop shop={shop} /> : packages.count > 0 || packages.mine.length > 0 ? <BallsRow /> : <ClosedShop />}
           </>
         )}

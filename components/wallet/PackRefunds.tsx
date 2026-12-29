@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useState } from "react";
 import { useClub } from "@/components/club/ClubContext";
 import { GlassCard } from "@/components/ui/GlassCard";
@@ -7,7 +8,7 @@ import { SectionHeader } from "@/components/ui/SectionHeader";
 import { BookingRejected } from "@/lib/domain/portal";
 import { packsOf, type Pack, type RefundQuote, type Wallet, type WalletRefund } from "@/lib/domain/wallet";
 import { minutesText } from "@/lib/duration";
-import { formatLongDate, formatPrice } from "@/lib/format";
+import { formatIsoDay, formatLongDate, formatPrice } from "@/lib/format";
 import { fmt } from "@/lib/i18n";
 import { useT } from "@/lib/i18n/useT";
 import { getServices } from "@/lib/services";
@@ -56,6 +57,7 @@ function Status({ of: r }: { of: WalletRefund }) {
 }
 
 export function BoughtPacks({ wallet }: { wallet: Wallet }) {
+  const club = useClub();
   const s = useT().live.lommebok;
   const packs = packsOf(wallet);
   if (packs.length === 0) return null;
@@ -65,6 +67,7 @@ export function BoughtPacks({ wallet }: { wallet: Wallet }) {
       <GlassCard as="ul" className="m-0 flex list-none flex-col px-4 py-1">
         {packs.map((p) => <PackRow key={p.id} pack={p} />)}
       </GlassCard>
+      <Link href={`/${club.slug}/butikk/angrerett`} className="self-start px-1 py-2 text-[13px] text-muted underline underline-offset-4">{s.refund.more}</Link>
     </>
   );
 }
@@ -87,8 +90,9 @@ function PackRow({ pack: p }: { pack: Pack }) {
         <span className="flex min-w-0 flex-col">
           <b className="text-[15px] font-semibold">{p.name}</b>
           <span className="text-[13px] text-muted">{fmt(s.until, { date: formatLongDate(p.expiresAt - 1) })}</span>
+          {p.regretUntil && <span className="text-[13px] text-muted">{fmt(s.refund.until, { date: formatIsoDay(p.regretUntil) })}</span>}
         </span>
-        {!quote && <button type="button" disabled={busy} aria-label={fmt(s.refund.askName, { name: p.name })} onClick={see} className="min-h-11 flex-none text-[14px] font-semibold underline underline-offset-4 disabled:opacity-60">{busy ? t.live.sending : s.refund.ask}</button>}
+        {!quote && p.regretUntil && <button type="button" disabled={busy} aria-label={fmt(s.refund.askName, { name: p.name })} onClick={see} className="min-h-11 flex-none text-[14px] font-semibold underline underline-offset-4 disabled:opacity-60">{busy ? t.live.sending : s.refund.ask}</button>}
       </div>
       {quote && <Quote of={quote} busy={busy} onAsk={() => ask(quote)} onKeep={() => setQuote(null)} />}
       {error}

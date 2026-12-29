@@ -139,7 +139,8 @@ export interface PortalService {
   /** Kjøp baller. Koden kommer først når betalingen er bekreftet. */
   payBalls(portalSlug: string, productId: string, returnPath: string): Promise<PaymentStart>;
   /** Kjøp en pakke. Krever konto og bekreftet medlemskap; serveren avgjør. Er pakken endret siden kunden så den, avvises kjøpet. */
-  payPackage(portalSlug: string, pack: Pick<ShopPackage, "id" | "priceNok" | "version">, returnPath: string): Promise<PaymentStart>;
+  /** `startNow`: kunden har selv krysset av for å kunne bruke pakken før angrefristen er ute. */
+  payPackage(portalSlug: string, pack: Pick<ShopPackage, "id" | "priceNok" | "version">, startNow: boolean, returnPath: string): Promise<PaymentStart>;
   paymentStatus(paymentId: string): Promise<{ status: PaymentStatus; bookingId: string }>;
   /** Butikken: det klubben selger i appen nå, eller midt i runden (`place` = safegolf). */
   shop(portalSlug: string, place?: ShopPlace): Promise<PortalShop>;

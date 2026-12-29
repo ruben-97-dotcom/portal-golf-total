@@ -206,13 +206,17 @@ describe("betaling inne i appen", () => {
 });
 
 describe("pakker", () => {
-  const buy = { action: "pakke", slug: "golf-test", pakke: BOOKING, belop_ore: 99000, versjon: "v1", okt: "hemmelig", retur: RETUR };
+  const buy = { action: "pakke", slug: "golf-test", pakke: BOOKING, belop_ore: 99000, versjon: "v1", straks: true, okt: "hemmelig", retur: RETUR };
   beforeEach(() => void (db.clubkey_pakke_bestill = { ok: true, id: BOOKING, nokkel: "n1" }));
 
   it("personen kommer fra økten, som bare sendes som hash", async () => {
     expect((await post({ ...buy, konto: "en-annen" })).body).toEqual({ ok: true, status: "venter", url: "https://checkout.stripe.com/x", betaling_id: ID, id: BOOKING, nokkel: "n1" });
-    expect(rpc[0]).toEqual({ fn: "clubkey_pakke_bestill", args: { p_slug: "golf-test", p_okt_hash: expect.stringMatching(/^[0-9a-f]{64}$/), p_pakke: BOOKING, p_belop_ore: 99000, p_endret: "v1" } });
+    expect(rpc[0]).toEqual({ fn: "clubkey_pakke_bestill", args: { p_slug: "golf-test", p_okt_hash: expect.stringMatching(/^[0-9a-f]{64}$/), p_pakke: BOOKING, p_belop_ore: 99000, p_endret: "v1", p_straks: true } });
     expect(JSON.stringify([rpc, calls])).not.toContain("hemmelig");
+  });
+  it.each([undefined, false, "true", 1])("uten et tydelig ja til å bruke pakken med en gang sendes nei: %o", async (straks) => {
+    await post({ ...buy, straks });
+    expect(rpc[0]!.args).toMatchObject({ p_straks: false });
   });
   it("sier databasen nei, spørres Stripe aldri", async () => {
     db.clubkey_pakke_bestill = { ok: false, error: "Pakken er utsolgt" };

@@ -2,6 +2,7 @@
  * Lommeboka: rangebøtter, simulatortid og protimer man har til gode. Kjøpt i en pakke, eller fått som bonus.
  * Serveren regner ut saldoen og bestemmer hva som trekkes (det gratis først, så det som går ut først). Her tolkes bare svaret.
  */
+import { dayOf } from "./packages";
 import type { EpochMs } from "./types";
 
 export type WalletKind = "balls" | "simulator" | "lesson";
@@ -61,6 +62,8 @@ export interface Wallet {
   items: WalletItem[];
   codes: BucketCode[];
   refunds: WalletRefund[];
+  /** Siste dag hver pakke kan angres. Er fristen ute, står den ikke her. */
+  regretUntil: ReadonlyMap<string, string>;
   used: WalletUse[];
 }
 /** Dekker det man har, hele timen? */
@@ -110,6 +113,7 @@ export function parseWallet(raw: unknown): Wallet | null {
       const state = REFUND[str(x.status)];
       return state ? [{ packId: str(x.kjop), name: str(x.navn), amountNok: num(x.belop_ore) / 100, state, message: str(x.melding) }] : [];
     }),
+    regretUntil: new Map(list(r.angre).flatMap((x) => (dayOf(x.til) ? [[str(x.kjop), dayOf(x.til)!] as const] : []))),
     codes: list(r.koder).flatMap((k) => parseBucketCode(k) ?? []),
     used: list(r.brukt).flatMap((u) => {
       const [kind, at] = [KIND[str(u.type)], Date.parse(str(u.tid))];
@@ -154,10 +158,11 @@ export interface Pack {
   id: string;
   name: string;
   expiresAt: EpochMs;
+  regretUntil: string | null;
 }
 /** Pakkene man har kjøpt og ikke brukt opp. En pakke kan ligge i lommeboka på tre steder. */
 export function packsOf(w: Wallet): Pack[] {
   const by = new Map<string, Pack>();
-  for (const i of w.items) if (i.packId) by.set(i.packId, { id: i.packId, name: i.name, expiresAt: i.expiresAt });
+  for (const i of w.items) if (i.packId) by.set(i.packId, { id: i.packId, name: i.name, expiresAt: i.expiresAt, regretUntil: w.regretUntil.get(i.packId) ?? null });
   return [...by.values()].sort((a, b) => a.expiresAt - b.expiresAt);
 }

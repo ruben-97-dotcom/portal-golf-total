@@ -10,6 +10,11 @@ it("leser pakkene, og tåler at klubben ikke har dem", () => {
   expect(r.packages[0]).toMatchObject({ priceNok: 990, ordinaryNok: 1550, buckets: 10, weekdays: [1, 2], from: "08:00", until: null, state: "ok", version: "v" });
   expect(r.mine).toMatchObject([{ id: "k", simulatorMin: 60, buckets: 0, expiresAt: Date.parse("2027-12-28T23:00:00Z") }]);
 });
+it("tar med angrefristen og hvem man kjøper av", () => {
+  const r = parsePackages({ paa: true, angre_til: "2027-01-12", selger: { navn: "Klubben", epost: "post@klubb.no", telefon: null, orgnr: "999" } });
+  expect(r).toMatchObject({ regretUntil: "2027-01-12", seller: { name: "Klubben", email: "post@klubb.no", phone: "", orgNo: "999", address: "" } });
+  expect(parsePackages({ paa: true, angre_til: "snart" }).regretUntil).toBeNull();
+});
 it("viser aldri en rabatt som ikke finnes, og kjenner utsolgt og maks", () => {
   const one = (o: object) => parsePackages({ paa: true, pakker: [{ ...pack, ...o }] }).packages[0]!;
   expect([one({ vanlig_ore: 99000 }).ordinaryNok, one({ vanlig_ore: 50000 }).ordinaryNok, one({ vanlig_ore: null }).ordinaryNok]).toEqual([null, null, null]);

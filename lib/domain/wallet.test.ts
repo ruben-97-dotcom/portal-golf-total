@@ -36,7 +36,9 @@ it("av, rare svar og koden", () => {
 });
 
 it("en pakke står én gang, og bonus er ikke en pakke", () => {
-  expect(packsOf(parseWallet(raw)!)).toEqual([{ id: "2", name: "Vinterpakke", expiresAt: Date.parse(at) }]);
+  expect(packsOf(parseWallet(raw)!)).toEqual([{ id: "2", name: "Vinterpakke", expiresAt: Date.parse(at), regretUntil: null }]);
+  const w = parseWallet({ ...raw, angre: [{ kjop: "2", til: "2027-01-12" }, { kjop: "3", til: null }] })!;
+  expect([packsOf(w)[0]!.regretUntil, w.regretUntil.size]).toEqual(["2027-01-12", 1]);
 });
 it("tolker penger tilbake, og svaret uten beløp er ikke noe svar", () => {
   const w = parseWallet({ ...raw, refusjoner: [{ kjop: "2", navn: "Vinterpakke", belop_ore: 79200, status: "avslatt", melding: "Ring oss" }, { kjop: "3", status: "ukjent" }] })!;

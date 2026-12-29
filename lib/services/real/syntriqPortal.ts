@@ -198,8 +198,8 @@ export class SyntriqPortalService implements PortalService {
     this.remember(slug, r);
     return this.started(r);
   }
-  async payPackage(slug: string, pack: Pick<ShopPackage, "id" | "priceNok" | "version">, returnPath: string) {
-    const r = await this.payCall({ action: "pakke", slug, pakke: pack.id, belop_ore: Math.round(pack.priceNok * 100), versjon: pack.version, okt: this.memberKey(slug), retur: this.webOrigin() + returnPath });
+  async payPackage(slug: string, pack: Pick<ShopPackage, "id" | "priceNok" | "version">, startNow: boolean, returnPath: string) {
+    const r = await this.payCall({ action: "pakke", slug, pakke: pack.id, belop_ore: Math.round(pack.priceNok * 100), versjon: pack.version, straks: startNow, okt: this.memberKey(slug), retur: this.webOrigin() + returnPath });
     this.remember(slug, r);
     return this.started(r);
   }

@@ -470,7 +470,7 @@ export async function handle(req: Request, d: Deps): Promise<Response> {
       if (!UUID.test(text(body.pakke)) || !returnUrl(text(body.retur), d.origins)) return json(400, { ok: false, error: "Ukjent pakke" });
       // Bare for medlemmer: databasen finner personen fra økten, og avgjør medlemskap, pris og om det er flere igjen.
       const o = (await d.db("clubkey_pakke_bestill", {
-        p_slug: text(body.slug), p_okt_hash: await sha256(text(body.okt)), p_pakke: body.pakke, p_belop_ore: Number.isInteger(body.belop_ore) ? body.belop_ore : null, p_endret: text(body.versjon),
+        p_slug: text(body.slug), p_okt_hash: await sha256(text(body.okt)), p_pakke: body.pakke, p_belop_ore: Number.isInteger(body.belop_ore) ? body.belop_ore : null, p_endret: text(body.versjon), p_straks: body.straks === true,
       })) as { ok: true; id: string; nokkel: string } | Rejected;
       if (!o.ok) return json(400, { ok: false, error: o.error });
       const res = await start(d, { ...body, bestilling: o.id, nokkel: o.nokkel });
