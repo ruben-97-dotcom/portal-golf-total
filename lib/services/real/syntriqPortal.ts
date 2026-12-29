@@ -149,13 +149,13 @@ export class SyntriqPortalService implements PortalService {
     if (!r?.ok) return this.whenOn(slug, Promise.reject(new PortalUnavailable("public_clubkey_mine")), null);
     return (r.bestillinger ?? []).map(parseBooking);
   }
-  private key(slug: string, id: string) {
+  keyOf(slug: string, id: string) {
     return this.receipts(slug).find((k) => k.id === id)?.nokkel ?? "";
   }
-  async cancel(slug: string, { id, payment }: PortalBooking) {
-    const nokkel = this.key(slug, id);
-    if (payment === "betalt") return void (await this.payCall({ action: "avbestill", slug, bestilling: id, nokkel }));
-    const r = (await this.rpc("public_clubkey_avbestill", { p_slug: slug, p_id: id, p_nokkel: nokkel })) as { ok?: boolean; error?: string } | null;
+  async cancel(slug: string, { id, payment, credit }: PortalBooking) {
+    const nokkel = this.keyOf(slug, id);
+    if (payment === "betalt" && !credit) return void (await this.payCall({ action: "avbestill", slug, bestilling: id, nokkel }));
+    const r = (await this.rpc(credit ? "public_clubkey_avbestill_tilgode" : "public_clubkey_avbestill", { p_slug: slug, p_id: id, p_nokkel: nokkel })) as { ok?: boolean; error?: string } | null;
     if (!r?.ok) throw r?.error ? new BookingRejected(r.error) : new PortalUnavailable("avbestill");
   }
 
@@ -191,7 +191,7 @@ export class SyntriqPortalService implements PortalService {
     return { id: r.betaling_id, url, embedded };
   }
   async pay(slug: string, id: string, returnPath: string) {
-    return this.started(await this.payCall({ action: "start", slug, bestilling: id, nokkel: this.key(slug, id), retur: this.webOrigin() + returnPath }));
+    return this.started(await this.payCall({ action: "start", slug, bestilling: id, nokkel: this.keyOf(slug, id), retur: this.webOrigin() + returnPath }));
   }
   async payBalls(slug: string, productId: string, returnPath: string) {
     const r = await this.payCall({ action: "baller", slug, produkt: productId, retur: this.webOrigin() + returnPath });
@@ -239,17 +239,17 @@ export class SyntriqPortalService implements PortalService {
     return this.started(r);
   }
   async changePickup(slug: string, id: string, at: number | null) {
-    const r = (await this.rpc("public_clubkey_butikk_hentetid", { p_slug: slug, p_id: id, p_nokkel: this.key(slug, id), p_hentes: at === null ? null : new Date(at).toISOString() })) as { ok?: boolean; error?: string } | null;
+    const r = (await this.rpc("public_clubkey_butikk_hentetid", { p_slug: slug, p_id: id, p_nokkel: this.keyOf(slug, id), p_hentes: at === null ? null : new Date(at).toISOString() })) as { ok?: boolean; error?: string } | null;
     if (!r?.ok) throw r?.error ? new BookingRejected(r.error) : new PortalUnavailable("hentetid");
     this.listeners.forEach((cb) => cb());
   }
   async orderFeedback(slug: string, id: string, stars: number | null, comment: string) {
-    const r = (await this.rpc("public_clubkey_butikk_tilbakemelding", { p_slug: slug, p_id: id, p_nokkel: this.key(slug, id), p_stjerner: stars, p_kommentar: comment.trim() || null })) as { ok?: boolean; error?: string } | null;
+    const r = (await this.rpc("public_clubkey_butikk_tilbakemelding", { p_slug: slug, p_id: id, p_nokkel: this.keyOf(slug, id), p_stjerner: stars, p_kommentar: comment.trim() || null })) as { ok?: boolean; error?: string } | null;
     if (!r?.ok) throw r?.error ? new BookingRejected(r.error) : new PortalUnavailable("tilbakemelding");
     this.listeners.forEach((cb) => cb());
   }
   async releaseShop(slug: string, id: string) {
-    const nokkel = this.key(slug, id);
+    const nokkel = this.keyOf(slug, id);
     if (!nokkel) return null;
     return parsePayment((await this.payApi({ action: "avbryt", slug, bestilling: id, nokkel })).status);
   }

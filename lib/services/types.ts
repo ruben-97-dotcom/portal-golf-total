@@ -14,6 +14,7 @@ import type { AuthSession, ClubConfig, ClubMessage, CourseConditions, EpochMs, L
 import type { SafeGolfOverview } from "@/lib/domain/anonymousPosition";
 import type { SafeGolfSettings } from "@/lib/domain/safegolfBridge";
 import type { PackageShop, ShopPackage } from "@/lib/domain/packages";
+import type { BucketCode, Wallet, WalletFit } from "@/lib/domain/wallet";
 import type { BallProduct, CartOption, Contact, PortalBooking, PortalCourse, TimeKind, TimeResource, PaymentMode, PaymentStatus } from "@/lib/domain/portal";
 import type { Account, AccountProvider } from "@/lib/domain/account";
 import type { Weather } from "@/lib/domain/weather";
@@ -240,6 +241,25 @@ export interface BonusService {
   answer(portalSlug: string, id: string, answers: readonly number[]): Promise<QuizResult | "wait">;
 }
 
+/** `off`: ikke logget inn, eller klubben har ikke lommebok. */
+export type WalletState = { state: "off" } | { state: "error" } | { state: "ready"; data: Wallet };
+
+/** Lommeboka: det man har til gode fra pakker og bonus. Krever konto. Serveren avgjør hva som trekkes, og trekker det gratis først. */
+export interface WalletService {
+  /** undefined til den er hentet første gang. */
+  snapshot(portalSlug: string): WalletState | undefined;
+  subscribe(cb: () => void): Unsubscribe;
+  /** Henter hvis det er en stund siden sist, eller alltid med `force`. Feiler aldri: se tilstanden. */
+  load(portalSlug: string, force?: boolean): Promise<void>;
+  /** Dekker lommeboka denne timen? */
+  fits(portalSlug: string, resource: TimeResource, date: string, startMin: number): Promise<WalletFit>;
+  fitsBooking(portalSlug: string, bookingId: string): Promise<WalletFit>;
+  /** Betaler en time som er booket. Feiler det, står bookingen som ubetalt. */
+  pay(portalSlug: string, bookingId: string): Promise<void>;
+  /** Koden til neste bøtte. Har man alt en ubrukt kode, får man den samme. */
+  bucket(portalSlug: string, productId: string): Promise<BucketCode>;
+}
+
 /** Skjermen i klubbhuset med QR-koden for innsjekk (/innsjekk). Kobles til med en engangskode fra portalen, ingen innlogging. */
 export interface CheckInScreenService {
   paired(): boolean;
@@ -288,6 +308,7 @@ export interface Services {
   safegolf: SafeGolfService;
   storeScreen: StoreScreenService;
   bonus: BonusService;
+  wallet: WalletService;
   checkInScreen: CheckInScreenService;
   demo: DemoControls | null;
 }

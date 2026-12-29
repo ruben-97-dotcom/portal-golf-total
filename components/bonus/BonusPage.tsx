@@ -16,6 +16,7 @@ import { fmt, type Dictionary } from "@/lib/i18n";
 import { useT } from "@/lib/i18n/useT";
 import { behindPhone } from "@/lib/phoneFrame";
 import { getServices } from "@/lib/services";
+import { minutesText } from "@/lib/duration";
 import { usableWhen } from "@/lib/usableWhen";
 import { leftText, togoText } from "./BonusCard";
 import { CheckInScanner } from "./CheckInScanner";
@@ -381,7 +382,7 @@ function Prize({ of: p, onShow }: { of: BonusPrize; onShow: () => void }) {
           <b className="text-[26px] font-bold tracking-[0.12em] tabular">{p.code}</b>
         </span>
       )}
-      {p.type === "simulator" && <span className="text-[13px] text-muted">{s.simulator}</span>}
+      {(p.type === "simulator" || p.type === "protime") && <span className="text-[13px] text-muted">{[p.left < p.amount && fmt(s.timeLeft, { left: minutesText(p.left, t), total: minutesText(p.amount, t) }), p.type === "simulator" ? s.simulator : s.lesson].filter(Boolean).join(". ")}</span>}
       {isCoupon(p) && <PillButton variant="white" className="self-start" onClick={onShow}>{s.show}</PillButton>}
     </GlassCard>
   );

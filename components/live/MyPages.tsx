@@ -6,6 +6,8 @@ import { useClub } from "@/components/club/ClubContext";
 import { SafeGolfRow } from "@/components/club/MePage";
 import { PageHeader } from "@/components/club/PageHeader";
 import { Screen } from "@/components/club/Screen";
+import { WalletRow } from "@/components/wallet/WalletCard";
+import { WalletPayButton } from "@/components/wallet/WalletPay";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { GlassRow } from "@/components/ui/GlassRow";
 import { IconCalendar } from "@/components/ui/icons";
@@ -101,6 +103,7 @@ function BookingCard({ booking: b, now, onChange }: { booking: PortalBooking; no
     try {
       await getServices().portal.cancel(club.syntriq!.slug, b);
       setAsking(false);
+      if (b.credit) void getServices().wallet.load(club.syntriq!.slug, true);
       onChange();
     } catch (e) {
       setError(e instanceof BookingRejected ? e.message : s.offline);
@@ -114,7 +117,7 @@ function BookingCard({ booking: b, now, onChange }: { booking: PortalBooking; no
       <div className="flex items-start justify-between gap-3">
         <span className="flex min-w-0 flex-col gap-0.5">
           <b className="text-[17px] font-semibold">{b.order?.lines.length ? fmt(s.butikk.orderNr, { n: b.order.nr }) : b.title}</b>
-          <span className="text-[13px] text-muted">{[bookingWhen(b, now, t.common), b.priceNok === null ? "" : formatPrice(b.priceNok)].filter(Boolean).join(" · ")}</span>
+          <span className="text-[13px] text-muted">{[bookingWhen(b, now, t.common), b.priceNok === null || b.credit ? "" : formatPrice(b.priceNok)].filter(Boolean).join(" · ")}</span>
         </span>
         <span className={`flex-none text-[13px] font-semibold ${b.status === "bekreftet" ? "text-sg-signal-soft" : "text-muted"}`}>{b.order ? (b.order.status === "ny" && b.order.feedback && !b.order.started ? s.butikk.bubble.steps.mottatt : s.butikk.status[b.order.status]) : s.status[b.status]}</span>
       </div>
@@ -124,7 +127,8 @@ function BookingCard({ booking: b, now, onChange }: { booking: PortalBooking; no
       {b.order?.status === "hentet" && <span className="text-[12px] text-muted">{s.butikk.wrong}</span>}
       {b.order?.feedback?.stars && <span className="text-[13px] text-muted">{fmt(s.butikk.feedback.given, { n: b.order.feedback.stars })}</span>}
       {b.order && canRate(b.order, now) && <LateFeedback bookingId={b.id} />}
-      {b.payment && b.payment !== "avbrutt" && <span className="text-[13px] font-semibold">{s.pay.states[b.payment]}</span>}
+      {b.payment && b.payment !== "avbrutt" && <span className="text-[13px] font-semibold">{b.credit ? s.lommebok.pay.paid : s.pay.states[b.payment]}</span>}
+      <WalletPayButton booking={b} now={now} onPaid={onChange} />
       {b.canPay && <PayButton start={(back) => getServices().portal.pay(club.syntriq!.slug, b.id, back)} label={s.pay.now} />}
       {b.code && b.status === "bekreftet" && (
         <span className="flex items-baseline justify-between text-[13px] text-muted">
@@ -136,7 +140,7 @@ function BookingCard({ booking: b, now, onChange }: { booking: PortalBooking; no
       {canCancel(b, now) ? (
         asking ? (
           <div className="flex gap-2">
-            <PillButton disabled={busy} onClick={cancel}>{busy ? s.sending : b.payment === "betalt" ? s.pay.cancelRefund : s.cancelSure}</PillButton>
+            <PillButton disabled={busy} onClick={cancel}>{busy ? s.sending : b.credit ? s.lommebok.pay.cancel : b.payment === "betalt" ? s.pay.cancelRefund : s.cancelSure}</PillButton>
             <PillButton variant="glass" disabled={busy} onClick={() => setAsking(false)}>{s.cancelKeep}</PillButton>
           </div>
         ) : (
@@ -147,7 +151,7 @@ function BookingCard({ booking: b, now, onChange }: { booking: PortalBooking; no
         (b.type === "kurs" || b.type === "butikk" || (b.type === "pakke" && !b.canPay) ? (
           <span className="text-[12px] text-muted">{s.askClub}</span>
         ) : (
-          b.type !== "baller" && b.payment === "betalt" && b.startsAt !== null && b.startsAt > now && <span className="text-[12px] text-muted">{s.pay.tooLate}</span>
+          b.type !== "baller" && b.payment === "betalt" && b.startsAt !== null && b.startsAt > now && <span className="text-[12px] text-muted">{b.credit ? s.lommebok.pay.tooLate : s.pay.tooLate}</span>
         ))
       )}
     </GlassCard>
@@ -182,6 +186,7 @@ export function LiveMePage() {
         <GlassCard className="px-3.5">
           <GlassRow href={`/${club.slug}/meg/bookinger`} icon={IconCalendar} title={s.mine} sub={account ? s.mineAccount : s.mineSub} last />
         </GlassCard>
+        <WalletRow />
         <BonusRow />
         <AiTrainerRow />
         <LessonsRow />

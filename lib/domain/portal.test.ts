@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canCancel, contactProblem, osloTime, parseBalls, parseBooking, parseCartDay, parseCourses, parseCourseStatus, parseTimeResources, startOptions, parsePaymentMode } from "./portal";
+import { canCancel, canUseCredit, contactProblem, osloTime, parseBalls, parseBooking, parseCartDay, parseCourses, parseCourseStatus, parseTimeResources, startOptions, parsePaymentMode } from "./portal";
 
 const sim = (id: string, opptatt: unknown[] = [], slag = "simulator") => ({
   id, type: "ressurs", tittel: id, data: { slag, pris: 250, apner: "20:00", stenger: "23:00", slot_min: 60, paamelding: true }, opptatt,
@@ -69,6 +69,13 @@ it("avbestilling: bare tider og golfbil som ikke har startet", () => {
   expect(canCancel(b, before + 3_600_000)).toBe(false);
   expect(canCancel({ ...b, status: "avbestilt" }, before)).toBe(false);
   expect(canCancel({ ...b, type: "kurs" }, before)).toBe(false);
+});
+
+it("lommeboka kan bare brukes på en time som ikke er betalt, og ikke har startet", () => {
+  const b = parseBooking({ id: "b", type: "tid", starter: "2027-06-01T10:00:00Z", belop_ore: 25000, status: "bekreftet" });
+  const before = Date.parse("2027-06-01T09:00:00Z");
+  expect([canUseCredit(b, before), canUseCredit(b, before + 3_600_000), canUseCredit({ ...b, payment: "betalt" }, before), canUseCredit({ ...b, type: "golfbil" }, before), canUseCredit({ ...b, priceNok: 0 }, before)]).toEqual([true, false, false, false, false]);
+  expect([b.credit, parseBooking({ tilgode: true }).credit]).toEqual([false, true]);
 });
 
 it("banestatus fra portalen", () => {

@@ -243,7 +243,8 @@ export const finishedIds = (b: Bonus): string[] => [...b.packages.flatMap((p) =>
 /* ---------------------------------------------------------------- kupong */
 
 /** Premier man henter hos klubben ved å vise en kode. Bøttene tastes på ballmaskinen, og simulatoren brukes i bookingen. */
-export const isCoupon = (p: BonusPrize) => p.status === "ready" && p.type !== "baller" && p.type !== "simulator";
+/** En protime som er delvis brukt til en booking, kan bare brukes opp ved booking. */
+export const isCoupon = (p: BonusPrize) => p.status === "ready" && (p.type !== "protime" || p.left === p.amount) && p.type !== "baller" && p.type !== "simulator";
 /** Koden som gjelder nå, eller hvorfor det ikke er noen. `later`: ikke i dag, eller ikke på denne tiden. */
 export type Coupon = { code: string; seconds: number } | "used" | "expired" | "later" | "gone";
 export function parseCoupon(raw: unknown): Coupon | null {

@@ -257,6 +257,12 @@ export class SyntriqAccountService implements AccountService {
     return okt === undefined ? null : (await this.call({ action: "bonus", okt, klubb: portalSlug, handling, ...(data ? { data } : {}) })).bonus;
   }
 
+  /** Lommeboka (syntriqWallet.ts). Serveren finner personen fra økten. */
+  async wallet(portalSlug: string, action: string, data?: object): Promise<unknown> {
+    const okt = this.sessionId();
+    return okt === undefined ? null : (await this.call({ ...data, action, okt, klubb: portalSlug })).svar;
+  }
+
   async packages(portalSlug: string) {
     if (!this.available()) return NO_PACKAGES;
     const okt = this.sessionId();

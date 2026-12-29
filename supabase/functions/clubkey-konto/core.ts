@@ -79,6 +79,21 @@ export function clubNumbers(v: unknown): Record<string, Record<string, number>> 
   return out;
 }
 
+/** Kallene til lommeboka, med bare de feltene hvert av dem trenger. null = ikke lommeboka, `args: null` = ugyldig. */
+export function walletCall(b: Record<string, unknown>): { fn: string; args: object | null } | null {
+  const id = (v: unknown) => (UUID.test(text(v)) ? text(v).toLowerCase() : null);
+  const time = (v: unknown) => (/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.test(text(v)) && !Number.isNaN(Date.parse(text(v))) ? text(v) : null);
+  const [bestilling, nokkel] = [id(b.bestilling), /^[\w-]{16,200}$/.test(text(b.nokkel)) ? text(b.nokkel) : null];
+  if (b.action === "lommebok") return { fn: "clubkey_lommebok", args: {} };
+  const produkt = id(b.produkt);
+  if (b.action === "tilgode_botte") return { fn: "clubkey_tilgode_botte", args: produkt ? { p_produkt: produkt } : null };
+  if (b.action === "tilgode_betal") return { fn: "clubkey_tilgode_betal", args: bestilling && nokkel ? { p_bestilling: bestilling, p_nokkel: nokkel } : null };
+  if (b.action !== "tilgode_tid") return null;
+  const [post, starter, slutter] = [id(b.post), time(b.starter), time(b.slutter)];
+  const p = "bestilling" in b ? (bestilling && nokkel ? { bestilling, nokkel } : null) : post && starter && slutter ? { post, starter, slutter } : null;
+  return { fn: "clubkey_tilgode_tid", args: p && { p } };
+}
+
 /** Det som kan gjøres i Klubbonus, med bare de feltene hver handling trenger. null = ugyldig. */
 export function bonusData(handling: unknown, raw: unknown): object | null {
   const p = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
@@ -317,6 +332,14 @@ export async function handle(req: Request, d: Deps): Promise<Response> {
       if (!data || !SLUG.test(text(body.klubb))) return no(400, "Ugyldig forespørsel");
       const r = await d.db("clubkey_maal", { p_token_hash: tokenHash, p_slug: body.klubb, p_handling: body.handling, p: data });
       return r ? json(200, { ok: true, bonus: r }) : no(401, "Du er logget ut");
+    }
+    // Lommeboka: databasen regner ut saldoen og bestemmer hva som trekkes. Appen kan bare si hvilken time eller bøtte det gjelder.
+    const w = walletCall(body);
+    if (w) {
+      if (!w.args || !SLUG.test(text(body.klubb))) return no(400, "Ugyldig forespørsel");
+      const r = (await d.db(w.fn, { p_token_hash: tokenHash, p_slug: body.klubb, ...w.args })) as { ok?: boolean; error?: string } | null;
+      if (!r) return no(401, "Du er logget ut");
+      return r.ok === false ? no(409, r.error ?? "Det gikk ikke. Prøv igjen.") : json(200, { ok: true, svar: r });
     }
     if (body.action === "loggut") {
       await d.db("clubkey_konto_loggut", { p_token_hash: tokenHash });

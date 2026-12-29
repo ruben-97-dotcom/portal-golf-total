@@ -167,6 +167,33 @@ describe("pakkene i butikken", () => {
   it("avviser en rar klubb", async () => expect((await post({ action: "pakker", klubb: "../x" })).status).toBe(400));
 });
 
+describe("lommeboka", () => {
+  const nokkel = "a".repeat(64);
+  const tid = { post: ID, starter: "2027-07-01T08:00:00.000Z", slutter: "2027-07-01T09:00:00.000Z" };
+  it.each([
+    ["lommebok", {}, "clubkey_lommebok", {}],
+    ["tilgode_botte", { produkt: ID }, "clubkey_tilgode_botte", { p_produkt: ID }],
+    ["tilgode_betal", { bestilling: ID, nokkel }, "clubkey_tilgode_betal", { p_bestilling: ID, p_nokkel: nokkel }],
+    ["tilgode_tid", tid, "clubkey_tilgode_tid", { p: tid }],
+    ["tilgode_tid", { bestilling: ID, nokkel }, "clubkey_tilgode_tid", { p: { bestilling: ID, nokkel } }],
+  ])("%s: personen finnes fra økten, og bare kjente felter slipper gjennom", async (action, data, fn, args) => {
+    reply[fn] = { ok: true, paa: true };
+    const r = await post({ action, okt: "t", klubb: "golf-test", konto: "en-annen", minutter: 0, ...data });
+    expect(await r.json()).toEqual({ ok: true, svar: { ok: true, paa: true } });
+    expect(arg(fn)).toEqual({ p_token_hash: await sha256("t"), p_slug: "golf-test", ...args });
+  });
+  it("et nei fra databasen kommer fram med teksten, og ugyldig økt gir 401", async () => {
+    reply.clubkey_tilgode_betal = { ok: false, error: "Du har ikke nok tilgode til denne timen" };
+    const r = await post({ action: "tilgode_betal", okt: "t", klubb: "golf-test", bestilling: ID, nokkel });
+    expect([r.status, await r.json()]).toEqual([409, { ok: false, error: "Du har ikke nok tilgode til denne timen" }]);
+    expect((await post({ action: "lommebok", okt: "x", klubb: "golf-test" })).status).toBe(401);
+  });
+  it.each([{ action: "lommebok", klubb: "../x" }, { action: "tilgode_botte", produkt: "x" }, { action: "tilgode_betal", bestilling: ID }, { action: "tilgode_betal", bestilling: ID, nokkel: "x y" }, { action: "tilgode_tid", ...tid, starter: "i morgen" }, { action: "tilgode_tid", ...tid, bestilling: ID }])("avviser %o", async (b) => {
+    expect((await post({ okt: "t", klubb: "golf-test", ...b })).status).toBe(400);
+    expect(calls).toEqual([]);
+  });
+});
+
 describe("klubbonus", () => {
   it("personen finnes fra økten, og bare kjente felter slipper gjennom", async () => {
     reply.clubkey_maal = { ok: true, aktiv: true };

@@ -29,7 +29,7 @@ it("betaling: husker nøkkelen, åpner bare Stripe, og avbestiller betalte booki
   const store = new Map<string, string>();
   const sent: Record<string, unknown>[] = [];
   let url = "https://checkout.stripe.com/c/1";
-  const rpc = async (fn: string) => (fn === "public_clubkey_avbestill" ? (sent.push({ fn }), { ok: true }) : null);
+  const rpc = async (fn: string) => (fn.startsWith("public_clubkey_avbestill") ? (sent.push({ fn }), { ok: true }) : null);
   const pay = async (body: object) => (sent.push(body as Record<string, unknown>), { ok: true, status: "venter", url, betaling_id: "p1", id: "b1", nokkel: "hemmelig" });
   const portal = new SyntriqPortalService(rpc, { now: () => 0 }, { get: (k) => store.get(k) ?? null, set: (k, v) => void store.set(k, v) }, pay, () => "https://www.clubkey.no");
 
@@ -37,11 +37,14 @@ it("betaling: husker nøkkelen, åpner bare Stripe, og avbestiller betalte booki
   await portal.pay("k", "b1", "/k/betaling");
   expect(sent[1]).toEqual({ action: "start", slug: "k", bestilling: "b1", nokkel: "hemmelig", retur: "https://www.clubkey.no/k/betaling" });
 
-  const booking = { id: "b1", type: "tid", title: "", startsAt: 1, endsAt: 2, priceNok: 1, status: "bekreftet", code: null, payment: "betalt", canPay: false, order: null } as const;
+  const booking = { id: "b1", type: "tid", title: "", startsAt: 1, endsAt: 2, priceNok: 1, status: "bekreftet", code: null, payment: "betalt", canPay: false, credit: false, order: null } as const;
   await portal.cancel("k", booking);
   expect(sent[2]).toMatchObject({ action: "avbestill", bestilling: "b1", nokkel: "hemmelig" });
   await portal.cancel("k", { ...booking, payment: null });
   expect(sent[3]).toEqual({ fn: "public_clubkey_avbestill" });
+  // Betalt fra lommeboka: ingen penger skal tilbake, men timen skal det.
+  await portal.cancel("k", { ...booking, credit: true });
+  expect(sent[4]).toEqual({ fn: "public_clubkey_avbestill_tilgode" });
 
   url = "https://evil.no/";
   await expect(portal.pay("k", "b1", "/k/betaling")).rejects.toThrow();

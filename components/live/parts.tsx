@@ -11,7 +11,7 @@ import { IconCheck } from "@/components/ui/icons";
 import { PillButton, PillLink } from "@/components/ui/PillButton";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { StickyActionBar } from "@/components/ui/StickyActionBar";
-import { BookingRejected, contactProblem, type Contact, type PortalBooking, type PaymentMode } from "@/lib/domain/portal";
+import { BookingRejected, canCancel, contactProblem, type Contact, type PortalBooking, type PaymentMode } from "@/lib/domain/portal";
 import type { EpochMs } from "@/lib/domain/types";
 import type { ShopOrderInfo } from "@/lib/domain/shop";
 import { formatDate, formatKr, formatTime } from "@/lib/format";
@@ -21,6 +21,7 @@ import { useT } from "@/lib/i18n/useT";
 import { leaveTo } from "@/lib/leave";
 import { getServices } from "@/lib/services";
 import type { EmbeddedPayment, PaymentStart } from "@/lib/services/types";
+import { WalletPayButton } from "@/components/wallet/WalletPay";
 import { StripeSheet } from "./StripeSheet";
 
 /** Felles byggeklosser for sidene som går mot Syntriq-portalen (components/live/). */
@@ -279,12 +280,13 @@ export function bookingWhen(b: PortalBooking, now: EpochMs, labels: Parameters<t
   return `${day} ${formatTime(b.startsAt)}${b.endsAt ? `–${formatTime(b.endsAt)}` : ""}`;
 }
 
-export function Receipt({ booking: b, now }: { booking: PortalBooking; now: EpochMs }) {
+export function Receipt({ booking: b, now, notice }: { booking: PortalBooking; now: EpochMs; /** Noe man må vite om betalingen. */ notice?: string | null }) {
   const club = useClub();
   const t = useT();
   const s = t.live;
   const when = bookingWhen(b, now, t.common);
   const payInApp = usePaymentMode() === "app" && !!b.priceNok;
+  const [paid, setPaid] = useState(b.credit);
   const row = (label: string, value: string) => (
     <div className="flex justify-between gap-3">
       <span className="text-muted">{label}</span>
@@ -305,8 +307,12 @@ export function Receipt({ booking: b, now }: { booking: PortalBooking; now: Epoc
       <GlassCard className="flex flex-col gap-2.5 p-4 text-[14px]">
         {row(s.what, b.title)}
         {when && row(s.when, when)}
-        {b.priceNok !== null && row(s.price, formatKr(b.priceNok))}
-        {b.type === "baller" ? (
+        {paid ? <b className="font-semibold">{s.lommebok.pay.paid}</b> : b.priceNok !== null && row(s.price, formatKr(b.priceNok))}
+        {notice && !paid && <p role="alert" className="m-0">{notice}</p>}
+        {!paid && <WalletPayButton booking={b} now={now} onPaid={() => setPaid(true)} />}
+        {paid ? (
+          <span className="text-[13px] text-muted">{canCancel({ ...b, payment: "betalt" }, now) ? s.lommebok.pay.cancelRule : s.lommebok.pay.cancelSoon}</span>
+        ) : b.type === "baller" ? (
           <span className="text-[12px] text-muted">{s.testPay}</span>
         ) : payInApp ? (
           <>

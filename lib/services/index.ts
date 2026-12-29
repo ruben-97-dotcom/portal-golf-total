@@ -23,6 +23,7 @@ import { SyntriqCourseStatusService } from "./real/syntriqCourseStatus";
 import { createAccountApi, SyntriqAccountService } from "./real/syntriqAccount";
 import { SyntriqBonusService, SyntriqCheckInScreenService } from "./real/syntriqBonus";
 import { SyntriqPortalService } from "./real/syntriqPortal";
+import { SyntriqWalletService } from "./real/syntriqWallet";
 import { SyntriqTodayService } from "./real/syntriqToday";
 import { devicePosition } from "./real/devicePosition";
 import { SyntriqSafeGolfService } from "./real/syntriqSafeGolf";
@@ -50,8 +51,10 @@ function createServices(): Services {
     undefined, undefined, undefined, (club) => clubs.get(club)?.syntriq?.slug);
   account.numbers = { read: readTrackman, write: writeTrackman };
   const bonus = new SyntriqBonusService(account, clock);
+  const wallet = new SyntriqWalletService(account, portal, clock);
   portal.onBooked = () => {
     bonus.expire();
+    wallet.expire();
     void account.sync();
   };
   portal.memberKey = (slug) => account.memberKey(slug);
@@ -78,6 +81,7 @@ function createServices(): Services {
       safegolf,
       storeScreen,
       bonus,
+      wallet,
       checkInScreen,
       demo: null,
     };
@@ -101,6 +105,7 @@ function createServices(): Services {
     safegolf,
     storeScreen,
     bonus,
+    wallet,
     checkInScreen,
     demo: { reset: () => store.clear(), setMember: (slug, member) => auth.setMembership(slug, member) },
   };

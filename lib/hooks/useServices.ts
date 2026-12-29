@@ -6,12 +6,12 @@
  * Hookene gir derfor `undefined` til siden er hydrert, og komponenten viser en plassholder så lenge.
  */
 import { useEffect, useState, useSyncExternalStore } from "react";
-import type { AuthSession, ClubMessage, CourseConditions, EpochMs, LatLng, TodaySummary } from "@/lib/domain/types";
+import type { AuthSession, ClubConfig, ClubMessage, CourseConditions, EpochMs, LatLng, TodaySummary } from "@/lib/domain/types";
 import { offerAccess, type OfferAccess } from "@/lib/domain/membership";
 import type { Account } from "@/lib/domain/account";
 import type { Weather } from "@/lib/domain/weather";
 import { getServices } from "@/lib/services";
-import type { BonusState, ShareState, ThemeChoice } from "@/lib/services/types";
+import type { BonusState, ShareState, ThemeChoice, WalletState } from "@/lib/services/types";
 
 const noop = () => () => {};
 const undef = () => undefined;
@@ -116,3 +116,20 @@ export function useBonus(portalSlug: string, force = false): BonusState | undefi
   }, [portalSlug, force, signedIn]);
   return useSyncExternalStore(bonus.subscribe.bind(bonus), () => bonus.snapshot(portalSlug), undef);
 }
+
+/** Lommeboka i klubben. undefined til den er hentet. Hentes når noen ser på den, og når man kommer tilbake til appen. Testkundene først. */
+export function useWallet(club: Pick<ClubConfig, "syntriq" | "test">, force = false): WalletState | undefined {
+  const { wallet } = getServices();
+  const slug = club.test ? (club.syntriq?.slug ?? "") : "";
+  const signedIn = !!useAccount() && slug !== "";
+  useEffect(() => {
+    if (!signedIn) return;
+    void getServices().wallet.load(slug, force);
+    const back = () => void (document.visibilityState === "visible" && getServices().wallet.load(slug, true));
+    document.addEventListener("visibilitychange", back);
+    return () => document.removeEventListener("visibilitychange", back);
+  }, [slug, force, signedIn]);
+  const state = useSyncExternalStore(wallet.subscribe.bind(wallet), () => wallet.snapshot(slug), undef);
+  return slug === "" ? OFF : state;
+}
+const OFF: WalletState = { state: "off" };

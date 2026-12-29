@@ -7,14 +7,16 @@ import { DatePicker } from "@/components/club/DatePicker";
 import { MODULE_ICON, moduleHref } from "@/components/club/moduleLinks";
 import { PageHeader } from "@/components/club/PageHeader";
 import { Screen } from "@/components/club/Screen";
+import { PayChoice, useFit } from "@/components/wallet/WalletPay";
+import { WalletBuckets } from "@/components/wallet/WalletBuckets";
 import { ClubPhoto } from "@/components/ui/ClubPhoto";
 import { IconChevronRight, IconLock } from "@/components/ui/icons";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { addDays } from "@/lib/domain/booking";
-import { isoDate, osloTime, parseClock, startOptions, type TimeKind } from "@/lib/domain/portal";
+import { BookingRejected, isoDate, osloTime, parseClock, startOptions, type Contact, type TimeKind, type TimeResource } from "@/lib/domain/portal";
 import type { EpochMs } from "@/lib/domain/types";
 import { formatDate, formatKr } from "@/lib/format";
-import { useNow } from "@/lib/hooks/useServices";
+import { useNow, useWallet } from "@/lib/hooks/useServices";
 import { fmt } from "@/lib/i18n";
 import { useT } from "@/lib/i18n/useT";
 import { getServices } from "@/lib/services";
@@ -56,8 +58,25 @@ function TimePage({ kind, now }: { kind: TimeKind; now: EpochMs }) {
   const sel = options.find((o) => o.min === min && o.free.length > 0);
   const resource = sel && resources.find((r) => r.id === (picked && sel.free.includes(picked) ? picked : sel.free[0]));
   const dayLabel = formatDate(date, now, t.common);
+  const fit = useFit(resource && sel ? { resource, date: iso, startMin: sel.min } : null);
+  const [wantsCredit, setWantsCredit] = useState(true);
+  const [unpaid, setUnpaid] = useState<string | null>(null);
+  const credit = wantsCredit && fit?.enough === true;
 
-  if (order.receipt) return <Receipt booking={order.receipt} now={now} />;
+  /** Timen bookes først, og så trekkes den fra lommeboka. Går ikke det, er timen fortsatt booket og kan betales som ellers. */
+  async function book(r: TimeResource, startMin: number, c: Contact) {
+    const b = await getServices().portal.bookTime(slug, r, iso, startMin, c);
+    if (!credit) return b;
+    try {
+      await getServices().wallet.pay(slug, b.id);
+      return { ...b, credit: true, payment: "betalt" as const, canPay: false };
+    } catch (e) {
+      setUnpaid(fmt(s.lommebok.pay.failed, { why: e instanceof BookingRejected ? e.message : s.offline }));
+      return b;
+    }
+  }
+
+  if (order.receipt) return <Receipt booking={order.receipt} now={now} notice={unpaid} />;
   return (
     <LivePage title={s[kind].title} lead={s[kind].lead} back={`/${club.slug}/book`}>
       <SectionHeader title={s.pickDay} aside={dayLabel} />
@@ -106,19 +125,25 @@ function TimePage({ kind, now }: { kind: TimeKind; now: EpochMs }) {
                   </div>
                 </>
               )}
+              {fit && resource && (fit.enough || fit.have > 0) && (
+                <>
+                  <SectionHeader title={s.lommebok.pay.title} className="mt-1" />
+                  <PayChoice fit={fit} priceNok={resource.priceNok} credit={credit} onChange={setWantsCredit} />
+                </>
+              )}
               <ContactFields value={order.contact} onChange={order.setContact} />
             </>
           )
         }
       </LoadGate>
       <OrderBar
-        summary={resource && sel ? `${resource.title} · ${formatKr(resource.priceNok)}` : s.nothingPicked}
-        sub={resource && sel ? `${dayLabel} ${sel.label} · ${fmt(s.minutes, { n: resource.slotMin })} · ${payText}` : s.pickTime}
+        summary={resource && sel ? (credit ? resource.title : `${resource.title} · ${formatKr(resource.priceNok)}`) : s.nothingPicked}
+        sub={resource && sel ? `${dayLabel} ${sel.label} · ${fmt(s.minutes, { n: resource.slotMin })} · ${credit ? s.lommebok.pay.bar : payText}` : s.pickTime}
         label={s.book}
         disabled={!resource}
         busy={order.busy}
         error={order.error}
-        onClick={() => resource && sel && order.submit((c) => getServices().portal.bookTime(slug, resource, iso, sel.min, c))}
+        onClick={() => resource && sel && order.submit((c) => book(resource, sel.min, c))}
       />
     </LivePage>
   );
@@ -277,6 +302,7 @@ function BallsPage({ now }: { now: EpochMs }) {
   const order = useOrder(reload);
   const mode = usePaymentMode();
   const pay = usePay();
+  const wallet = useWallet(club);
   const products = loaded.state === "ready" ? loaded.data : [];
   const sel = products.find((p) => p.id === id) ?? products[0];
 
@@ -284,6 +310,13 @@ function BallsPage({ now }: { now: EpochMs }) {
   return (
     <LivePage title={s.baller.title} lead={s.baller.lead} back={`/${club.slug}`}>
       <TrainingRow />
+      {wallet?.state === "ready" && (wallet.data.codes.length > 0 || wallet.data.items.some((i) => i.kind === "balls")) && (
+        <>
+          <SectionHeader title={s.lommebok.toUse} href={`/${club.slug}/meg/lommebok`} linkLabel={s.lommebok.open} arrow />
+          <WalletBuckets wallet={wallet.data} />
+          <SectionHeader title={s.buyNow} className="mt-1" />
+        </>
+      )}
       <LoadGate of={loaded} retry={reload}>
         {() =>
           products.length === 0 ? (

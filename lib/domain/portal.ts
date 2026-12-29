@@ -77,6 +77,8 @@ export interface PortalBooking {
   payment: PaymentStatus | null;
   /** Klubben tar betalt i appen, og bookingen er ikke gjort opp. Databasen avgjør. */
   canPay: boolean;
+  /** Betalt med noe man hadde til gode (lommeboka), ikke med penger. */
+  credit: boolean;
   /** Bare for kjøp i butikken: hentenummeret og hvor langt klubben har kommet. */
   order: ShopOrderInfo | null;
 }
@@ -272,6 +274,7 @@ export function parseBooking(raw: unknown): PortalBooking {
     code: str(b.kode) || null,
     payment: parsePayment(b.betaling),
     canPay: b.kan_betales === true,
+    credit: b.tilgode === true,
     order: parseOrder(b.ordre),
   };
 }
@@ -301,6 +304,11 @@ export function splitBookings(list: readonly PortalBooking[], now: EpochMs): { u
 export function canCancel(b: PortalBooking, now: EpochMs): boolean {
   if (b.status !== "bekreftet" || (b.type !== "tid" && b.type !== "golfbil") || b.startsAt === null) return false;
   return b.startsAt > now + (b.payment === "betalt" ? REFUND_HOURS * 3_600_000 : 0);
+}
+
+/** Kan timen betales fra lommeboka? Serveren avgjør om det er nok der. */
+export function canUseCredit(b: PortalBooking, now: EpochMs): boolean {
+  return b.type === "tid" && b.status === "bekreftet" && !!b.priceNok && b.startsAt !== null && b.startsAt > now && (b.payment === null || b.payment === "avbrutt" || b.payment === "venter");
 }
 
 /** Banestatus slik klubben setter den i portalen → banestatus i Clubkey. */
